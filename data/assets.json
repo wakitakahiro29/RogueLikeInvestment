@@ -1319,7 +1319,7 @@
    "props": {
     "industry": "sogo",
     "rank": 1,
-    "salary": 430
+    "salary": 680
    },
    "prop_range": {
     "rank": [
@@ -1330,7 +1330,7 @@
    "industries": {
     "sogo": {
      "name": "総合職",
-     "salary": 430,
+     "salary": 680,
      "x": {
       "keiki": 1
      },
@@ -1338,7 +1338,7 @@
     },
     "export": {
      "name": "輸出メーカー",
-     "salary": 410,
+     "salary": 660,
      "x": {
       "keiki": 1,
       "enyasu": 1
@@ -1347,13 +1347,13 @@
     },
     "domestic": {
      "name": "内需",
-     "salary": 380,
+     "salary": 630,
      "x": {},
      "dc": false
     },
     "it": {
      "name": "IT ベンチャー",
-     "salary": 355,
+     "salary": 605,
      "x": {
       "keiki": 2
      },
@@ -1379,7 +1379,7 @@
       },
       "then": [
        {
-        "salary_pct": 0.7,
+        "salary_pct": 0.45,
         "target": "self"
        }
       ]
@@ -1605,7 +1605,7 @@
    "appear": {
     "source": "event"
    },
-   "text": "持っている間、salary が 8% 高い。",
+   "text": "持っている間、salary が 5% 高い。",
    "props": {
     "kind": "general"
    },
@@ -1613,7 +1613,7 @@
     {
      "stat": "salary_mult",
      "op": "mul",
-     "value": 1.08
+     "value": 1.05
     }
    ],
    "class": "non_tradable"

@@ -135,14 +135,14 @@ X("painting", "名画", "壁に掛けるだけで部屋が変わる。景気と�
 # ========== 売れない ==========
 A(id="job", name="仕事", cls="non_tradable", tags=["work"],
   appear={"source": "event"}, text="毎年の salary。業界によって、景気や円安で増えたり減ったりする。",
-  props={"industry": "sogo", "rank": 1, "salary": 430}, prop_range={"rank": [1, 5]},
+  props={"industry": "sogo", "rank": 1, "salary": 680}, prop_range={"rank": [1, 5]},
   industries={
-      "sogo": {"name": "総合職", "salary": 430, "x": {"keiki": 1}, "dc": True},
-      "export": {"name": "輸出メーカー", "salary": 410, "x": {"keiki": 1, "enyasu": 1}, "dc": True},
-      "domestic": {"name": "内需", "salary": 380, "x": {}, "dc": False},
-      "it": {"name": "IT ベンチャー", "salary": 355, "x": {"keiki": 2}, "dc": False, "promotion_mult": 1.5}},
+      "sogo": {"name": "総合職", "salary": 680, "x": {"keiki": 1}, "dc": True},
+      "export": {"name": "輸出メーカー", "salary": 660, "x": {"keiki": 1, "enyasu": 1}, "dc": True},
+      "domestic": {"name": "内需", "salary": 630, "x": {}, "dc": False},
+      "it": {"name": "IT ベンチャー", "salary": 605, "x": {"keiki": 2}, "dc": False, "promotion_mult": 1.5}},
   cashflow=[{"amount": SAL, "kind": "salary"}],
-  tick=[{"if": {"cond": age(None, 49), "then": [salp(0.7, target="self")]}},
+  tick=[{"if": {"cond": age(None, 49), "then": [salp(0.45, target="self")]}},
         salp(mul(80, {"var": "factor_last.inflation"}), target="self")])
 A(id="side_job", name="副業", cls="non_tradable", tags=["work"],
   appear={"source": "event"}, text="小さな自分の仕事。毎年 1 ずつ熟成し、稼ぎが {20} ずつ増える。",
@@ -163,8 +163,8 @@ A(id="self_invest", name="自分への投資", cls="non_tradable", tags=["work",
   appear={"source": "event"}, text="3 年間お金を払って勉強する。終わると試験があり、67% で受かって資格になる。",
   props={"years_left": 3}, cashflow=[{"amount": -100}], tick=[prop("years_left", add=-1)])
 A(id="license", name="資格", cls="non_tradable", tags=["work"],
-  appear={"source": "event"}, text="持っている間、salary が 8% 高い。", props={"kind": "general"},
-  modifiers=[{"stat": "salary_mult", "op": "mul", "value": 1.08}])
+  appear={"source": "event"}, text="持っている間、salary が 5% 高い。", props={"kind": "general"},
+  modifiers=[{"stat": "salary_mult", "op": "mul", "value": 1.05}])
 A(id="spouse", name="配偶者", cls="non_tradable", tags=["family"],
   appear={"source": "event"}, text="二人ぶんの生活費がかかり、65 歳から年金が入る。共働きなら 64 歳まで収入がある。片方が家を守るなら、家の中が落ち着いて毎年ストレスが下がる。",
   props={"dual": True, "salary": mul(200, PRICE)},

@@ -29,7 +29,7 @@
          "industry": "sogo",
          "salary": {
           "mul": [
-           430,
+           680,
            {
             "var": "price_index"
            }
@@ -58,7 +58,7 @@
          "industry": "export",
          "salary": {
           "mul": [
-           410,
+           660,
            {
             "var": "price_index"
            }
@@ -87,7 +87,7 @@
          "industry": "domestic",
          "salary": {
           "mul": [
-           380,
+           630,
            {
             "var": "price_index"
            }
@@ -110,7 +110,7 @@
          "industry": "it",
          "salary": {
           "mul": [
-           355,
+           605,
            {
             "var": "price_index"
            }
@@ -468,7 +468,7 @@
        }
       },
       {
-       "salary_pct": 4,
+       "salary_pct": 2.5,
        "target": {
         "asset": "job"
        },
@@ -494,7 +494,7 @@
      "label": "専門職を選ぶ",
      "effects": [
       {
-       "salary_pct": 3.5,
+       "salary_pct": 2,
        "target": {
         "asset": "job"
        }
@@ -606,7 +606,7 @@
          },
          "salary": {
           "mul": [
-           340,
+           590,
            {
             "var": "price_index"
            }
@@ -1255,7 +1255,7 @@
      "label": "移る",
      "effects": [
       {
-       "salary_pct": 8,
+       "salary_pct": 5,
        "target": {
         "asset": "job"
        },
@@ -1313,7 +1313,7 @@
      "label": "今の会社と交渉する",
      "effects": [
       {
-       "salary_pct": 2,
+       "salary_pct": 1.5,
        "target": {
         "asset": "job"
        }
@@ -1570,7 +1570,7 @@
        }
       },
       {
-       "salary_pct": 4,
+       "salary_pct": 2.5,
        "target": {
         "asset": "job"
        },
@@ -1612,7 +1612,7 @@
           }
          },
          {
-          "salary_pct": 4,
+          "salary_pct": 2.5,
           "target": {
            "asset": "job"
           },
@@ -1692,7 +1692,7 @@
        "cash": -450
       },
       {
-       "salary_pct": 3,
+       "salary_pct": 2,
        "target": {
         "asset": "job"
        }
@@ -1744,7 +1744,7 @@
      "label": "移る",
      "effects": [
       {
-       "salary_pct": 14,
+       "salary_pct": 9,
        "target": {
         "asset": "job"
        },
@@ -1805,7 +1805,7 @@
      "label": "残る",
      "effects": [
       {
-       "salary_pct": 3.5,
+       "salary_pct": 2,
        "target": {
         "asset": "job"
        }
@@ -2130,7 +2130,7 @@
          },
          "salary": {
           "mul": [
-           300,
+           550,
            {
             "var": "price_index"
            }
@@ -3835,7 +3835,7 @@
          },
          "salary": {
           "mul": [
-           230,
+           480,
            {
             "var": "price_index"
            }
@@ -3869,7 +3869,7 @@
             },
             "salary": {
              "mul": [
-              340,
+              590,
               {
                "var": "price_index"
               }
@@ -3918,7 +3918,7 @@
             },
             "salary": {
              "mul": [
-              340,
+              590,
               {
                "var": "price_index"
               }
@@ -4068,7 +4068,7 @@
    "text": "50 歳。冠婚葬祭、家電の買い替え、健康のための出費。暮らしがまた少し重くなる。",
    "effects": [
     {
-     "living_cost": 120
+     "living_cost": 170
     }
    ],
    "after": "これから毎年の生活費が重くなる。"
@@ -4479,7 +4479,7 @@
        }
       },
       {
-       "salary_pct": 4,
+       "salary_pct": 2.5,
        "target": {
         "asset": "job"
        },
@@ -4916,7 +4916,7 @@
      "label": "組合で戦う",
      "effects": [
       {
-       "salary_pct": 8,
+       "salary_pct": 5,
        "target": {
         "asset": "job"
        }
@@ -4931,7 +4931,7 @@
      "label": "任せる",
      "effects": [
       {
-       "salary_pct": 2,
+       "salary_pct": 1.5,
        "target": {
         "asset": "job"
        }
@@ -5528,7 +5528,7 @@
      "label": "本業に集中する",
      "effects": [
       {
-       "salary_pct": 1.5,
+       "salary_pct": 1,
        "target": {
         "asset": "job"
        }
@@ -7175,7 +7175,7 @@
      }
     },
     {
-     "salary_pct": 4,
+     "salary_pct": 2.5,
      "target": "self",
      "src": "promotion"
     },
@@ -7900,7 +7900,7 @@
    "text": "会社が、資格を持つ人の手当を増やした。",
    "effects": [
     {
-     "salary_pct": 2,
+     "salary_pct": 1.5,
      "target": {
       "asset": "job"
      }
@@ -11079,7 +11079,7 @@
      "label": "仕事に打ち込む",
      "effects": [
       {
-       "salary_pct": 3.5,
+       "salary_pct": 2,
        "target": {
         "asset": "job"
        }
@@ -11818,7 +11818,7 @@
      "label": "会社にゆずる",
      "effects": [
       {
-       "salary_pct": 4,
+       "salary_pct": 2.5,
        "target": {
         "asset": "job"
        }

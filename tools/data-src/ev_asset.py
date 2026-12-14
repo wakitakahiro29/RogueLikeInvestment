@@ -118,7 +118,7 @@ A("si_pass", "試験の結果", "self_invest", AU, "3 年間の勉強の成果�
   eff=[chance(0.67, [replace("license")], "合格した。資格が手に入った。", [q("si_retry")], "あと一歩で不合格だった。")], after="")
 A("si_retry", "もう一度受ける？", "self_invest", "followup", "ここであきらめるのは、もったいない気もする。",
   opts=[O("もう 1 年", [prop("years_left", set=1)], "もう 1 年がんばる。"), O("あきらめる", [lose(), st(-1)], "勉強をやめた。夜の時間が戻ってきた。")])
-A("lic_allowance", "資格手当", "license", AU, "会社が、資格を持つ人の手当を増やした。", p=0.04, eff=[salp(2, target=JOB)], after="勉強してよかった。", cond=has("job"))
+A("lic_allowance", "資格手当", "license", AU, "会社が、資格を持つ人の手当を増やした。", p=0.04, eff=[salp(1.5, target=JOB)], after="勉強してよかった。", cond=has("job"))
 A("lic_open", "独立開業", "license", W, "資格を活かして、自分の事務所を開かないかと誘われた。", cond=allc(age(35, 60), has("job"), hasnt("startup")),
   opts=[O("独立する", [gain("startup"), lose(JOB)], "事務所を開いた。salary はもうない。"), O("残る", [], "会社に残る。")])
 

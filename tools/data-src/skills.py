@@ -70,8 +70,8 @@ S("health_nut", "健康オタク", "健康", "体を壊すのはストレス 9 �
 S("diy", "DIY 好き", "住まい", "家の修繕費が半分。持ち家でくつろぐ出来事「自分の城」（ストレス −2）が、2 倍起きやすくなる",
   [M("event_effect_mult", 0.5, "mul", effect="repair_cost"), M("event_weight_mult", 2, "mul", event_ids=["home_castle"])])
 # boss
-S("fire", "FIRE 宣言", "boss", "仕事を手放す。ストレスが 0 になり、以後は上がり方が半分。生活費 −20%",
-  [M("stress_gain_mult", 0.5, "mul"), M("living_cost_mult", 0.8, "mul")],
+S("fire", "FIRE 宣言", "boss", "仕事を手放す。ストレスが 0 になり、以後は上がり方が半分。生活費 −40%",
+  [M("stress_gain_mult", 0.5, "mul"), M("living_cost_mult", 0.6, "mul")],
   on_acquire=[lose({"asset": "job"}), gain("free_life"), setstress(0)], boss=True)
 S("entrepreneur", "起業家精神", "boss", "起業した会社を持つ（副業があれば会社に変わる）。ステージが 1 年早く進む",
   [M("stage_years_add", -1, asset_ids=["startup"])],
@@ -86,8 +86,8 @@ def G(id, name, group, text, mods): S(id, name, group, text, mods, source="event
 def worth(asset, lo): return {"asset_worth": {"asset": asset, "range": rng(lo)}}
 G("grit", "根性", "仕事", "体を壊すストレスの値が 1 高くなる", [M("health_break_threshold", 1)])
 G("habit", "健康習慣", "健康", "体を壊すストレスの値が 2 高くなる", [M("health_break_threshold", 2)])
-G("network", "人脈", "仕事", "転職したときの salary が、さらに 15% 上がる", [M("job_change_salary_pct", 15)])
-G("english", "英語力", "仕事", "salary ＋6%", [M("salary_mult", 1.06, "mul")])
+G("network", "人脈", "仕事", "転職したときの salary が、さらに 10% 上がる", [M("job_change_salary_pct", 10)])
+G("english", "英語力", "仕事", "salary ＋4%", [M("salary_mult", 1.04, "mul")])
 G("house_eye", "住まいの目利き", "住まい", "家を買うとき {300} 安くなる。修繕費 −30%", [M("event_effect_mult", 0.7, "mul", effect="repair_cost")])
 G("light", "身軽な一人暮らし", "節約", "配偶者も子供もいない年は、生活費 −8%",
   [M("living_cost_mult", 0.92, "mul", when={"all": [hasnt("spouse"), hasnt("child")]})])
@@ -113,7 +113,7 @@ boom("yen_child", "円安の申し子", "円安 +5% 以上", "hawaii", "ハワ�
 boom("price_guard", "物価の番人", "インフレ +5% 以上", "gold_bar", "金塊", inflation=rng(5))
 G("speculator", "相場師", "相場", "売れる資産ぜんぶの値動きが 1.3 倍（上も下も）", [M("value_change_mult", 1.3, "mul")])
 G("seer", "千里眼", "情報", "取引所の候補が 3 つ増える", [M("market_offer_count", 3)])
-G("tycoon", "仕事の鬼", "仕事", "salary ＋25%。毎年ストレス +1", [M("salary_mult", 1.25, "mul"), M("stress_per_year", 1)])
+G("tycoon", "仕事の鬼", "仕事", "salary ＋15%。毎年ストレス +1", [M("salary_mult", 1.15, "mul"), M("stress_per_year", 1)])
 G("hermit", "隠者", "節約", "生活費 −25%。salary −20%", [M("living_cost_mult", 0.75, "mul"), M("salary_mult", 0.8, "mul")])
 
 # 大金で買うもの（富裕層マーケット）。price は 20 歳の物価。tier ごとに 1 つずつ並ぶ

@@ -13,8 +13,8 @@ E("life_study", "資格の勉強", W, cond=allc(age(21, 45), hasnt("self_invest"
         O("やめておく", [], "今はそのときじゃない。")])
 E("life_job_offer", "転職の誘い", W, cond=allc(age(25, 48), has("job", held_years=rng(2))),
   text="知り合いから、うちに来ないかと声がかかった。条件は悪くない。",
-  opts=[O("移る", job_change(8) + [st(1)], "新しい職場に移った。salary は上がったが、慣れるまでは大変だ。"),
-        O("今の会社と交渉する", [salp(2, target=JOB)], "誘いの話をしたら、少し salary を上げてくれた。")])
+  opts=[O("移る", job_change(5) + [st(1)], "新しい職場に移った。salary は上がったが、慣れるまでは大変だ。"),
+        O("今の会社と交渉する", [salp(1.5, target=JOB)], "誘いの話をしたら、少し salary を上げてくれた。")])
 E("life_black_co", "ブラックな職場", W, cond=allc(age(21, 35), has("job"), notc(skill("grit"))), once=True,
   text="終電で帰る日が続く。休日も電話が鳴る。この職場はおかしい。",
   opts=[O("辞めて次を探す", [saltmp(0.5, 1), st(-3)] + job_change(0), "辞表を出した。次の仕事が決まるまで半年は無収入だが、心は軽い。"),
@@ -31,12 +31,12 @@ E("life_promo_exam", "昇進試験", W, cond=promo_ok(),
 E("life_transfer", "転勤の内示", W, cond=allc(age(25, 55), has("job")),
   text="地方への転勤の内示が出た。断れば出世は遠のく。",
   opts=[O("単身赴任", [lc(160, 3), st(2), gain("recommend")], "単身赴任が始まった。二重生活はきついが、上司の信頼は得た。", cond=has("spouse")),
-        O("引っ越す", [cash(-450), salp(3, target=JOB)], "引っ越した。手当がつき、新しい土地にも慣れてきた。"),
+        O("引っ越す", [cash(-450), salp(2, target=JOB)], "引っ越した。手当がつき、新しい土地にも慣れてきた。"),
         O("断る", [salp(-4, target=JOB), st(-1)], "転勤を断った。手当は減ったが、暮らしは変わらない。")])
 E("life_headhunt", "ヘッドハンティング", W, cond=allc(age(35, 55), has("job", rank=rng(3))),
   text="知らない番号から電話。あなたの実績を高く買いたいという。",
-  opts=[O("移る", job_change(14) + [st(2)], "引き抜かれた。期待が大きいぶん、重圧も大きい。"),
-        O("残る", [salp(3.5, target=JOB)], "残ると伝えたら、会社が慌てて salary を上げてくれた。")])
+  opts=[O("移る", job_change(9) + [st(2)], "引き抜かれた。期待が大きいぶん、重圧も大きい。"),
+        O("残る", [salp(2, target=JOB)], "残ると伝えたら、会社が慌てて salary を上げてくれた。")])
 E("life_early_retire_offer", "早期退職の募集", W, cond=allc(age(45, 58), has("job"), good(False)), once=True,
   text="会社が早期退職を募集している。割増の退職金が出る。",
   opts=[O("応じる", [cash(mul(SAL, 2)), lose(JOB)], "会社を去った。来年から、次の仕事を探してもいいし、探さなくてもいい。"),
@@ -63,7 +63,7 @@ E("life_senior_startup", "シニアの起業", W, cond=allc(age(60, 70), hasnt("
         O("やめておく", [], "のんびり暮らすことにした。")])
 E("life_back_to_work", "また働きませんか", W, cond=allc(age(22, 62), has("free_life")),
   text="前の仕事を知る人から、手を貸してほしいと頼まれた。",
-  opts=[O("働く", [lose({"asset": "free_life"}), new_job(300)], "久しぶりに名刺を持った。朝の電車も、悪くない。"),
+  opts=[O("働く", [lose({"asset": "free_life"}), new_job(550)], "久しぶりに名刺を持った。朝の電車も、悪くない。"),
         O("今の暮らしを続ける", [], "丁寧に断った。")])
 
 # ---------- 家族の山 ----------
@@ -225,9 +225,9 @@ E("life_reunion_startup", "同窓会の起業話", CH, cond=allc(age(28, 45), ha
 # ---------- 自動 ----------
 E("job_hunt", "仕事を探す", AU, cond=allc(age(21, 62), hasnt("job"), hasnt("startup"), hasnt("free_life")),
   text="今は仕事がない。求人の紙をめくりながら、この先をどう働くか考える。",
-  opts=[O("契約の仕事につく", [new_job(230)], "salary は低めだが、すぐに働き始められた。"),
-        O("正社員に応募する", [chance(0.6, [new_job(340)], "採用の連絡が来た。", [st(1)], "不採用だった。来年また探す。")], "履歴書を送った。", cond=age(None, 44)),
-        O("正社員に応募する", [chance(0.35, [new_job(340, 2)], "経験を買われて採用された。", [st(1)], "年齢の壁は厚かった。来年また探す。")], "履歴書を送った。", cond=age(45)),
+  opts=[O("契約の仕事につく", [new_job(480)], "salary は低めだが、すぐに働き始められた。"),
+        O("正社員に応募する", [chance(0.6, [new_job(590)], "採用の連絡が来た。", [st(1)], "不採用だった。来年また探す。")], "履歴書を送った。", cond=age(None, 44)),
+        O("正社員に応募する", [chance(0.35, [new_job(590, 2)], "経験を買われて採用された。", [st(1)], "年齢の壁は厚かった。来年また探す。")], "履歴書を送った。", cond=age(45)),
         O("仕事をしない", [gain("free_life")], "しばらく働かないと決めた。手持ちのお金で暮らしていく。")])
 E("life_post_cut", "役職定年", AU, cond=allc(age(55, 55), has("job", rank=rng(3))), once=True,
   text="55 歳。役職から外れる日が来た。", eff=[salp(-20, target=JOB), st(-2)],
@@ -239,7 +239,7 @@ E("life_forties", "四十代の暮らし", AU, cond=age(40, 40), once=True,
   text="40 歳。付き合いも、住まいも、体の手入れも、若いころのようにはいかない。", eff=[lc(60)],
   after="これから毎年の生活費が重くなる。")
 E("life_fifties", "五十代の暮らし", AU, cond=age(50, 50), once=True,
-  text="50 歳。冠婚葬祭、家電の買い替え、健康のための出費。暮らしがまた少し重くなる。", eff=[lc(120)],
+  text="50 歳。冠婚葬祭、家電の買い替え、健康のための出費。暮らしがまた少し重くなる。", eff=[lc(170)],
   after="これから毎年の生活費が重くなる。")
 E("life_accident_payout", "もらい事故", AU, p=0.01,
   text="信号待ちで後ろから追突された。", eff=[cash(450), st(1)], after="けがは軽かった。示談金が入った。")

@@ -9,10 +9,10 @@ export const ACT_YEARS = 15;
 /** 金額の大きさ。数だけの金額（salary・生活費・event の額・値段）ぜんぶに掛かる。はじめの物価指数にする。小さいほど、貯金では届かない */
 export const MONEY = 0.4;
 export const START_CASH = 400;
-export const LIVING_COST = 320;
+export const LIVING_COST = 570;
 /** ストレス 1 ごとに増える生活費 */
 export const STRESS_LIVING = 8;
-export const PENSION = 100;
+export const PENSION = 350;
 export const PENSION_AGE = 65;
 export const FOREVER = 999;
 

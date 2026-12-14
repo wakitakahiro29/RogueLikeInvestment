@@ -6,13 +6,13 @@ E("ms_job", "就職", M, age_at=20,
   text="春。スーツに袖を通す。会社によって salary の揺れ方が違う。波が大きいほど、よい時代に大きく伸びる。",
   eff=[gain("scholarship"), st(1)],
   opts=[
-    O("総合職", [gain("job", industry="sogo", salary=mul(430, PRICE), rank=1), gain("dc", value=0)],
+    O("総合職", [gain("job", industry="sogo", salary=mul(680, PRICE), rank=1), gain("dc", value=0)],
       "大きな会社の総合職。景気がよければ salary も上がる。会社の DC も始まった。"),
-    O("輸出メーカー", [gain("job", industry="export", salary=mul(410, PRICE), rank=1), gain("dc", value=0)],
+    O("輸出メーカー", [gain("job", industry="export", salary=mul(660, PRICE), rank=1), gain("dc", value=0)],
       "輸出メーカーに入った。円安の年は、会社も salary も元気になる。"),
-    O("内需の会社", [gain("job", industry="domestic", salary=mul(380, PRICE), rank=1)],
+    O("内需の会社", [gain("job", industry="domestic", salary=mul(630, PRICE), rank=1)],
       "地味だが安定した会社。景気が悪くても salary はあまり変わらない。"),
-    O("IT ベンチャー", [gain("job", industry="it", salary=mul(355, PRICE), rank=1)],
+    O("IT ベンチャー", [gain("job", industry="it", salary=mul(605, PRICE), rank=1)],
       "小さな IT ベンチャー。景気の波を 2 倍で受けるが、昇進は早い。会社がつぶれることもある。")])
 
 E("ms_marriage", "結婚", M, age_at=27,
@@ -54,12 +54,12 @@ E("ms_career", "キャリアの岐路", M, age_at=49,
   opts=[
     O("管理職になる", promote() + [st(2)],
       "部下が増えた。salary は上がったが、眠れない夜も増えた。", cond=has("job", rank=rng(None, 4))),
-    O("専門職を選ぶ", [salp(3.5, target=JOB)], "現場に残る道を選んだ。salary は少し上がり、心は穏やかだ。", cond=has("job")),
+    O("専門職を選ぶ", [salp(2, target=JOB)], "現場に残る道を選んだ。salary は少し上がり、心は穏やかだ。", cond=has("job")),
     O("早期退職する", [cash(mul(SAL, 2)), lose(JOB)],
       "割増の退職金を受け取って会社を出た。来年からは、次の仕事を探してもいいし、探さなくてもいい。", cond=has("job")),
     O("独立する", [iff(has("side_job"), [replace("startup", target={"asset": "side_job"})], [gain("startup")]), lose(JOB)],
       "看板を掲げた。会社の名刺はもうない。", cond=anyc(has("side_job"), has("license"))),
-    O("また会社で働く", [lose({"asset": "free_life"}), new_job(340, 2)], "50 を前に、もう一度名刺を持った。", cond=has("free_life"))])
+    O("また会社で働く", [lose({"asset": "free_life"}), new_job(590, 2)], "50 を前に、もう一度名刺を持った。", cond=has("free_life"))])
 
 E("ms_care", "親の介護", M, age_at=57,
   text="親が一人で暮らすのが難しくなってきた。誰が、どう支えるか。",

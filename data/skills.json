@@ -567,7 +567,7 @@
    "name": "FIRE 宣言",
    "group": "boss",
    "boss": true,
-   "text": "仕事を手放す。ストレスが 0 になり、以後は上がり方が半分。生活費 −20%",
+   "text": "仕事を手放す。ストレスが 0 になり、以後は上がり方が半分。生活費 −40%",
    "modifiers": [
     {
      "stat": "stress_gain_mult",
@@ -577,7 +577,7 @@
     {
      "stat": "living_cost_mult",
      "op": "mul",
-     "value": 0.8
+     "value": 0.6
     }
    ],
    "on_acquire": [
@@ -719,12 +719,12 @@
    "name": "人脈",
    "group": "仕事",
    "boss": false,
-   "text": "転職したときの salary が、さらに 15% 上がる",
+   "text": "転職したときの salary が、さらに 10% 上がる",
    "modifiers": [
     {
      "stat": "job_change_salary_pct",
      "op": "add",
-     "value": 15
+     "value": 10
     }
    ],
    "source": "event"
@@ -734,12 +734,12 @@
    "name": "英語力",
    "group": "仕事",
    "boss": false,
-   "text": "salary ＋6%",
+   "text": "salary ＋4%",
    "modifiers": [
     {
      "stat": "salary_mult",
      "op": "mul",
-     "value": 1.06
+     "value": 1.04
     }
    ],
    "source": "event"
@@ -1181,12 +1181,12 @@
    "name": "仕事の鬼",
    "group": "仕事",
    "boss": false,
-   "text": "salary ＋25%。毎年ストレス +1",
+   "text": "salary ＋15%。毎年ストレス +1",
    "modifiers": [
     {
      "stat": "salary_mult",
      "op": "mul",
-     "value": 1.25
+     "value": 1.15
     },
     {
      "stat": "stress_per_year",

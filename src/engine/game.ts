@@ -16,7 +16,7 @@ import * as market from './market.ts';
 import { settle } from './settlement.ts';
 import { makeEnding, watchTitles } from './titles.ts';
 
-export const STATE_VERSION = 7;
+export const STATE_VERSION = 8;
 
 export function newState(db: Db, seed: number): State {
   const r = stream(seed, 'eras');
