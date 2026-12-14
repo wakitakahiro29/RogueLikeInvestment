@@ -2,21 +2,21 @@
 // 状態（state）はただの JSON なので、保存して続きから遊べる。
 import type { Chip, Ctx, CurrentEvent, Db, State } from './types.ts';
 import {
-  ACT_YEARS, END_AGE, FOREVER, LOAN_YEARS, MANAGED, PENSION_AGE, REST_STRESS, AUTO_CHANCE_MAX, SKILL_AGES, SKILL_CHOICES, START_AGE, START_CASH,
+  ACT_YEARS, END_AGE, FOREVER, LOAN_YEARS, MANAGED, PENSION_AGE, REST_STRESS, AUTO_GAP, SKILL_AGES, SKILL_CHOICES, START_AGE, START_CASH, TRADE_NODES,
 } from './rules.ts';
 import { shuffle, stream } from './rng.ts';
 import { makeMap, milestoneAt } from './map.ts';
 import { autoOrder, byUid, chooseOption, drawFromPile, drawTrial, possible, rested, rolls, startEvent } from './events.ts';
-import { acquireSkill, addStress, run, silent } from './effects.ts';
+import { acquireSkill, addStress, run, silent, worstCash } from './effects.ts';
 import { createHolding, removeHolding } from './holdings.ts';
-import { assetTotal, defOf, isLocked, isSalaried, workMode } from './derive.ts';
+import { assetTotal, defOf, isLocked, isSalaried, shortage, workMode } from './derive.ts';
 import { setting } from './stats.ts';
 import { describe } from './describe.ts';
 import * as market from './market.ts';
 import { settle } from './settlement.ts';
 import { makeEnding, watchTitles } from './titles.ts';
 
-export const STATE_VERSION = 4;
+export const STATE_VERSION = 5;
 
 export function newState(db: Db, seed: number): State {
   const r = stream(seed, 'eras');
@@ -26,7 +26,7 @@ export function newState(db: Db, seed: number): State {
     map: makeMap(db, seed, 1), path: [], lastFactors: null, thisFactors: null,
     nextUid: 1, rngCount: 0, holdings: [], skills: [], livingAdds: [], livingMults: [], flows: [], salaryMults: [], modifiers: [],
     later: [], repeats: [], queuedEvents: [], shifts: [], offers: [], skillOffers: [], flags: {}, counters: {}, seen: {}, seenAge: {}, log: [], ledger: [],
-    current: null, queue: [], autoList: null, autoChanceCount: 0, candidates: [], bets: [], contests: [], lockedSells: 0,
+    current: null, queue: [], autoList: null, lastAuto: -99, notes: [], retries: 0, candidates: [], bets: [], contests: [], lockedSells: 0,
     autoInvestTarget: null, pensionStart: null, pensionMult: 1, everTitles: [], assetTotalLast: 0, report: null, ending: null, history: [],
   };
   const c = { db, s };
@@ -76,7 +76,7 @@ export class Game {
       addStress(c, REST_STRESS);
       const chips: Chip[] = before > s.stress ? [{ text: `ストレス −${before - s.stress}`, tone: 'good' }] : [];
       this.enqueue(notice('休み', '何もしない 1 年。ゆっくり休んだ。', chips));
-    } else if (type !== 'rich') this.drawNode(type); // 富裕層の道は event がなく、Market の品ぞろえが変わる
+    } else if (!TRADE_NODES.includes(type)) this.drawNode(type); // 取引所の道は event がなく、売り買いができる
     this.advance();
   }
   private drawNode(pile: string) {
@@ -97,17 +97,23 @@ export class Game {
     for (const l of due) {
       const r = silent(byUid(c, l.uid), l.label);
       run(c, l.effects, r);
-      const text = [l.text, ...r.texts].filter(Boolean).join(' ');
+      const text = [l.text, ...r.texts].filter(Boolean).join('');
       if (text) this.enqueue(notice(l.label, text, r.chips));
     }
   }
 
   // ---------- event ----------
-  /** 次に見せるものを決める。なければ Market へ */
+  /** 次に選んでもらう event を決める。選択肢のないものは、今年の出来事にまとめる。なければ取引所か決算へ */
   private advance() {
     const { s, c } = this;
     for (;;) {
-      if (s.queue.length) { s.current = s.queue.shift()!; s.phase = 'event'; return; }
+      const first = s.queue.shift();
+      if (first) {
+        if (first.stage === 'result') { this.note(first); continue; }
+        s.current = first;
+        s.phase = 'event';
+        return;
+      }
       const i = s.queuedEvents.findIndex((x) => x.age <= s.age);
       if (i >= 0) {
         const [x] = s.queuedEvents.splice(i, 1);
@@ -116,15 +122,15 @@ export class Game {
         this.enqueue(startEvent(c, e, self));
         continue;
       }
-      if (!s.autoList) { s.autoList = autoOrder(c); s.autoChanceCount = 0; }
+      s.autoList ??= autoOrder(c);
       const next = s.autoList.shift();
       if (next) {
         const e = c.db.event.get(next.event)!;
         const self = byUid(c, next.uid);
         const counted = e.chance !== undefined && e.pile !== 'world'; // 世界の出来事は数の上限に入れない
-        if (counted && s.autoChanceCount >= AUTO_CHANCE_MAX) continue;
+        if (counted && (this.trade || s.age - s.lastAuto < AUTO_GAP)) continue;
         if (!possible(c, e, self) || !rolls(c, e, next.uid) || (e.chance !== undefined && !rested(c, e))) continue;
-        if (counted) s.autoChanceCount++;
+        if (counted) s.lastAuto = s.age;
         this.enqueue(startEvent(c, e, self));
         continue;
       }
@@ -133,7 +139,14 @@ export class Game {
     s.current = null;
     this.mature();
     if (this.offerPension() || this.offerSkills(false)) return;
-    this.openMarket();
+    this.close();
+  }
+  private note(e: CurrentEvent, choice?: string) {
+    this.s.notes.push({ title: e.title, text: e.texts.length ? `${choice ? '' : e.text}${e.texts.join('')}` : e.text, why: e.why, chips: e.chips, choice });
+  }
+  /** 年の終わり：取引所の年なら売り買いへ。ほかの年は、そのまま決算へ */
+  private close() {
+    if (this.trade) this.openMarket(); else this.finish();
   }
 
   chips(option: number): Chip[] {
@@ -141,15 +154,18 @@ export class Game {
     const list = describe(this.c, this.db.event.get(cur.eventId!)!.options![option].effects, byUid(this.c, cur.uid));
     return list.length ? list : [{ text: '何も変わらない', tone: 'plain' }];
   }
+  /** これを選ぶと、今年の決算で破産しかねないか（運しだいのものは、外れたときで見る） */
+  danger(option: number): boolean {
+    const cur = this.s.current!;
+    const worst = worstCash(this.c, this.db.event.get(cur.eventId!)!.options![option].effects, byUid(this.c, cur.uid));
+    return worst < 0 && shortage(this.c, worst).broke > 0;
+  }
   choose(option: number) {
     this.expect('event');
     const cur = this.s.current!;
     if (cur.stage !== 'choose' || !cur.options.includes(option)) throw new Error('その選択肢は選べない');
     chooseOption(this.c, cur, option);
-  }
-  next() {
-    this.expect('event');
-    if (this.s.current!.stage === 'choose') throw new Error('先に選ぶ');
+    this.note(cur, this.db.event.get(cur.eventId!)!.options![option].label);
     this.advance();
   }
 
@@ -177,7 +193,7 @@ export class Game {
     const o = this.pensionOption()!;
     this.s.pensionStart = late ? o.start_age : PENSION_AGE;
     this.s.pensionMult = late ? o.mult : 1;
-    if (!this.offerSkills(false)) this.openMarket();
+    if (!this.offerSkills(false)) this.close();
   }
 
   private offerSkills(boss: boolean): boolean {
@@ -200,18 +216,30 @@ export class Game {
       acquireSkill(c, id);
     }
     s.candidates = [];
-    // boss スキルは決算のあと（次の期の map の前）、ふつうのスキルは Market の前
+    // boss スキルは決算のあと（次の期の map の前）、ふつうのスキルは決算の前
     if (this.db.skill.get(id ?? '')?.boss || s.autoList === null) s.phase = 'map';
-    else this.openMarket();
+    else this.close();
   }
 
-  // ---------- Market ----------
+  // ---------- 取引所 ----------
+  private get node() { return this.s.map.rows[this.row][this.s.path[this.row]]?.type; }
+  /** 今年は取引所に入れるか */
+  get trade() { return TRADE_NODES.includes(this.node); }
   /** 今年は富裕層マーケットか。特別なものだけが並び、ふつうの資産は買えない */
-  get rich() { return this.s.map.rows[this.row][this.s.path[this.row]]?.type === 'rich'; }
+  get rich() { return this.node === 'rich'; }
   private openMarket() {
     this.s.candidates = this.rich ? [] : market.makeOffers(this.c);
     this.s.shop = this.rich ? market.makeShop(this.c) : [];
+    if (!this.rich) this.s.offers = [];
     this.s.phase = 'market';
+  }
+  /** おまかせで入れ替える */
+  suggest() { return market.suggest(this.c); }
+  applySuggestion() {
+    this.expect('market');
+    const x = this.suggest();
+    for (const h of x.sell) market.sell(this.c, h.uid, h.value);
+    for (const b of x.buy) market.buy(this.c, b.id, b.amount);
   }
   autoInvestChoices() { return market.autoInvestChoices(this.c); }
   setAutoInvest(id: string | null) {
@@ -239,6 +267,9 @@ export class Game {
   // ---------- 決算 ----------
   settle() {
     this.expect('market');
+    return this.finish();
+  }
+  private finish() {
     const { s, c } = this;
     s.candidates = [];
     s.autoList = null;

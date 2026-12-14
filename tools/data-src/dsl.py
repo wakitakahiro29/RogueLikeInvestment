@@ -115,7 +115,7 @@ def mod(text, stat, value, years=None, op="add", until_act_end=False, **f):  # t
 ALL = {"class": "tradable"}      # 売れる資産ぜんぶ（value が動かないものは除く）
 def tagged(tag): return {"class": "tradable", "tag": tag}
 def shift(years, **add): return {"factor_shift": {"add": add, "years": years}}
-def offer(asset, years=1): return {"market_offer": {"asset": asset, "years": years}}
+def offer(asset): return {"market_offer": {"asset": asset}}  # 次の取引所に必ず並ぶ
 def cnt(key, n=1): return {"counter": {"key": key, "add": n}}
 def setflag(key, val=True, years=None):
     f = {"key": key, "value": val}

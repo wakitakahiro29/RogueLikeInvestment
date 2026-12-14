@@ -56,7 +56,7 @@ def one(e):
     if k == "later": return f"{v['in']} 年後［{fx(v['effects'])}］"
     if k == "repeat": return f"毎年［{fx(v['effects'])}］を {v['years']} 年" if v["years"] < 60 else f"ずっと毎年［{fx(v['effects'])}］"
     if k == "factor_shift": return "、".join(f"{F[f]} {sg(x)}%" for f, x in v["add"].items()) + f"（{v['years']} 年）"
-    if k == "market_offer": return f"Market に{NAME[v['asset']]}"
+    if k == "market_offer": return f"取引所に{NAME[v['asset']]}"
     if k == "offer_skill": return f"スキル「{SK[v]}」が候補に出る"
     if k == "queue_event": return f"→「{EV[v['event']]}」"
     if k == "yield_mult": return f"配当 ×{v['mult']:g}"

@@ -40,8 +40,8 @@ S("bank_friend", "銀行との付き合い", "借金", "銀行ローンの枠が
 S("credit", "信用力", "借金", "カードローンの枠 {100} → {300}、金利 15% → 10%",
   [M("card_loan_limit", 300, "max"), M("card_loan_rate", 0.10, "min")])
 # 情報
-S("eye", "目利き", "情報", "Market の候補が 3 つから 4 つ", [M("market_offer_count", 1)])
-S("newspaper", "新聞好き", "情報", "Market のとき、今年の景気の 2d6 の目だけ先に見える",
+S("eye", "目利き", "情報", "取引所の候補が 1 つ増える", [M("market_offer_count", 1)])
+S("newspaper", "新聞好き", "情報", "取引所のとき、今年の景気の 2d6 の目だけ先に見える",
   [M("preview_factor", "keiki", "set")])
 S("insider", "業界通", "情報", "仕事と同じ業界の株（社員持株会、成長株）は景気の倍率 +1",
   [M("exposure_add", 1, factor="keiki", asset_ids=["espp", "growth"])])
@@ -78,7 +78,7 @@ S("entrepreneur", "起業家精神", "boss", "起業した会社を持つ（副�
   on_acquire=[iff(has("side_job"), [replace("startup", target={"asset": "side_job"})], [gain("startup")])], boss=True)
 S("all_in", "一点集中", "boss", "売れる資産が 1 種類だけなら、その value の動きが 1.5 倍（上も下も）",
   [M("value_change_mult", 1.5, "mul", when={"tradable_kinds": rng(None, 1)})], boss=True)
-S("investor_eye", "投資家の眼", "boss", "Market の候補が 5 つ。毎年 1 つ、ロック中の資産を value で売れる",
+S("investor_eye", "投資家の眼", "boss", "取引所の候補が 2 つ増える。行くたびに 1 つ、ロック中の資産を value で売れる",
   [M("market_offer_count", 2), M("locked_sell_ratio", 1.0, "max", per_year=1)], boss=True)
 
 # event だけでもらえるもの（年齢でもらうスキルの候補には出ない）
@@ -112,7 +112,7 @@ boom("rate_wizard", "金利の魔術師", "金利 −5% 以下", "perpetual", "�
 boom("yen_child", "円安の申し子", "円安 +5% 以上", "hawaii", "ハワイの別荘", enyasu=rng(5))
 boom("price_guard", "物価の番人", "インフレ +5% 以上", "gold_bar", "金塊", inflation=rng(5))
 G("speculator", "相場師", "相場", "売れる資産ぜんぶの値動きが 1.3 倍（上も下も）", [M("value_change_mult", 1.3, "mul")])
-G("seer", "千里眼", "情報", "Market の候補が 3 つ増える", [M("market_offer_count", 3)])
+G("seer", "千里眼", "情報", "取引所の候補が 3 つ増える", [M("market_offer_count", 3)])
 G("tycoon", "仕事の鬼", "仕事", "salary ＋25%。毎年ストレス +1", [M("salary_mult", 1.25, "mul"), M("stress_per_year", 1)])
 G("hermit", "隠者", "節約", "生活費 −25%。salary −20%", [M("living_cost_mult", 0.75, "mul"), M("salary_mult", 0.8, "mul")])
 
@@ -122,7 +122,7 @@ def B(id, name, price, tier, text, mods):
     SKILLS[-1]["shop"] = {"price": price, "tier": tier}
 B("secretary", "専属の秘書", 1000, 1, "毎年ストレス −1", [M("stress_per_year", -1)])
 B("home_doctor", "専属の医師", 800, 1, "体を壊すストレスの値が 2 高くなる。ストレスで増える生活費が半分", [M("health_break_threshold", 2), M("stress_living_cost_mult", 0.5, "mul")])
-B("researcher", "お抱えの調査員", 800, 1, "Market の候補が 2 つ増える", [M("market_offer_count", 2)])
+B("researcher", "お抱えの調査員", 800, 1, "取引所の候補が 2 つ増える", [M("market_offer_count", 2)])
 B("futurist", "未来学者の顧問", 1000, 1, "次の時代が何か、時代の画面で分かる", [M("preview_era", True, "set")])
 B("private_bank", "プライベートバンク", 3000, 2, "銀行ローンの枠が 3 倍、金利が半分", [M("loan_limit_mult", 3, "mul"), M("loan_rate_mult", 0.5, "mul")])
 B("fund_manager", "専属のファンドマネージャー", 4000, 2, "value の上がり幅が 1.25 倍", [M("gain_mult", 1.25, "mul")])

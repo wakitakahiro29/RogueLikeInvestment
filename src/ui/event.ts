@@ -1,3 +1,4 @@
+import type { Chip } from '../engine/types.ts';
 import { byUid } from '../engine/events.ts';
 import { defOf, holdingName } from '../engine/derive.ts';
 import { app } from './app.ts';
@@ -7,7 +8,6 @@ import { Screen } from './screen.ts';
 import { C, H, PAD, PILE, T, W } from './theme.ts';
 
 export class EventScreen extends Screen {
-  private shownAt = -1000;
   constructor() { super('Event'); }
   draw() {
     const { game } = app;
@@ -53,36 +53,23 @@ export class EventScreen extends Screen {
       y += 64;
     }
 
-    // 選択肢も「次へ」も、いつも画面のいちばん下に置く
+    // 選択肢は、いつも画面のいちばん下に置く。結果は決算（取引所の年は取引所）でまとめて見せる
     const footer = H - 14;
-    if (cur.stage === 'choose') {
-      const before = new Set(this.body.list);
-      for (const i of cur.options) {
-        const o = ev!.options![i];
-        const start = y;
-        this.text(PAD + 16, y + 12, o.label, { size: 17, bold: true });
-        const h = 46 + this.chips(PAD + 16, y + 44, inner - 32, game.chips(i)) + 10;
-        this.panel(PAD, start, inner, h, { fill: C.panel, stroke: C.gold, lw: 2, r: 16 });
-        this.body.sendToBack(this.body.last!);
-        this.tap(PAD, start, inner, h, () => { game.choose(i); app.save(); this.shownAt = this.time.now; this.scrollTo(0); this.redraw(); });
-        y += h + 10;
-      }
-      const room = footer - (y - 10);
-      if (room > 0) { for (const o of this.body.list) if (!before.has(o)) (o as typeof art).y += room; y += room; }
-      this.frame(HEAD, footer, y);
-    } else {
-      if (cur.texts.length || cur.chips.length) {
-        const t = this.text(PAD + 16, y + 14, cur.texts.join('\n'), { size: 15, wrap: inner - 32, line: 7 });
-        const top = y + 14 + (cur.texts.length ? t.height + 10 : 0);
-        const h = top + this.chips(PAD + 16, top, inner - 32, cur.chips) + 14 - y;
-        this.panel(PAD, y, inner, h, { fill: C.panel, r: 16, stroke: C.line });
-        this.body.sendToBack(this.body.last!);
-        y += h + 12;
-      }
-      this.frame(HEAD, footer - 64, y);
-      // 選んだ指がそのまま「次へ」を押して、結果を読み飛ばさないようにする
-      this.primary(PAD, footer - 56, inner, 56, '次へ', () => { if (this.time.now - this.shownAt < 350) return; game.next(); app.go(this); });
+    const before = new Set(this.body.list);
+    for (const i of cur.options) {
+      const o = ev!.options![i];
+      const start = y;
+      const list: Chip[] = game.danger(i) ? [{ text: '今年、破産のおそれ', tone: 'bad' }, ...game.chips(i)] : game.chips(i);
+      this.text(PAD + 16, y + 12, o.label, { size: 17, bold: true });
+      const h = 46 + this.chips(PAD + 16, y + 44, inner - 32, list) + 10;
+      this.panel(PAD, start, inner, h, { fill: C.panel, stroke: C.gold, lw: 2, r: 16 });
+      this.body.sendToBack(this.body.last!);
+      this.tap(PAD, start, inner, h, () => { game.choose(i); app.go(this); });
+      y += h + 10;
     }
+    const room = footer - (y - 10);
+    if (room > 0) { for (const o of this.body.list) if (!before.has(o)) (o as typeof art).y += room; y += room; }
+    this.frame(HEAD, footer, y);
     header(this, `${game.s.age}歳`);
   }
 }

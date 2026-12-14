@@ -1,4 +1,5 @@
 import { app, newSeed } from './app.ts';
+import { openHelp } from './parts.ts';
 import { Screen } from './screen.ts';
 import { C, H, PAD, T, W } from './theme.ts';
 
@@ -31,6 +32,7 @@ export class TitleScreen extends Screen {
     const half = (W - PAD * 2 - 10) / 2;
     this.button(PAD, y, half, 48, '同じ世界で遊ぶ', () => this.askSeed(), { size: 14 });
     this.button(PAD + half + 10, y, half, 48, `称号の図鑑 ${app.book().length}/${app.db.lives.length}`, () => this.openBook(), { size: 14 });
+    this.button(PAD, y + 58, W - PAD * 2, 48, '遊び方', () => openHelp(this), { size: 14 });
     this.text(W / 2, H - 40, '試作品。数字はまだ調整中です', { size: 12, align: 'center', color: T.faint });
   }
   private askSeed() {

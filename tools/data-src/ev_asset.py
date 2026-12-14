@@ -11,7 +11,7 @@ def A(id, name, src, pile, text, **kw):
 A("idx_panic", "暴落で手放したくなる", "index_fund", AU, "ニュースは悲鳴ばかり。持っている投信を全部売ってしまいたい。", cond=allc(lastf(keiki=rng(None, -15)), notc(skill("steel_mind"))),
   opts=[O("売る", [sell(), st(-1)], "全部売った。もう値動きを見なくていい。"), O("持ち続ける", [st(2, "crash"), gskill("steel_mind")], "歯を食いしばって持ち続けた。次の暴落は、もう怖くない。")])
 A("idx_quit_tsumitate", "積立をやめたくなる", "index_fund", AU, "3 年続けて下がっている。積み立てる意味があるのか。", cond=allc(selfp(down_streak=rng(3)), skill("auto_invest"), notc(skill("dollar_cost"))), once=True,
-  opts=[O("やめる", [setflag("auto_invest_paused"), st(-1)], "積立を止めた。Market で、いつでもまた始められる。"), O("続ける", [st(1), gskill("dollar_cost")], "安く買えていると信じて続ける。")])
+  opts=[O("やめる", [setflag("auto_invest_paused"), st(-1)], "積立を止めた。取引所で、いつでもまた始められる。"), O("続ける", [st(1), gskill("dollar_cost")], "安く買えていると信じて続ける。")])
 A("idx_holder", "長期の株主", "index_fund", AU, "気づけば、インデックス投信を 5 年も持ち続けている。値動きに一喜一憂しなくなった。", cond=allc(selfp(held_years=rng(5)), {"asset_worth": {"asset": "index_fund", "range": rng(300)}}), once=True,
   eff=[gskill("shareholder")], after="たくさん持つほど、心が落ち着く。")
 A("hd_div_cut", "減配", "high_div", AU, "業績悪化で、配当を半分にするという発表。", cond=lastf(keiki=rng(None, -10)), p=0.2,
@@ -23,7 +23,7 @@ A("hd_yutai", "株主優待", "high_div", AU, "段ボールいっぱいのお米
 A("gr_hit", "新製品ヒット", "growth", AU, "持っている会社の新製品が爆発的に売れている。", p=RARE, timing=SETTLE, eff=[vpct(50)], after="株価が跳ね上がった。")
 A("gr_fraud", "粉飾決算", "growth", AU, "持っている会社が、何年も決算をごまかしていたと発覚した。", p=0.02, timing=SETTLE, cond=good(False), eff=[vpct(-60), st(1)], after="株価は見る影もない。")
 A("gr_tob", "TOB", "growth", AU, "大企業が、持っている会社を買収すると発表した。", p=0.02, eff=[sell(1.3)], after="高い値段で買い取られ、cash になった。")
-A("fs_coup", "外国の政変", "foreign_stock", AU, "投資先の国で政変。外国人の売買が止められた。", p=0.015, eff=[lock(2)], after="しばらくは、待つしかない。")
+A("fs_coup", "外国の政変", "foreign_stock", AU, "投資先の国で政変。外国人の売買が止められた。", p=0.015, eff=[lock(5)], after="しばらくは、待つしかない。")
 A("fs_hedge", "為替ヘッジの勧誘", "foreign_stock", MO, "証券会社が、為替の影響を消すヘッジをすすめてくる。", cond=selfp(hedged=False),
   opts=[O("ヘッジする", [prop("hedged", set=True)], "円安でも円高でも、値段が動かなくなった。そのかわり毎年 1% 取られる。"),
         O("しない", [], "為替の波にそのまま乗る。")])
@@ -57,7 +57,7 @@ A("rental_sublease", "サブリースの勧誘", "rental", MO, "管理会社が�
   opts=[O("任せる", [prop("sublease", set=True), prop("occupancy", set=0.8)], "家賃は 2 割減ったが、空室の心配はなくなった。"), O("自分で管理する", [], "自分で入居者を探す。")])
 A("rental_credit", "大家の信用", "rental", AU, "大家を 3 年続けた。銀行の担当者の態度が、目に見えて変わった。", cond=selfp(held_years=rng(3)), once=True,
   eff=[gskill("landlord")], after="家賃の入る人には、銀行は貸したがる。")
-A("em_capital_control", "資本規制", "em_stock", AU, "投資先の国が、海外へのお金の持ち出しを禁止した。", p=0.03, eff=[lock(3)], after="値段は見えるのに、引き出せない。")
+A("em_capital_control", "資本規制", "em_stock", AU, "投資先の国が、海外へのお金の持ち出しを禁止した。", p=0.03, eff=[lock(5)], after="値段は見えるのに、引き出せない。")
 A("em_currency_crisis", "通貨危機", "em_stock", AU, "投資先の国の通貨が暴落した。", cond=lastf(enyasu=rng(None, -10)), p=0.3, timing=SETTLE, eff=[vpct(-40)], after="逃げ遅れた。")
 A("em_boom", "急成長", "em_stock", AU, "投資先の国の経済が急成長している。", p=RARE, timing=SETTLE, eff=[vpct(60)], after="毎日のように高値を更新した。")
 A("hy_default", "デフォルト", "high_yield", AU, "持っている債券の発行体が破綻した。", cond=thisf(keiki=rng(None, -10)), p=0.2, timing=SETTLE,

@@ -39,22 +39,29 @@ export const NODE_TYPES: Record<string, { mark: string; name: string; weights: n
   money: { mark: '金', name: 'お金', weights: [2, 2, 2, 3, 3, 2] },
   era: { mark: '時', name: '時代', weights: [3, 3, 3, 3, 3, 3] },
   chance: { mark: '賭', name: 'チャンス', weights: [2, 2, 1, 1, 1, 0] },
-  rich: { mark: '富', name: '富裕層', weights: [1, 3, 3, 3, 3, 3] },
+  market: { mark: '取', name: '取引所', weights: [6, 6, 6, 6, 6, 6] },
+  rich: { mark: '富', name: '富裕層', weights: [0, 1, 2, 2, 2, 2] },
   rest: { mark: '休', name: '休み', weights: [1, 1, 1, 2, 3, 4] },
 };
 /** かならず来る大きな出費の node */
 export const TRIAL = { mark: '危', name: '大きな出費' };
+/** 取引所が開く node。ほかの年は、売り買いも借金もできない */
+export const TRADE_NODES = ['market', 'rich'];
+/** どの道でも必ず取引所を通る年（期の何年目か）。節目と重なったら、となりの年にずらす */
+export const MARKET_YEARS = [0, 10];
 export const FALLBACK_PILE = 'life';
 export const REST_STRESS = -2;
-/** 確率で起きる自動の event は、1 年にこの数まで */
-export const AUTO_CHANCE_MAX = 1;
+/** 確率で起きる自動の event は、一度起きたら、この年数は起きない */
+export const AUTO_GAP = 3;
 /** 同じ event は、この年数がたつまで出さない（必ず起きるものは別） */
 export const EVENT_COOLDOWN = 6;
 
 export const STRESS_MAX = 10;
 /** 体を壊すストレスの値。スキルなどで変わる */
 export const HEALTH_BREAK = 7;
-export const OFFER_COUNT = 3;
+export const OFFER_COUNT = 5;
+/** 追い風・向かい風の印をつける、1 年の見込み。kinds：おまかせで買う種類の数 */
+export const WIND = { good: 0.03, bad: -0.02, kinds: 3 };
 /** 富裕層マーケットの値段の段。段ごとに 1 つ並ぶ */
 export const SHOP_TIERS = [0, 1, 2, 3, 4];
 export const SKILL_CHOICES = 3;

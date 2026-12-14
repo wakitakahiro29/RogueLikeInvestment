@@ -1,4 +1,4 @@
-// 画面なしで何度も遊ばせて、バランスを測る：npm run sim -- runs=2000 seed=1（player=レバレッジ で 1 人だけ）
+// 画面なしで何度も遊ばせて、バランスを測る：npm run sim -- runs=2000 seed=1（player=預金だけ,分散 で選んだ人だけ）
 import { POLICIES } from './policies.ts';
 import { play } from './play.ts';
 import { readDb } from './load.ts';
@@ -12,7 +12,7 @@ const pct = (x: number) => `${(100 * x).toFixed(1)}%`;
 
 console.log(`runs=${runs} seed=${seed}`);
 console.log(['player', '80歳まで', '破産の中央値', '20代', '30代', '40代', '50代', '60代', '70代', '余裕の中央値', 'スコアの中央値'].join('\t'));
-for (const p of POLICIES.filter((x) => !only || x.name === only)) {
+for (const p of POLICIES.filter((x) => !only || only.split(',').includes(x.name))) {
   const ends = Array.from({ length: runs }, (_, i) => play(db, seed + i, p).s.ending!);
   const alive = ends.filter((e) => e.survived), dead = ends.filter((e) => !e.survived).map((e) => e.age);
   const decade = (d: number) => pct(dead.filter((a) => Math.floor(a / 10) === d).length / runs);

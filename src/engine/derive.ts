@@ -134,7 +134,7 @@ export function autoInvest(c: Ctx): { asset: string; amount: number } | null {
   return amount > 0 ? { asset: c.s.autoInvestTarget, amount } : null;
 }
 
-// ---------- 今年の決算で動く cash（Market で全部見える） ----------
+// ---------- 今年の決算で動く cash（先に全部見える） ----------
 export function pendingItems(c: Ctx): Entry[] {
   const out: Entry[] = [];
   const put = (label: string, amount: number, uid?: number, kind?: string) => {
@@ -169,6 +169,12 @@ export function pendingItems(c: Ctx): Entry[] {
   return out;
 }
 export const pendingTotal = (c: Ctx) => pendingItems(c).reduce((a, x) => a + x.amount, 0);
+
+/** 今年の決算で足りない cash（lack）と、流動資産を全部売っても足りない分（broke）。move：これから動かす cash、shift：そのとき動く流動資産 */
+export function shortage(c: Ctx, move = 0, shift = 0): { lack: number; broke: number } {
+  const lack = Math.max(0, -(c.s.cash + move + pendingTotal(c)));
+  return { lack, broke: Math.max(0, lack - Math.max(0, liquidTotal(c) + shift)) };
+}
 
 // ---------- value の動き ----------
 export function mtmOf(c: Ctx, h: Holding) {

@@ -275,7 +275,7 @@
    "name": "目利き",
    "group": "情報",
    "boss": false,
-   "text": "Market の候補が 3 つから 4 つ",
+   "text": "取引所の候補が 1 つ増える",
    "modifiers": [
     {
      "stat": "market_offer_count",
@@ -289,7 +289,7 @@
    "name": "新聞好き",
    "group": "情報",
    "boss": false,
-   "text": "Market のとき、今年の景気の 2d6 の目だけ先に見える",
+   "text": "取引所のとき、今年の景気の 2d6 の目だけ先に見える",
    "modifiers": [
     {
      "stat": "preview_factor",
@@ -667,7 +667,7 @@
    "name": "投資家の眼",
    "group": "boss",
    "boss": true,
-   "text": "Market の候補が 5 つ。毎年 1 つ、ロック中の資産を value で売れる",
+   "text": "取引所の候補が 2 つ増える。行くたびに 1 つ、ロック中の資産を value で売れる",
    "modifiers": [
     {
      "stat": "market_offer_count",
@@ -1166,7 +1166,7 @@
    "name": "千里眼",
    "group": "情報",
    "boss": false,
-   "text": "Market の候補が 3 つ増える",
+   "text": "取引所の候補が 3 つ増える",
    "modifiers": [
     {
      "stat": "market_offer_count",
@@ -1264,7 +1264,7 @@
    "name": "お抱えの調査員",
    "group": "特別",
    "boss": false,
-   "text": "Market の候補が 2 つ増える",
+   "text": "取引所の候補が 2 つ増える",
    "modifiers": [
     {
      "stat": "market_offer_count",

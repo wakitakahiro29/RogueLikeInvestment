@@ -1,10 +1,10 @@
 // 自動で遊ぶ player。画面と同じ Game の操作だけを使う。
 import type { Game } from '../engine/game.ts';
 import type { AssetDef, Effect, Holding } from '../engine/types.ts';
-import { cardLimit, debtOf, defOf, eraDef, exposures, isLocked, yearInAct, liquidTotal, livingCost, pendingItems, salary } from '../engine/derive.ts';
+import { cardLimit, defOf, eraDef, exposures, isLocked, yearInAct, liquidTotal, livingCost, pendingItems, salary } from '../engine/derive.ts';
 import { check } from '../engine/cond.ts';
 import { money, number } from '../engine/expr.ts';
-import { targets } from '../engine/effects.ts';
+import { worstCash } from '../engine/effects.ts';
 import { expectedReturn, factorOutlook, sample } from '../engine/outlook.ts';
 import { crashP } from '../engine/settlement.ts';
 import { ACT_YEARS, CRASH_KEIKI } from '../engine/rules.ts';
@@ -85,12 +85,7 @@ function worth(g: Game, effects: Effect[], self: ReturnType<typeof byUid>, years
     return a;
   }, 0);
 }
-const debt = (g: Game, t: any, self: ReturnType<typeof byUid>) => targets(g.c, t, self).reduce((a, h) => a + debtOf(g.c, h), 0);
-/** 今年の払い。運しだいのものは、外れたときで見る（札に出ているので、考える player なら見る） */
-const cost = (g: Game, effects: Effect[], self: ReturnType<typeof byUid>): number =>
-  effects.reduce((a, e) => a + ('cash' in e ? money(g.c, e.cash, self) : 'flow' in e ? money(g.c, e.flow, self) :
-    'settle' in e ? -debt(g, e.settle, self) : 'if' in e ? cost(g, check(g.c, e.if.cond, self) ? e.if.then : e.if.else ?? [], self) :
-      'chance' in e ? Math.min(cost(g, e.chance.then, self), cost(g, e.chance.else ?? [], self)) : 0), 0);
+const cost = (g: Game, effects: Effect[], self: ReturnType<typeof byUid>) => worstCash(g.c, effects, self);
 /** 増えるストレス。これも外れたときで見る */
 const strain = (g: Game, effects: Effect[], self: ReturnType<typeof byUid>): number =>
   effects.reduce((a, e) => a + ('stress' in e ? e.stress : 'if' in e ? strain(g, check(g.c, e.if.cond, self) ? e.if.then : e.if.else ?? [], self) :
@@ -104,7 +99,7 @@ const gives = (g: Game, effects: Effect[], w: Without): boolean => effects.some(
     'chance' in e ? gives(g, e.chance.then, w) || gives(g, e.chance.else ?? [], w) :
       'if' in e ? gives(g, e.if.then, w) || gives(g, e.if.else ?? [], w) : false);
 
-interface Plan { name: string; like: string[]; skills: string[]; spare?: number; lever?: boolean; restAt?: number; mix?: boolean; learn?: number; seek?: boolean; rich?: number; without?: Without } // rich：cash と流動資産がこの額（20 歳の物価）を超えたら、富裕層の道を選ぶ。mix：like の中で、いちばん持っていないものを買う（分散）。learn：event のスキルをいくらの得とみるか
+interface Plan { name: string; like: string[]; skills: string[]; spare?: number; lever?: boolean; restAt?: number; mix?: boolean; learn?: number; seek?: boolean; rich?: number; trades?: boolean; without?: Without } // trades：取引所の道を選ぶ。rich：cash と流動資産がこの額（20 歳の物価）を超えたら、富裕層の道を選ぶ。mix：like の中で、いちばん持っていないものを買う（分散）。learn：event のスキルをいくらの得とみるか
 
 export function thinking(p: Plan): Policy {
   return {
@@ -116,8 +111,11 @@ export function thinking(p: Plan): Policy {
       const rest = list.find((i) => type(i) === 'rest');
       if (g.s.stress >= (p.restAt ?? 4) && rest !== undefined) return rest;
       if (p.rich && rich !== undefined && (g.s.cash + liquidTotal(g.c)) / g.s.price > p.rich) return rich;
+      // 取引所：cash がたまっているか、今年の払いが足りないときに寄る
+      const shop = list.find((i) => type(i) === 'market');
+      if (p.trades && shop !== undefined && (g.s.cash > livingCost(g.c) || g.s.cash + pendingItems(g.c).reduce((a, x) => a + x.amount, 0) < 0)) return shop;
       if (p.seek) { const era = list.find((i) => type(i) === 'era'); if (era !== undefined) return era; } // 限定の資産とスキルを取りに行く
-      const safe = list.filter((i) => type(i) !== 'chance' && type(i) !== 'rich');
+      const safe = list.filter((i) => type(i) !== 'chance' && type(i) !== 'rich' && type(i) !== 'market');
       return pick(r, safe.length ? safe : list);
     },
     option: (g) => {
@@ -195,7 +193,7 @@ const lockYears = (g: Game, d: AssetDef) => {
 /** reserve：決算の後に残す cash（生活費の何年分か）。old：salary がなくなってからの reserve。split：1 つの資産に入れてよい割合。locked：ロックされる資産に入れてよい割合 */
 interface ReaderPlan { name: string; reserve: number; old?: number; restAt?: number; split: number; locked: number; skills: string[]; edge: number; learn?: number; seek?: boolean; rich?: number; shop?: number; without?: Without }
 export function reader(p: ReaderPlan): Policy {
-  const base = thinking({ name: p.name, like: [], skills: p.skills, spare: 0.1, restAt: p.restAt, learn: p.learn, seek: p.seek, rich: p.without?.skill && p.without.rare ? undefined : p.rich, without: p.without });
+  const base = thinking({ name: p.name, like: [], trades: true, skills: p.skills, spare: 0.1, restAt: p.restAt, learn: p.learn, seek: p.seek, rich: p.without?.skill && p.without.rare ? undefined : p.rich, without: p.without });
   return {
     ...base,
     market: (g, r) => {
@@ -244,22 +242,36 @@ export function reader(p: ReaderPlan): Policy {
   };
 }
 
+/** おまかせ：道と選択肢は考え、取引所では「おまかせ」を押すだけ */
+const easy: Policy = { ...thinking({ name: 'おまかせ', like: [], skills: ['eye', 'frugal', 'compound'], trades: true }), market: (g) => g.applySuggestion() };
+/** 初めての人：道は適当。選択肢は 2 回に 1 回は適当だが「破産のおそれ」は避ける。取引所では「おまかせ」を押す */
+const beginner: Policy = {
+  ...randomPolicy, name: '初めての人', market: easy.market,
+  option: (g, r) => {
+    if (r() < 0.5) return easy.option(g, r);
+    const safe = g.s.current!.options.filter((i) => !g.danger(i));
+    return pick(r, safe.length ? safe : g.s.current!.options);
+  },
+};
+
 const EXPERT: ReaderPlan = { name: '時代を読む・上級', reserve: 0.3, old: 2, split: 0.7, locked: 0.5, edge: 0.005, seek: true, learn: 900, rich: 2000, shop: 0.1, skills: ['investor_eye', 'eye', 'frugal', 'minimalist', 'health_nut', 'positive', 'climber', 'compound', 'fi'] };
 
 export const POLICIES: Policy[] = [
   randomPolicy,
   carelessButSells,
   thinking({ name: '預金だけ', like: [], skills: [] }),
-  thinking({ name: '固定インカム', mix: true, like: ['time_deposit', 'jgb10', 'private_reit', 'solar', 'high_yield', 'structured', 'jgb_floating'], skills: ['fi', 'div_aristocrat', 'frugal'] }),
-  thinking({ name: '分散', mix: true, like: ['index_fund', 'foreign_stock', 'jgb10', 'gold', 'reit', 'high_div', 'time_deposit'], skills: ['frugal', 'compound'] }),
-  thinking({ name: 'インデックス', like: ['index_fund', 'high_div', 'reit'], skills: ['compound'] }),
-  thinking({ name: '成長株', like: ['growth', 'index_fund'], skills: ['insider', 'compound'] }),
-  thinking({ name: '配当ロード', like: ['high_div', 'reit', 'index_fund'], skills: ['div_aristocrat', 'fi'] }),
-  thinking({ name: '物価連動', like: ['gold', 'tips', 'index_fund'], skills: ['inflation_fighter'] }),
-  thinking({ name: 'レバレッジ', like: ['growth', 'index_fund', 'high_div'], skills: ['debt_master', 'bank_friend'], lever: true }),
+  thinking({ name: '固定インカム', trades: true, mix: true, like: ['time_deposit', 'jgb10', 'private_reit', 'solar', 'high_yield', 'structured', 'jgb_floating'], skills: ['fi', 'div_aristocrat', 'frugal'] }),
+  thinking({ name: '分散', trades: true, mix: true, like: ['index_fund', 'foreign_stock', 'jgb10', 'gold', 'reit', 'high_div', 'time_deposit'], skills: ['frugal', 'compound'] }),
+  thinking({ name: 'インデックス', trades: true, like: ['index_fund', 'high_div', 'reit'], skills: ['compound'] }),
+  thinking({ name: '成長株', trades: true, like: ['growth', 'index_fund'], skills: ['insider', 'compound'] }),
+  thinking({ name: '配当ロード', trades: true, like: ['high_div', 'reit', 'index_fund'], skills: ['div_aristocrat', 'fi'] }),
+  thinking({ name: '物価連動', trades: true, like: ['gold', 'tips', 'index_fund'], skills: ['inflation_fighter'] }),
+  thinking({ name: 'レバレッジ', trades: true, like: ['growth', 'index_fund', 'high_div'], skills: ['debt_master', 'bank_friend'], lever: true }),
   reader({ name: '時代を読む', reserve: 0.2, split: 1, locked: 0.4, edge: 0.01, learn: 600, rich: 2000, shop: 0.1, skills: ['eye', 'frugal', 'compound'] }),
   reader(EXPERT),
   reader({ ...EXPERT, name: '上級・スキルなし', without: { skill: true } }),
   reader({ ...EXPERT, name: '上級・限定の資産なし', without: { rare: true } }),
   reader({ ...EXPERT, name: '上級・どちらもなし', without: { skill: true, rare: true } }),
+  easy,
+  beginner,
 ];

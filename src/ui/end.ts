@@ -51,15 +51,23 @@ export class EndScreen extends Screen {
       const out = r.items.filter((i) => i.amount < 0).sort((a, b) => a.amount - b.amount).slice(0, 3);
       this.panel(PAD, cy, inner, 92 + out.length * 22, { fill: C.badBg, r: 16 });
       this.text(PAD + 14, cy + 10, `${r.age}歳の決算で ${num(-r.cashAfter)} 足りなかった`, { size: 15, bold: true, color: T.badSoft });
-      let ry = this.row(cy + 40, 'Market を出たときの cash', num(r.cashBefore), T.text);
+      let ry = this.row(cy + 40, '決算の前の cash', num(r.cashBefore), T.text);
       for (const i of out) ry = this.row(ry, i.label, signed(i.amount), T.badSoft);
-      this.row(ry, '売らずに残っていた資産', num(r.assetBefore), T.text);
+      this.row(ry, '売れなかった、ロック中の資産', num(r.lockedAfter), T.text);
       cy += 102 + out.length * 22;
     }
     const names = e.titles.map((id) => app.db.lives.find((t) => t.id === id)!.name);
     this.text(PAD, cy + 2, `取った称号：${names.join('、')}`, { size: 13, color: T.soft, wrap: inner, max: 3 });
 
-    this.text(W / 2, H - 152, `世界の番号 ${s.seed}`, { size: 12, align: 'center', color: T.faint });
+    this.text(W / 2, H - 152, `世界の番号 ${s.seed}${s.retries ? `　やり直し ${s.retries} 回` : ''}`, { size: 12, align: 'center', color: T.faint });
+    const back = e.survived ? null : app.back();
+    if (back) {
+      this.primary(PAD, H - 130, inner, 54, `${back.age}歳の取引所からやり直す`, () => app.retry(this));
+      const third = (inner - 16) / 3;
+      ([['新しい人生', () => app.start(this, newSeed())], ['同じ世界で最初から', () => app.start(this, s.seed)], ['タイトルへ', () => this.scene.start('Title')]] as [string, () => void][])
+        .forEach(([label, f], i) => this.button(PAD + i * (third + 8), H - 66, third, 50, label, f, { size: 12 }));
+      return;
+    }
     this.primary(PAD, H - 130, inner, 54, '新しい人生', () => app.start(this, newSeed()));
     const half = (inner - 10) / 2;
     this.button(PAD, H - 66, half, 50, '同じ世界でもう一度', () => app.start(this, s.seed), { size: 13 });

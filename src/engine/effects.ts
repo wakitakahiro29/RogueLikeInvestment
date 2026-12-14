@@ -189,7 +189,7 @@ export const EFFECTS: Record<string, (c: Ctx, e: Effect, r: Run) => void> = {
     const u = end === 'act_end' ? START_AGE + actOf(c.s.age) * ACT_YEARS : until(c, years);
     c.s.modifiers.push({ mod, label: r.note ?? r.label, until: u });
   },
-  market_offer: (c, e) => { c.s.offers.push({ asset: e.market_offer.asset, until: until(c, e.market_offer.years ?? 1) }); },
+  market_offer: (c, e) => { c.s.offers.push({ asset: e.market_offer.asset }); },
   offer_skill: (c, e) => { if (!c.s.skills.includes(e.offer_skill)) c.s.skillOffers.push(e.offer_skill); },
   queue_event: (c, e, r) => {
     c.s.queuedEvents.push({ age: c.s.age + (e.queue_event.in ?? 0), event: e.queue_event.event, uid: r.self?.uid ?? null });
@@ -220,3 +220,13 @@ export function run(c: Ctx, effects: Effect[], r: Run) {
   }
 }
 export const silent = (self: Holding | null, label: string): Run => ({ self, label, texts: [], chips: [] });
+
+/** 効果が今年の cash をいくら動かすか。運しだいのものは、悪いほうで見る */
+export const worstCash = (c: Ctx, effects: Effect[], self: Holding | null): number => effects.reduce((a, e) => a + (
+  'cash' in e ? cashAmount(c, e, self) :
+    'cash_pct' in e ? (c.s.cash * e.cash_pct) / 100 :
+      'flow' in e ? money(c, e.flow, self) :
+        'living_cost' in e ? -money(c, e.living_cost, self) :
+          'settle' in e ? -targets(c, e.settle, self).reduce((x, h) => x + debtOf(c, h), 0) :
+            'if' in e ? worstCash(c, check(c, e.if.cond, self) ? e.if.then : e.if.else ?? [], self) :
+              'chance' in e ? Math.min(worstCash(c, e.chance.then, self), worstCash(c, e.chance.else ?? [], self)) : 0), 0);

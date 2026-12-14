@@ -103,7 +103,7 @@ const DESCRIBE: Record<string, D> = {
   later: (c, e, s) => describe(c, e.later.effects, s).map((x) => ({ ...x, text: `${e.later.in} 年後　${x.text}` })),
   repeat: (c, e, s) => describe(c, e.repeat.effects, s).map((x) => ({ ...x, text: `${e.repeat.years >= 60 ? 'ずっと' : `${e.repeat.years} 年間`} 毎年 ${x.text}` })),
   modifier: (_c, e) => one(`${e.modifier.years ? `${e.modifier.years} 年間　` : e.modifier.until ? '期の終わりまで　' : ''}${e.modifier.text}`, 'plain'),
-  market_offer: (c, e) => one(`${e.market_offer.years > 1 ? `${e.market_offer.years} 年間　` : '今年　'}Market に「${c.db.asset.get(e.market_offer.asset)!.name}」が必ず出る`, 'plain'),
+  market_offer: (c, e) => one(`次の取引所に「${c.db.asset.get(e.market_offer.asset)!.name}」が必ず並ぶ`, 'plain'),
   gain_skill: (c, e) => { const k = c.db.skill.get(e.gain_skill)!; return c.s.skills.includes(k.id) ? [] : one(`スキル「${k.name}」をもらう：${k.text}`, 'good'); },
   offer_skill: (c, e) => one(`次のスキルの候補に「${c.db.skill.get(e.offer_skill)!.name}」が出る`, 'plain'),
   queue_event: (c, e) => one(`続き：${c.db.event.get(e.queue_event.event)!.name}`, 'plain'),

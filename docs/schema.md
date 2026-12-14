@@ -29,8 +29,10 @@
    - `chance` がある event：`cond` を満たしたうえで、その確率で起きる。こちらは 1 年に 1 つまで（引いた順）
    - `timing: "settlement"` の event はここでは判定せず、決算でファクターが出たあとに判定する。これらは cash を動かさない（value・ロック・プロパティ・ストレスだけ）
    - 節目と「必ず起きる event」のほかは、同じ event が 6 年は出ない。山から引く event も同じ
-4. **Market**：この時点で今年の cash の出入りが全部見えている
-5. **決算**：ファクターを出す → value を動かす → settlement の自動 event → cash の出入りを確定 → cash < 0 なら破産 → 各資産の `tick` を実行
+4. **取引所**（node が `market` か `rich` の年だけ）：この時点で今年の cash の出入りが全部見えている。ほかの年は、そのまま決算へ進む
+5. **決算**：ファクターを出す → value を動かす → settlement の自動 event → cash の出入りを確定 → cash < 0 なら流動資産を自動で売る → それでも cash < 0 なら破産 → 各資産の `tick` を実行
+
+選択肢のない event と選んだ結果は、画面を分けずに `notes` にためて、決算（`report.news`）でまとめて出す。pile `auto` の確率つき event は 3 年に 1 つまでで、取引所の年には判定しない。
 
 節目（pile `milestone`）は `age` の年に、node の代わりに必ず出る。大きな出費（pile `trial`）も `age` の年に必ず出るが、同じ `age` の event から、`cond` を満たす 1 つを seed で選ぶ。Map には「大きな出費」とだけ出し、中身は着くまで見せない。同じ年に節目は置けない。続き（pile `followup`）は山に入らず、`queue_event` で呼ばれたときだけ出る。
 
@@ -125,7 +127,7 @@
 | `later` | `in` 年後に `effects` を起こし、`text` を出す |
 | `repeat` | 今年から `years` 年、毎年 `effects` を起こす |
 | `modifier` | stat（7 章）を一時的に変える。`years` か `until: "act_end"`。画面に出す `text` が必ず要る |
-| `market_offer` | 資産を Market の候補に必ず出す（`years` 年） |
+| `market_offer` | 資産を 取引所の候補に必ず出す（次に開く 1 回だけ。年数はない） |
 | `offer_skill` | スキルを次の候補に必ず入れる |
 | `gain_skill` | スキルをその場でもらう。もう持っていれば何も起きない |
 | `queue_event` | event を `in` 年後に必ず出す |
@@ -187,8 +189,8 @@
 | `preview_era` | 次の時代が、時代の画面で分かる（true） |
 | `loan_limit_mult` | 銀行ローンの枠の倍率 |
 | `card_loan_limit` / `card_loan_rate` | カードローンの枠 / 金利 |
-| `market_offer_count` | Market の候補の数に足す |
-| `preview_factor` | Market で先に見えるファクター |
+| `market_offer_count` | 取引所の候補の数に足す |
+| `preview_factor` | 取引所で先に見えるファクター |
 | `event_weight_mult` | event の重みの倍率（`filter.event_ids`） |
 | `event_effect_mult` | 効果の倍率（`filter.effect`：`living_cost_down` は生活費を下げる効果、`care_cost` は src `care` の出費、`repair_cost` は src `repair` の出費、`travel_stress` は src `travel` のストレス） |
 | `prop_gain_mult` / `prop_gain_add` | プロパティが上がるときの倍率 / 足し算（`filter.asset_ids`、`filter.key`） |
@@ -199,7 +201,7 @@
 | key | 意味 |
 | --- | --- |
 | `class` | `tradable`（ロック中を含む）/ `non_tradable` / `liability` |
-| `appear` | Market に出る期（`acts`）や時代（`eras`）。`source: "event"` は event でだけ手に入る |
+| `appear` | 取引所に出る期（`acts`）や時代（`eras`）。`source: "event"` は event でだけ手に入る |
 | `text` | 資産の性質を言葉で書いた短い文。数字は書かない（配当・倍率・ロックなどは、画面が下の key から、インカムとキャピタルに分けた色つきの札にする） |
 | `mtm` | value の動き：`mu` ＋ Σ `x[f]` × ファクター（%）＋ `vol` × 正規乱数 |
 | `mtm_by_prop` | プロパティの値で `mtm` を差し替える |
@@ -217,14 +219,14 @@
 | `tick` | 決算の最後に毎年起きる効果 |
 | `balance` / `expire_when` | 借金の残り / 消える条件 |
 | `engine_managed` | エンジンが中身を持つ（銀行ローン、カードローン）。借りた年ごとに 1 つできて、`balance`（残り）と `years_left`（残り年数）を持つ |
-| `quit` | true なら、Market の間に資産の画面からやめられる（会員、サブスク、社宅など） |
+| `quit` | true なら、取引所の年に、資産の画面からやめられる（会員、サブスク、社宅など） |
 | `industries` `stages` | 仕事の業界の表、起業のステージの表（今のステージは `props.stage`、そこでの年数は `props.years_in_stage`） |
-| `add_job_exposure` `buy_bonus` `requires` | 仕事の業界の倍率を足す / 買うと会社が上乗せ / Market に出す条件 |
+| `add_job_exposure` `buy_bonus` `requires` | 仕事の業界の倍率を足す / 買うと会社が上乗せ / 取引所に出す条件 |
 | `on_era_end` | その時代の期が終わる年の効果 |
 
 `assets.json` の一番上には、プロパティを画面に出すときの名前 `prop_labels` と値の名前 `prop_values` もある。ここにないプロパティは画面に出さない。
 
-`appear.acts` がある資産は Market に並ぶ（`source: "event"` が付いていても並ぶ。医療保険・火災保険がこれ）。売れない資産は cash 0 で手に入り、1 つまで。
+`appear.acts` がある資産は 取引所に並ぶ（`source: "event"` が付いていても並ぶ。医療保険・火災保険がこれ）。売れない資産は cash 0 で手に入り、1 つまで。
 
 ## 9. スキル
 

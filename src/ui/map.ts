@@ -1,8 +1,9 @@
 import { eraNow } from '../engine/derive.ts';
 import { milestoneAt } from '../engine/map.ts';
-import { ACT_YEARS, NODE_TYPES, START_AGE, TRIAL } from '../engine/rules.ts';
+import { ACT_YEARS, NODE_TYPES, START_AGE, TRADE_NODES, TRIAL } from '../engine/rules.ts';
 import { app } from './app.ts';
 import { HEAD, header } from './header.ts';
+import { openHelp } from './parts.ts';
 import { dashedLine, Screen } from './screen.ts';
 import { C, H, PAD, T, W } from './theme.ts';
 
@@ -36,11 +37,12 @@ export class MapScreen extends Screen {
         const open = i === game.row && reach.includes(k), done = s.path[i] === k, past = i < game.row;
         const trial = n.type === 'trial', milestone = trial || n.type === 'milestone'; // 1 つにまとまる段
         const x = px(i, k), y = py(i), r = milestone ? 24 : 21;
-        const fill = done ? C.gold : trial ? C.badBg : milestone ? C.goldDeep : C.button;
-        this.panel(x - r, y - r, r * 2, r * 2, { fill, r: milestone ? 14 : r, stroke: trial ? C.red : open || milestone ? C.gold : undefined, lw: 2, alpha: past && !done ? 0.4 : 1 });
+        const trade = TRADE_NODES.includes(n.type);
+        const fill = done ? C.gold : trial ? C.badBg : milestone ? C.goldDeep : trade ? C.goodBg : C.button;
+        this.panel(x - r, y - r, r * 2, r * 2, { fill, r: milestone ? 14 : r, stroke: trial ? C.red : open || milestone ? C.gold : trade && !past ? 0x3dd6b0 : undefined, lw: 2, alpha: past && !done ? 0.4 : 1 });
         const name = trial ? TRIAL.name : milestone ? milestoneAt(app.db, age)!.name : '';
         const mark = trial ? TRIAL.mark : milestone ? name[0] : NODE_TYPES[n.type].mark;
-        this.text(x, y - 13, mark, { size: 17, bold: true, align: 'center', color: done ? T.dark : past ? T.faint : trial ? T.bad : open || milestone ? T.gold : n.type === 'era' ? T.era : n.type === 'rich' ? T.gold : T.soft });
+        this.text(x, y - 13, mark, { size: 17, bold: true, align: 'center', color: done ? T.dark : past ? T.faint : trial ? T.bad : trade ? T.good : open || milestone ? T.gold : n.type === 'era' ? T.era : T.soft });
         if (milestone) this.text(x + r + 8, y - 10, name, { size: 12, bold: true, color: trial ? T.badSoft : '#F7D98A' });
         if (open) {
           this.tap(x - 29, y - 29, 58, 58, () => { game.chooseNode(k); app.go(this); });
@@ -53,11 +55,12 @@ export class MapScreen extends Screen {
 
     this.frame(TOP, BOTTOM, TOP + height);
     header(this, `${s.age}歳`);
-    this.text(PAD, HEAD, '時＝限定の資産が出やすい　富＝特別な品だけ買える', { size: 11, color: T.mute });
+    this.text(PAD, HEAD, '取＝売り買いできる　時＝限定の資産が出やすい', { size: 11, color: T.mute });
     this.text(W - PAD, HEAD, `${eraNow(c)}の時代`, { size: 12, bold: true, align: 'right', color: T.era });
 
     this.fit(W / 2, BOTTOM + 8, Object.values(NODE_TYPES).map((n) => `${n.mark}＝${n.name}`).join('  '), W - 16, { size: 10, color: T.mute, align: 'center' });
     const y = py(game.row);
     this.scrollTo(y - BOTTOM + 90);
+    if (!app.helpSeen()) openHelp(this); // はじめての人には、遊び方を 1 度だけ出す
   }
 }

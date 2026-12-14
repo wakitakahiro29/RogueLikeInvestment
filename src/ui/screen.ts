@@ -10,6 +10,8 @@ export interface TextOpt { size?: number; bold?: boolean; color?: string; num?: 
 export interface PanelOpt { fill?: number; stroke?: number; lw?: number; r?: number; dashed?: boolean; alpha?: number }
 export interface ButtonOpt extends PanelOpt { color?: string; size?: number; disabled?: boolean }
 const TAP = 10;
+/** 画面が変わってすぐは、前の画面の続きの指を受けつけない（ミリ秒） */
+const SETTLE_MS = 300;
 const EDGE = 6; // 英数字は測った幅より少し広く描かれ、右端が欠けることがある。その分の余白
 
 export abstract class Screen extends Phaser.Scene {
@@ -24,6 +26,7 @@ export abstract class Screen extends Phaser.Scene {
   private offset = 0;
   private velocity = 0;
   private fired = false;
+  private openedAt = 0;
   private blocked = false; // 上に重ねた板が出ている間、下のボタンを止める
 
   abstract draw(): void;
@@ -34,6 +37,7 @@ export abstract class Screen extends Phaser.Scene {
     this.offset = 0;
     this.velocity = 0;
     this.fired = false;
+    this.openedAt = performance.now();
     this.input.on('pointerdown', () => { this.moved = 0; this.dragging = true; this.velocity = 0; });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       if (!p.isDown || !this.dragging) return;
@@ -123,7 +127,7 @@ export abstract class Screen extends Phaser.Scene {
   tap(x: number, y: number, w: number, h: number, f: () => void) {
     const z = this.add.zone(x, y, w, h).setOrigin(0).setInteractive({ useHandCursor: true });
     let down = false;
-    z.on('pointerdown', () => { down = true; });
+    z.on('pointerdown', () => { down = performance.now() - this.openedAt > SETTLE_MS; });
     z.on('pointerout', () => { down = false; });
     z.on('pointerup', () => {
       // 連打で、消える前のボタンがもう一度効かないようにする

@@ -1,15 +1,15 @@
 import {
-  bankLimit, bankRate, cardLimit, cardRate, debtOf, defOf, exposures, flagPaused, isLocked, levelPayment, liquidTotal, loansOf, loanBalance, pendingTotal, yearlyIncome, yieldRate,
+  bankLimit, bankRate, cardLimit, cardRate, debtOf, defOf, exposures, flagPaused, isLocked, levelPayment, liquidTotal, loansOf, loanBalance, pendingTotal, shortage, yearlyIncome, yieldRate,
 } from '../engine/derive.ts';
 import { num, pct, short } from '../engine/format.ts';
-import { loanRoom, sellRatio, shopPrice, type LoanKind } from '../engine/market.ts';
-import { assetChips, exposureText } from '../engine/outlook.ts';
+import { loanRoom, sellRatio, shopPrice, wind, type LoanKind } from '../engine/market.ts';
+import { assetChips, exposureText, sample } from '../engine/outlook.ts';
 import { FACTOR_NAMES, LOAN_YEARS, MANAGED } from '../engine/rules.ts';
 import { diceOf } from '../engine/settlement.ts';
 import { setting, stat } from '../engine/stats.ts';
 import { app } from './app.ts';
 import { HEAD, header } from './header.ts';
-import { groupedChips, lockText } from './parts.ts';
+import { groupedChips, lockText, newsList, windBadge } from './parts.ts';
 import { inkWidth, Screen } from './screen.ts';
 import { C, H, PAD, signColor, T, W } from './theme.ts';
 
@@ -71,10 +71,49 @@ export class MarketScreen extends Screen {
     const end = this.tab === 'buy' ? this.buyList() : this.tab === 'sell' ? this.sellList(sellable) : this.tab === 'loan' ? this.loanList() : this.shopList(shop);
     this.frame(TOP, FOOT, end);
 
-    header(this, game.rich ? `${s.age}歳 富裕層 Market` : `${s.age}歳 Market`, this.tab === 'sell' ? this.sellMove() : this.tab === 'loan' ? this.amount : -this.amount);
-    const w = (W - PAD * 2 - 12) / 3, tabs: [Tab, string][] = [[goods, '買う'], ['sell', '売る'], ['loan', '借金']];
+    header(this, game.rich ? `${s.age}歳 富裕層` : `${s.age}歳 取引所`, this.tab === 'sell' ? this.sellMove() : this.tab === 'loan' ? this.amount : -this.amount, this.liquidMove());
+    const w = game.rich ? (W - PAD * 2 - 12) / 3 : 74, tabs: [Tab, string][] = [[goods, '買う'], ['sell', '売る'], ['loan', '借金']];
     tabs.forEach(([t, name], i) => this.button(PAD + i * (w + 6), HEAD + 2, w, 38, name, () => this.select(t, null), t === this.tab ? { fill: C.goldDeep, stroke: C.gold, color: T.gold, size: 14 } : { size: 14 }));
+    const x = PAD + 3 * (w + 6);
+    if (!game.rich) this.primary(x, HEAD + 2, W - PAD - x, 38, 'おまかせ', () => this.openSuggest(), { size: 14, r: 12 });
     this.footer(max);
+  }
+  /** 選んだ額を動かしたとき、流動資産がいくら動くか */
+  private liquidMove(): number {
+    const { c, s } = app.game;
+    if (this.tab === 'loan') return 0;
+    if (this.tab === 'sell') { const h = s.holdings.find((x) => String(x.uid) === this.pick); return h && !isLocked(c, h) ? -this.amount : 0; }
+    const d = app.db.asset.get(this.pick ?? '');
+    return d?.class === 'tradable' && !d.lock_on_acquire ? this.amount : 0;
+  }
+  /** おまかせ：何を売って何を買うかを見せてから、まとめて動かす */
+  private openSuggest() {
+    const { game } = app, x = game.suggest(), none = !x.sell.length && !x.buy.length;
+    const close = this.sheet('おまかせ', none ? 240 : 250 + (x.sell.length + x.buy.length) * 24 + (x.sell.length ? 34 : 0) + (x.buy.length ? 34 : 0), (top) => {
+      const w = W - PAD * 2;
+      let y = top;
+      y += this.text(PAD, y, none ? '今は、入れ替えるものがない。ここにない追い風の資産は、次の取引所を待とう。' : '向かい風の資産を売り、追い風の資産を同じ額ずつ買う。1 年分の生活費は cash で残す。', { size: 13, wrap: w, color: T.soft }).height + 12;
+      const part = (title: string, color: string, list: [string, number][]) => {
+        if (!list.length) return;
+        this.text(PAD, y, title, { size: 13, bold: true, color });
+        y += 24;
+        for (const [name, n] of list) y = this.row(y, name, num(n), T.text, { x: PAD, w, size: 15, leftColor: T.text }) + 1;
+        y += 10;
+      };
+      part('売る', T.bad, x.sell.map((h) => [defOf(game.c, h).name, h.value]));
+      part('買う', T.good, x.buy.map((b) => [app.db.asset.get(b.id)!.name, b.amount]));
+      if (!none) this.primary(PAD, H - 72, w, 54, 'この内容で入れ替える', () => { close(); this.act(() => game.applySuggestion()); });
+    });
+  }
+  /** 今年の出来事（選んだ結果など）。押すと全部見える。高さを返す */
+  private notes(y: number): number {
+    const { notes } = app.game.s;
+    if (!notes.length) return 0;
+    this.panel(PAD, y, W - PAD * 2, 34, { fill: C.eraBg });
+    this.fit(PAD + 12, y + 7, `今年の出来事：${notes.map((n) => n.title).join('、')}`, W - PAD * 2 - 44, { size: 13, color: T.era });
+    this.text(W - PAD - 12, y + 6, '›', { size: 15, align: 'right', color: T.era });
+    this.tap(PAD, y, W - PAD * 2, 34, () => this.sheet('今年の出来事', Math.min(H - 40, 120 + notes.length * 150), (top) => newsList(this, top, notes)));
+    return 42;
   }
 
   private tile(y: number, h: number, on: boolean, f: () => void, fill: number = C.panel) {
@@ -85,6 +124,7 @@ export class MarketScreen extends Screen {
     const { game } = app;
     const { c, s } = game;
     let y = TOP + 4;
+    y += this.notes(y);
     const note = setting<'keiki'>(c, 'preview_factor');
     if (note) {
       this.panel(PAD, y, W - PAD * 2, 30, { fill: C.skillBg });
@@ -101,7 +141,8 @@ export class MarketScreen extends Screen {
       const marks = this.body.list.slice(from);
       this.tile(y, h, this.pick === id, () => this.select('buy', id, id === this.pick ? this.amount : 0));
       for (const t of [head, t1, ...marks]) this.body.bringToTop(t as typeof head);
-      if (owned > 0) this.text(W - PAD - 14, y + 12, `持っている ${short(owned)}`, { size: 12, color: T.gold, align: 'right' });
+      const left = d.class === 'tradable' ? windBadge(this, W - PAD - 10, y + 10, sample(c, d)) : W - PAD - 10;
+      if (owned > 0) this.text(left - 6, y + 12, `持っている ${short(owned)}`, { size: 12, color: T.gold, align: 'right' });
       y += h + 8;
     }
     this.text(PAD, y + 2, '景気×2 ＝ 景気が ＋1% 動くと value が ＋2%', { size: 11, color: T.mute });
@@ -114,7 +155,8 @@ export class MarketScreen extends Screen {
     for (const h of list) {
       const d = defOf(c, h), locked = isLocked(c, h), ratio = sellRatio(c, h);
       this.tile(y, 60, this.pick === String(h.uid), () => this.select('sell', String(h.uid)), locked ? C.lockBg : C.panel);
-      this.text(PAD + 14, y + 8, d.name, { size: 15, bold: true });
+      const nameW = inkWidth(this.fit(PAD + 14, y + 8, d.name, 150, { size: 15, bold: true })), gust = wind(c, h);
+      if (gust) this.text(PAD + 22 + nameW, y + 10, gust > 0 ? '▲ 追い風' : '▼ 向かい風', { size: 12, bold: true, color: gust > 0 ? T.good : T.bad });
       const note = locked ? `${lockText(h)}${ratio > 0 ? `　value の ${Math.round(ratio * 100)}% で売れる` : ''}` : [...(yieldRate(c, h) > 0 ? [`インカム ${pct(yieldRate(c, h))}`] : []), ...exposureText(exposures(c, h))].join('　') || '値段は動かない';
       this.fit(PAD + 14, y + 34, note, 220, { size: 11, color: locked ? T.lock : T.mute });
       this.text(W - PAD - 14, y + 6, short(h.value), { size: 20, num: true, color: locked ? T.mute : T.gold, align: 'right' });
@@ -161,6 +203,7 @@ export class MarketScreen extends Screen {
   private shopList(list: string[]): number {
     const { c, s } = app.game;
     let y = TOP + 4;
+    y += this.notes(y);
     y += this.text(PAD, y, '富裕層だけの品ぞろえ。ふつうの資産は、今年は買えない', { size: 12, color: T.mute }).height + 6;
     if (!list.length) { this.text(W / 2, y + 60, 'もう買えるものはない', { size: 14, color: T.mute, align: 'center' }); return y; }
     for (const id of list) {
@@ -205,9 +248,9 @@ export class MarketScreen extends Screen {
       this.text(W / 2, y + 48, '長押しで速く動く', { size: 11, color: T.mute, align: 'center' });
     }
     const by = H - 64, half = (W - PAD * 2 - 10) / 2;
-    const after = s.cash + pendingTotal(c), broke = after < 0;
+    const lack = shortage(c).broke, broke = lack > 0;
     this.primary(PAD, by, half, 52, broke && this.warned ? 'それでも決算へ' : '決算へ', () => {
-      if (broke && !this.warned) { this.warned = true; this.redraw(); this.toast(`このままだと ${num(-after)} 足りず、破産する`); return; }
+      if (broke && !this.warned) { this.warned = true; this.redraw(); this.toast(`全部売っても ${num(lack)} 足りず、破産する`); return; }
       game.settle();
       app.go(this);
     }, broke ? { fill: C.red, color: T.text } : {});

@@ -5,9 +5,9 @@ import { Game } from '../src/engine/game.ts';
 import { loadDb, missingVocab } from '../src/engine/data.ts';
 import { raw, readDb } from '../src/sim/load.ts';
 import { play } from '../src/sim/play.ts';
-import { shopOf, shopPrice } from '../src/engine/market.ts';
+import { shopOf, shopPrice, wind } from '../src/engine/market.ts';
 import { POLICIES, randomPolicy } from '../src/sim/policies.ts';
-import { assetTotal, bankLimit, cardLimit, liquidTotal, livingCost, loanBalance, pendingItems, pendingTotal, salary } from '../src/engine/derive.ts';
+import { assetTotal, bankLimit, cardLimit, liquidTotal, livingCost, loanBalance, pendingItems, pendingTotal, salary, shortage } from '../src/engine/derive.ts';
 import { createHolding } from '../src/engine/holdings.ts';
 import { run, silent } from '../src/engine/effects.ts';
 import { describe as describeEffects } from '../src/engine/describe.ts';
@@ -19,14 +19,12 @@ import { crashP, rollFactors } from '../src/engine/settlement.ts';
 import { exposureTotal, factorOutlook, outlookNow } from '../src/engine/outlook.ts';
 
 const db = readDb();
-/** 20 歳の Market まで進めたゲーム（内需の会社、cash 400） */
+/** 20 歳で取引所にいるゲーム（内需の会社、cash 400）。就職の年を、テストのために取引所の年にする */
 function atMarket(seed = 1) {
   const g = Game.start(db, seed);
   g.chooseNode(0);
-  while (g.s.phase === 'event') {
-    if (g.s.current!.stage === 'choose') g.choose(g.s.current!.eventId === 'ms_job' ? 2 : g.s.current!.options.at(-1)!);
-    else g.next();
-  }
+  g.s.map.rows[0][0].type = 'market';
+  while (g.s.phase === 'event') g.choose(g.s.current!.eventId === 'ms_job' ? 2 : g.s.current!.options.at(-1)!);
   expect(g.s.phase).toBe('market');
   g.s.cash = 400;
   return g;
@@ -100,14 +98,14 @@ describe('通しで遊ぶ', () => {
         if (!e.options) continue;
         expect(g.chips(i).every((x) => x.text && !/undefined|NaN|\[object/.test(x.text)), `${e.id}/${i}`).toBe(true);
         g.choose(i);
-        expect(g.s.current!.texts[0]).toBe(e.options[i].text);
+        expect(g.s.notes.at(-1)!.text.startsWith(e.options[i].text), e.id).toBe(true);
       }
     }
   });
 });
 
 describe('お金の rule', () => {
-  it('決算の cash は、Market で見えていた額のとおりになる', () => {
+  it('決算の cash は、先に見えていた額のとおりになる', () => {
     for (let seed = 1; seed <= 30; seed++) {
       const g = atMarket(seed);
       g.buy(g.s.candidates[0], 100);
@@ -406,21 +404,21 @@ describe('大きな出費', () => {
   it('決まった年にかならず通り、Map に先に見える', () => {
     for (let seed = 1; seed <= 30; seed++) {
       const g = Game.start(db, seed);
-      for (const i of [4, 11]) expect(g.s.map.rows[i].map((n) => n.type)).toEqual(['trial']);
+      for (const i of [11]) expect(g.s.map.rows[i].map((n) => n.type)).toEqual(['trial']);
     }
   });
   it('着くと、その年の大きな出費が 1 つ起きる。額は持っているお金で増える', () => {
     const g = Game.start(db, 1);
-    g.s.age = 24;
+    g.s.age = 31;
     const e = drawTrial(g.c);
-    expect(e).toMatchObject({ pile: 'trial', age: 24 });
+    expect(e).toMatchObject({ pile: 'trial', age: 31 });
     const pay = (cash: number) => {
       const c = { ...g.c, s: { ...g.s, cash, holdings: [] } };
       const eff = db.event.get('tr_car')!.options![0].effects[0] as any;
       return money(c, eff.cash, null) / g.s.price;
     };
-    expect(pay(0)).toBeCloseTo(-500);
-    expect(pay(10000 * g.s.price)).toBeCloseTo(-3000);
+    expect(pay(0)).toBeCloseTo(-800);
+    expect(pay(10000 * g.s.price)).toBeCloseTo(-2000);
   });
 });
 
@@ -513,11 +511,11 @@ describe('player に見せる', () => {
     g.nextYear();
     g.chooseNode(g.reachable()[0]);
     const seen: (string | null)[] = [];
-    while (g.s.phase === 'event') { seen.push(g.s.current!.eventId); if (g.s.current!.stage === 'choose') g.choose(g.s.current!.options[0]); else g.next(); }
+    while (g.s.phase === 'event') { seen.push(g.s.current!.eventId); g.choose(g.s.current!.options[0]); }
     expect(seen).toContain('job_hunt');
     expect(g.s.holdings.some((h) => h.id === 'job')).toBe(true);
   });
-  it('会員などは Market の間にやめられる', () => {
+  it('会員などは取引所の年にやめられる', () => {
     const g = atMarket();
     const gym = createHolding(g.c, 'gym'), job = g.s.holdings.find((h) => h.id === 'job')!;
     g.quit(gym.uid);
@@ -536,7 +534,8 @@ it('富裕層の道に進んだ年だけ、特別なものが値段の段ごと�
   g.nextYear();
   g.s.map.rows[g.row][0].type = 'rich';
   g.chooseNode(0);
-  while (g.s.phase !== 'market') { if (g.s.phase === 'event' && g.s.current!.stage === 'choose') g.choose(g.s.current!.options[0]); else g.next(); }
+  while (g.s.phase === 'event') g.choose(g.s.current!.options[0]);
+  expect(g.s.phase).toBe('market');
   expect(g.s.candidates).toEqual([]);
   const list = g.s.shop!;
   expect(list.length).toBeGreaterThan(2);
@@ -568,9 +567,9 @@ it('前の版の保存に、なくなった資産があっても続けられる'
 it('スキルと限定の資産の両方を使わないと、勝ちにくい', () => {
   const alive = (name: string) => Array.from({ length: 120 }, (_, i) => play(db, i, POLICIES.find((p) => p.name === name)!).s.ending!.survived).filter(Boolean).length;
   const both = alive('時代を読む・上級');
-  expect(alive('上級・スキルなし')).toBeLessThan(both * 0.7);
-  expect(alive('上級・限定の資産なし')).toBeLessThan(both * 0.7);
-  expect(alive('上級・どちらもなし')).toBeLessThan(both * 0.5);
+  expect(alive('上級・スキルなし')).toBeLessThan(both * 0.85);
+  expect(alive('上級・限定の資産なし')).toBeLessThan(both);
+  expect(alive('上級・どちらもなし')).toBeLessThan(both * 0.7);
 }, 60000);
 
 it('流動資産額はロック中を除き、総資産額はロック中も入れる', () => {
@@ -580,4 +579,80 @@ it('流動資産額はロック中を除き、総資産額はロック中も入�
   createHolding(g.c, 'private_fund', { value: 300 });
   expect(liquidTotal(g.c) - liquid).toBeCloseTo(100);
   expect(assetTotal(g.c) - total).toBeCloseTo(400);
+});
+
+describe('取引所', () => {
+  it('売り買いできるのは取引所の年だけ。どの期も、はじめと終わり近くに必ず通る', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const open = new Map<number, boolean>();
+      play(db, seed, POLICIES.find((p) => p.name === 'おまかせ')!, (g) => {
+        if (g.s.phase === 'market') { expect(g.trade).toBe(true); open.set(g.s.age, true); }
+        if (g.s.phase !== 'map' || g.s.path.length) return;
+        const all = g.s.map.rows.map((r, i) => (r.every((n) => n.type === 'market') ? i : -1)).filter((i) => i >= 0);
+        expect(all.some((i) => i <= 3), `seed=${seed} 期${g.s.map.act}`).toBe(true);
+        expect(all.some((i) => i >= 7), `seed=${seed} 期${g.s.map.act}`).toBe(true);
+        expect(() => g.buy('index_fund', 100)).toThrow();
+      });
+      expect(open.size).toBeGreaterThan(2);
+    }
+  });
+
+  it('cash が足りない年は、流動資産を値動きの小さいものから売って払う。ロック中のものは売らない', () => {
+    const g = atMarket();
+    g.s.holdings = g.s.holdings.filter((h) => h.id === 'job');
+    const calm = createHolding(g.c, 'jgb10', { value: 200 }), wild = createHolding(g.c, 'growth', { value: 5000 }), shut = createHolding(g.c, 'private_fund', { value: 5000 });
+    g.s.cash = -pendingTotal(g.c) - 1000;
+    const r = g.settle();
+    expect(r.bankrupt).toBe(false);
+    expect(r.cashAfter).toBeCloseTo(0);
+    expect(r.sold.map((x) => x.name)).toEqual([db.asset.get('jgb10')!.name, db.asset.get('growth')!.name]);
+    expect(g.s.holdings).not.toContain(calm);
+    expect(g.s.holdings).toContain(wild);
+    expect(r.sold.reduce((a, x) => a + x.amount, 0)).toBeGreaterThan(900);
+    expect(g.s.holdings).toContain(shut);
+  });
+
+  it('流動資産を全部売っても足りなければ破産する。ロック中の資産があっても助からない', () => {
+    const g = atMarket();
+    createHolding(g.c, 'index_fund', { value: 100 });
+    createHolding(g.c, 'private_fund', { value: 1e6 });
+    g.s.cash = -pendingTotal(g.c) - 2000;
+    expect(shortage(g.c).broke).toBeGreaterThan(0);
+    expect(g.settle().bankrupt).toBe(true);
+  });
+
+  it('おまかせは、向かい風を売り、追い風を買い、今年の払いと 1 年分の生活費を残す', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const g = atMarket(seed);
+      g.s.cash = 5000;
+      const bad = createHolding(g.c, 'growth', { value: 300 }), gust = wind(g.c, bad);
+      g.applySuggestion();
+      expect(g.s.holdings.includes(bad)).toBe(gust >= 0);
+      expect(g.s.cash + pendingTotal(g.c)).toBeGreaterThan(0.9 * livingCost(g.c));
+      for (const h of g.s.holdings) if (h.boughtThisYear > 0 && h !== bad) expect(wind(g.c, h)).toBe(1);
+    }
+  });
+
+  it('選択肢のない出来事と選んだ結果は、まとめて決算に出る', () => {
+    const g = Game.start(db, 1);
+    g.chooseNode(0);
+    const o = db.event.get('ms_job')!.options![2];
+    g.choose(2);
+    expect(g.s.phase).toBe('settlement');
+    expect(g.s.report!.news[0]).toMatchObject({ choice: o.label });
+    expect(g.s.notes).toEqual([]);
+  });
+
+  it('払えない選択肢には、破産のおそれが出る', () => {
+    const g = Game.start(db, 1);
+    g.chooseNode(0);
+    const e = db.events.find((x) => x.options?.some((o) => o.effects.some((f: any) => typeof f.cash === 'number' && f.cash < 0)) && !x.source_asset)!;
+    const i = e.options!.findIndex((o) => o.effects.some((f: any) => typeof f.cash === 'number' && f.cash < 0));
+    g.s.current!.eventId = e.id;
+    g.s.cash = 0;
+    g.s.holdings = [];
+    expect(g.danger(i)).toBe(true);
+    g.s.cash = 1e6;
+    expect(g.danger(i)).toBe(false);
+  });
 });

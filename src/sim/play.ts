@@ -10,7 +10,7 @@ export function play(db: Db, seed: number, p: Policy, onStep?: (g: Game) => void
     onStep?.(g);
     switch (g.s.phase) {
       case 'map': g.chooseNode(p.node(g, r)); break;
-      case 'event': if (g.s.current!.stage === 'choose') g.choose(p.option(g, r)); else g.next(); break;
+      case 'event': g.choose(p.option(g, r)); break;
       case 'skill': g.chooseSkill(p.skill(g, r)); break;
       case 'pension': g.choosePension(r() < 0.5); break;
       case 'market': p.market(g, r); g.settle(); break;

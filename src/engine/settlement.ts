@@ -13,9 +13,10 @@ import { forAsset, sources, stat } from './stats.ts';
 import { addStress, run, silent } from './effects.ts';
 import { byUid, markSeen, pairs, possible, rested, rolls } from './events.ts';
 import { why } from './why.ts';
-import { buyAsset, bump, removeHolding } from './holdings.ts';
+import { isLiquid } from './market.ts';
+import { buyAsset, bump, removeHolding, sellPart } from './holdings.ts';
 
-/** 今年の 2d6 の目。新聞好きは Market で先に見える */
+/** 今年の 2d6 の目。新聞好きは 取引所で先に見える */
 export const diceOf = (c: Ctx) => { const r = stream(c.s.seed, 'dice', c.s.age); return d6(r) + d6(r); };
 
 /** 今年、大暴落が起きる確率。データの段階に crash があるときだけ */
@@ -95,7 +96,8 @@ export function settle(c: Ctx): Report {
   const movedBase = assetBefore + (auto?.amount ?? 0);
 
   // 2. 決算の event（cash は動かない）
-  const news: Report['news'] = [];
+  const news: Report['news'] = s.notes;
+  s.notes = [];
   for (const e of c.db.events) {
     if (e.pile !== 'auto' || e.timing !== 'settlement') continue;
     for (const self of pairs(c, e)) {
@@ -104,7 +106,7 @@ export function settle(c: Ctx): Report {
       markSeen(c, e);
       const r = silent(self, e.name);
       run(c, e.effects ?? [], r);
-      news.push({ title: e.name, text: [e.text, e.after, ...r.texts].filter(Boolean).join(' '), why: reason, chips: r.chips });
+      news.push({ title: e.name, text: [e.text, e.after, ...r.texts].filter(Boolean).join(''), why: reason, chips: r.chips });
     }
   }
   if (yearInAct(c) === ACT_YEARS - 1) {
@@ -136,8 +138,10 @@ export function settle(c: Ctx): Report {
     if (it.kind === 'repay') h.props.balance = Number(h.props.balance) + it.amount;
   }
 
+  const sold = s.cash < 0 ? cover(c) : [];
+
   const report: Report = {
-    age: s.age, factors, crash, cashBefore, cashAfter: s.cash, items, rows, news,
+    age: s.age, factors, crash, cashBefore, cashAfter: s.cash, items, rows, news, sold,
     assetBefore, assetAfter: assetTotal(c), liquidBefore, liquidAfter: liquidTotal(c), lockedBefore: assetBefore - liquidBefore, lockedAfter: assetTotal(c) - liquidTotal(c), unlocked: [], stressBefore, stressAfter: s.stress, livingCost: living, bankrupt: s.cash < -1e-6,
   };
   s.history.push({ age: s.age, cash: s.cash, assets: report.assetAfter, debt: debtTotal(c) });
@@ -158,6 +162,19 @@ export function settle(c: Ctx): Report {
   report.lockedAfter = assetTotal(c) - report.liquidAfter;
   merge(c);
   return report;
+}
+
+/** 足りない cash を、流動資産を売って埋める。値動きの小さいものから売り、event でもらったものは最後にする */
+function cover(c: Ctx): Report['sold'] {
+  const risk = (h: Holding) => (defOf(c, h).appear.source ? 100 : 0) + (mtmOf(c, h)?.vol ?? 0) + Object.values(exposures(c, h)).reduce((a, x) => a + Math.abs(x) / 10, 0);
+  const sold: Report['sold'] = [];
+  for (const h of c.s.holdings.filter((x) => isLiquid(c, x)).sort((a, b) => risk(a) - risk(b))) {
+    const amount = Math.min(h.value, -c.s.cash);
+    if (amount <= 0) break;
+    sold.push({ name: defOf(c, h).name, amount });
+    sellPart(c, h, amount / h.value, amount);
+  }
+  return sold;
 }
 
 function passYear(c: Ctx, factors: Factors) {
@@ -185,7 +202,6 @@ function passYear(c: Ctx, factors: Factors) {
   s.flows = alive(s.flows);
   s.salaryMults = alive(s.salaryMults);
   s.modifiers = alive(s.modifiers);
-  s.offers = alive(s.offers);
   s.shifts = alive(s.shifts);
 }
 

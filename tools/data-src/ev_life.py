@@ -194,7 +194,7 @@ E("life_newspaper", "新聞の勧誘", MO, cond=allc(age(22), notc(skill("newspa
   opts=[O("とる", [lc(30), gskill("newspaper")], "毎朝読むことにした。市場の空気が、少し早く分かる。"), O("断る", [], "ニュースはスマホで見る。")])
 E("life_seminar", "投資セミナー", MO, cond=allc(age(25, 65), notc(skill("eye"))),
   text="駅前で投資セミナーのチラシを渡された。無料の会と、高額の塾がある。",
-  opts=[O("無料の会に行く", [mod("Market の候補が 1 つ増える", "market_offer_count", 1, years=1), st(1)], "しつこく勧誘されたが、知らなかった商品を教えてもらった。"),
+  opts=[O("無料の会に行く", [mod("取引所の候補が 1 つ増える", "market_offer_count", 1, years=5), st(1)], "しつこく勧誘されたが、知らなかった商品を教えてもらった。"),
         O("高額の塾に入る", [cash(-600), chance(0.5, [gskill("eye")], "先生は本物だった。商品を見る目が変わった。", [cnt("fraud")], "中身はネットに書いてあることばかりだった。")], "{600} を払った。"),
         O("行かない", [], "チラシを捨てた。")])
 E("life_retire_money", "退職金の運用相談", MO, cond=age(64, 67), once=True,
@@ -236,10 +236,10 @@ E("life_grandchild", "孫が生まれる", AU, cond=allc(age(52), has("child", a
   text="子供から、赤ちゃんが生まれたと連絡があった。", eff=[gain("grandchild"), st(-2)],
   after="孫を抱いた。小さな手が指を握った。")
 E("life_forties", "四十代の暮らし", AU, cond=age(40, 40), once=True,
-  text="40 歳。付き合いも、住まいも、体の手入れも、若いころのようにはいかない。", eff=[lc(240)],
+  text="40 歳。付き合いも、住まいも、体の手入れも、若いころのようにはいかない。", eff=[lc(220)],
   after="これから毎年の生活費が重くなる。")
 E("life_fifties", "五十代の暮らし", AU, cond=age(50, 50), once=True,
-  text="50 歳。冠婚葬祭、家電の買い替え、健康のための出費。暮らしがまた少し重くなる。", eff=[lc(560)],
+  text="50 歳。冠婚葬祭、家電の買い替え、健康のための出費。暮らしがまた少し重くなる。", eff=[lc(480)],
   after="これから毎年の生活費が重くなる。")
 E("life_accident_payout", "もらい事故", AU, p=0.01,
   text="信号待ちで後ろから追突された。", eff=[cash(450), st(1)], after="けがは軽かった。示談金が入った。")

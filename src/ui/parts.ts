@@ -1,9 +1,9 @@
 // いくつかの画面で使う部品：年齢の見出し、今年の cash の内訳、資産の card
-import type { Chip, ChipGroup, Holding } from '../engine/types.ts';
-import { debtOf, defOf, isLocked, pendingItems, pendingTotal } from '../engine/derive.ts';
+import type { Chip, ChipGroup, Holding, News } from '../engine/types.ts';
+import { debtOf, defOf, isLocked, pendingItems, pendingTotal, shortage } from '../engine/derive.ts';
 import { num, short, signed } from '../engine/format.ts';
 import { FOREVER } from '../engine/rules.ts';
-import { sellRatio } from '../engine/market.ts';
+import { sellRatio, wind } from '../engine/market.ts';
 import { propText } from '../engine/describe.ts';
 import { assetChips } from '../engine/outlook.ts';
 import { app } from './app.ts';
@@ -17,14 +17,14 @@ export function badge(v: Screen, right: number, y: number, label: string, fill: 
   return right - inkWidth(t) - 20;
 }
 export const BAR_H = 44;
-/** 今年の決算のキャッシュフロー。押すと内訳。足りないときだけ、足りない額を出す */
-export function pendingBar(v: Screen, y: number, move = 0) {
-  const { c, s } = app.game;
-  const flow = Math.round(pendingTotal(c)), after = s.cash + move + pendingTotal(c), broke = after < 0;
-  v.panel(PAD, y, W - PAD * 2, BAR_H, { fill: broke ? C.badBg : C.panel });
+/** 今年の決算のキャッシュフロー。押すと内訳。足りない年は、自動で売る額（橙）か、破産すること（赤）を出す */
+export function pendingBar(v: Screen, y: number, move = 0, shift = 0) {
+  const { c } = app.game;
+  const flow = Math.round(pendingTotal(c)), { lack, broke } = shortage(c, move, shift);
+  v.panel(PAD, y, W - PAD * 2, BAR_H, { fill: broke ? C.badBg : lack ? C.eraBg : C.panel });
   const n = v.text(W - PAD - 12, y + 9, `${signed(flow)} ›`, { size: 18, num: true, align: 'right', color: signColor(flow) });
-  v.fit(PAD + 12, y + (broke ? 5 : 12), '今年の決算のキャッシュフロー予定', W - PAD * 2 - 36 - inkWidth(n), { size: 13, color: T.soft });
-  if (broke) v.text(PAD + 12, y + 24, `このままだと cash が ${num(Math.ceil(-after))} 足りず、破産する`, { size: 11, bold: true, color: T.bad });
+  v.fit(PAD + 12, y + (lack ? 5 : 12), '今年の決算のキャッシュフロー予定', W - PAD * 2 - 36 - inkWidth(n), { size: 13, color: T.soft });
+  if (lack) v.text(PAD + 12, y + 24, broke ? `流動資産を全部売っても ${num(Math.ceil(broke))} 足りず、破産する` : `足りない ${num(Math.ceil(lack))} は、流動資産を自動で売って払う`, { size: 11, bold: true, color: broke ? T.bad : T.era });
   v.tap(PAD, y, W - PAD * 2, BAR_H, () => openBreakdown(v));
 }
 /** 同じ名前の行を 1 つにまとめる（ロットが分かれた資産の配当など） */
@@ -111,7 +111,7 @@ export function assetCard(v: Screen, h: Holding, x: number, y: number, w: number
   v.tap(x, y, w, CARD_H, () => openAsset(v, h));
 }
 
-/** 資産の card を押したときの、くわしい説明。Market の間は、会員などをやめられる */
+/** 資産の card を押したときの、くわしい説明。取引所の年は、会員などをやめられる */
 export function openAsset(v: Screen, h: Holding) {
   const { game } = app;
   const { c, s } = game;
@@ -139,6 +139,53 @@ export function openAsset(v: Screen, h: Holding) {
       if (tradable) game.sell(h.uid, h.value); else game.quit(h.uid);
       app.save(); v.redraw();
     }, { stroke: C.red, color: T.badSoft });
-    else v.text(W / 2, H - 46, `Market の間に、ここから${verb === '解約' ? '解約できる' : 'やめられる'}`, { size: 12, align: 'center', color: T.mute });
+    else v.text(W / 2, H - 46, `取引所の年に、ここから${verb === '解約' ? '解約できる' : 'やめられる'}`, { size: 12, align: 'center', color: T.mute });
+  });
+}
+
+/** 今の時代に合うか合わないかの札。右端を right にそろえる。左端の x を返す */
+export function windBadge(v: Screen, right: number, y: number, h: Holding): number {
+  const n = wind(app.game.c, h);
+  return n ? badge(v, right, y, n > 0 ? '▲ 追い風' : '▼ 向かい風', n > 0 ? C.goodBg : C.badBg, n > 0 ? T.good : T.bad) : right;
+}
+
+/** 選択肢のない出来事と、選んだ結果を 1 つずつ並べる。下端の y を返す */
+export function newsList(v: Screen, y: number, list: News[]): number {
+  const w = W - PAD * 2;
+  for (const n of list) {
+    const top = y;
+    const marks = [v.fit(PAD + 12, y + 8, n.choice ? `${n.title}：${n.choice}` : n.title, w - 24, { size: 14, bold: true, color: T.era })] as { parentContainer: unknown }[];
+    const t = v.text(PAD + 12, y + 32, n.text, { size: 13, wrap: w - 24, color: T.soft });
+    marks.push(t);
+    let h = 36 + t.height;
+    const holder = t.parentContainer!, from = holder.length;
+    const why = n.why ? v.text(PAD + 12, y + h, `理由：${n.why}`, { size: 11, wrap: w - 24, color: T.mute }) : null;
+    if (why) h += why.height + 4;
+    if (n.chips.length) h += v.chips(PAD + 12, y + h, w - 24, n.chips) + 4;
+    const rest = holder.list.slice(from);
+    v.panel(PAD, top, w, h + 6, { fill: C.panel });
+    for (const o of [...marks, ...rest]) holder.bringToTop(o as never);
+    y += h + 14;
+  }
+  return y;
+}
+
+const HELP: [string, string][] = [
+  ['年', '道を 1 つ選ぶと、1 年進む。80 歳まで破産しなければ勝ち。'],
+  ['取', '資産を売り買いできるのは「取引所」の年だけ。cash がたまったら寄ろう。'],
+  ['任', '迷ったら「おまかせ」。今の時代に合う資産に入れ替える。'],
+  ['時', '15 年ごとに時代が変わり、強い資産も変わる。「追い風」の札が目じるし。'],
+  ['売', 'cash が足りない年は、流動資産を自動で売って払う。ロック中の資産は売れない。'],
+  ['戻', '売るものもなくなると破産。そのときは、前の取引所からやり直せる。'],
+];
+export function openHelp(v: Screen) {
+  app.sawHelp();
+  v.sheet('遊び方', 560, (top) => {
+    HELP.forEach(([mark, text], i) => {
+      const y = top + 4 + i * 78;
+      v.panel(PAD, y, 46, 46, { fill: C.goldDeep, stroke: C.gold, r: 23 });
+      v.text(PAD + 23, y + 9, mark, { size: 18, bold: true, align: 'center', color: T.gold });
+      v.text(PAD + 60, y - 1, text, { size: 15, wrap: W - PAD * 2 - 60 });
+    });
   });
 }

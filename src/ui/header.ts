@@ -52,17 +52,17 @@ function stressCell(v: Screen, x: number, y: number, w: number) {
 export function titleBar(v: Screen, title: string) {
   v.fit(PAD, 14, title, nav(v) - PAD - 8, { size: 25, bold: true });
 }
-/** Map・event・Market などの見出し。上の段に cash・ストレス、次の段に流動資産・非流動資産、その下に今年の決算のキャッシュフロー予定 */
+/** Map・event・取引所 などの見出し。上の段に cash・ストレス、次の段に流動資産・非流動資産、その下に今年の決算のキャッシュフロー予定 */
 export const HEAD = 162 + BAR_H + 6;
-/** move：Market で選んでいる額の分、今年動く cash */
-export function header(v: Screen, title: string, move = 0) {
+/** move：取引所で選んでいる額の分、今年動く cash。shift：そのとき動く流動資産 */
+export function header(v: Screen, title: string, move = 0, shift = 0) {
   titleBar(v, title);
   const { c } = app.game, w = (W - PAD * 2 - 6) / 2, right = PAD + w + 6;
   cell(v, PAD, 62, w, cashCell());
   stressCell(v, right, 62, w);
   cell(v, PAD, 112, w, liquidCell());
   cell(v, right, 112, w, ['非流動資産', short(assetTotal(c) - liquidTotal(c)), T.mute]);
-  pendingBar(v, 162, move);
+  pendingBar(v, 162, move, shift);
 }
 
 /** ストレスの説明：今いくら損をしているか、毎年どう動くか、上がると何が起きるか */

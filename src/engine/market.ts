@@ -1,8 +1,9 @@
-// Market：候補、買う、売る、借りる
+// 取引所：候補、買う、売る、借りる
 import type { AssetDef, Ctx, Holding, Shop } from './types.ts';
-import { LOAN_YEARS, MANAGED, OFFER_COUNT, SHOP_TIERS } from './rules.ts';
-import { actOf, bankLimit, cardLimit, defOf, eraNow, isLocked, loanBalance, loansOf } from './derive.ts';
+import { CRASH_KEIKI, LOAN_YEARS, MANAGED, OFFER_COUNT, SHOP_TIERS, WIND } from './rules.ts';
+import { actOf, bankLimit, cardLimit, defOf, eraNow, eraPhase, exposures, isLocked, livingCost, loanBalance, loansOf, pendingTotal } from './derive.ts';
 import { check } from './cond.ts';
+import { expectedReturn, sample } from './outlook.ts';
 import { buyAsset, createHolding, sellPart } from './holdings.ts';
 import { shuffle, stream } from './rng.ts';
 import { sources, stat } from './stats.ts';
@@ -16,14 +17,19 @@ export function canAppear(c: Ctx, d: AssetDef): boolean {
   return d.class === 'tradable' || !c.s.holdings.some((h) => h.id === d.id);
 }
 
+/** 取引所に並ぶもの。追い風で、ロックされないものが出せるなら、かならず 1 つは入れる。追い風の順に並べる */
 export function makeOffers(c: Ctx): string[] {
   const count = OFFER_COUNT + stat(c, 'market_offer_count', 0);
-  const forced = [...new Set(c.s.offers.filter((o) => c.s.age < o.until).map((o) => o.asset))]
+  const forced = [...new Set(c.s.offers.map((o) => o.asset))]
     .filter((id) => check(c, c.db.asset.get(id)!.requires, null));
   const pool = shuffle(stream(c.s.seed, 'offer', c.s.age), c.db.assets.filter((d) => canAppear(c, d)).map((d) => d.id));
+  const gust = new Map([...forced, ...pool].map((id) => { const d = c.db.asset.get(id)!; return [id, d.class === 'tradable' ? wind(c, sample(c, d)) : 0]; }));
+  const fair = (id: string) => gust.get(id)! > 0 && !c.db.asset.get(id)!.lock_on_acquire;
   const list = [...forced];
+  const sure = list.some(fair) ? undefined : pool.find(fair);
+  if (sure) list.push(sure);
   for (const id of pool) if (list.length < count && !list.includes(id)) list.push(id);
-  return list;
+  return list.sort((a, b) => gust.get(b)! - gust.get(a)!);
 }
 
 export function buy(c: Ctx, id: string, amount: number): boolean {
@@ -90,6 +96,24 @@ export function sell(c: Ctx, uid: number, amount: number): boolean {
   if (isLocked(c, h) && ratio !== defOf(c, h).surrender) c.s.lockedSells++;
   sellPart(c, h, a / h.value, a * ratio);
   return true;
+}
+
+// ---------- おまかせ ----------
+/** 今の時代に合うか。1 ＝ 追い風、-1 ＝ 向かい風 */
+export function wind(c: Ctx, h: Holding): -1 | 0 | 1 {
+  const r = expectedReturn(c, h) + (eraPhase(c).crash ?? 0) * (CRASH_KEIKI / 100) * (exposures(c, h).keiki ?? 0);
+  return r >= WIND.good ? 1 : r <= WIND.bad ? -1 : 0;
+}
+export interface Suggestion { sell: Holding[]; buy: { id: string; amount: number }[] }
+/** おまかせ：向かい風のものを売り、追い風のものを同じ額ずつ買う。1 年分の生活費と、ロックされる資産には手を出さない */
+export function suggest(c: Ctx): Suggestion {
+  const own = (h: Holding) => { const d = defOf(c, h); return !d.appear.source || d.tags.includes('rare'); };
+  const out = c.s.holdings.filter((h) => isLiquid(c, h) && own(h) && wind(c, h) < 0);
+  const free = c.s.cash + out.reduce((a, h) => a + h.value, 0) + Math.min(0, pendingTotal(c)) - livingCost(c);
+  const list = c.s.candidates.map((id) => c.db.asset.get(id)!).filter((d) => d.class === 'tradable' && !d.lock_on_acquire)
+    .map((d) => ({ d, h: sample(c, d) })).filter((x) => wind(c, x.h) > 0)
+    .sort((a, b) => expectedReturn(c, b.h) - expectedReturn(c, a.h)).slice(0, WIND.kinds);
+  return { sell: out, buy: free > 1 ? list.map((x) => ({ id: x.d.id, amount: free / list.length })) : [] };
 }
 
 // ---------- 借金 ----------

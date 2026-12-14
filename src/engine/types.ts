@@ -33,7 +33,7 @@ export interface AssetDef {
   mtm_by_prop?: { prop: string; cases: Record<string, Mtm> };
   fee?: number;
   yield?: Expr;
-  quit?: boolean; // Market の間に、自分でやめられる
+  quit?: boolean; // 取引所の年に、自分でやめられる
   surrender?: number; // ロック中でも、value のこの割合で解約できる（保険）
   lock_on_acquire?: 'forever' | { years?: number; until_age?: number };
   value_fixed?: boolean;
@@ -115,6 +115,8 @@ export interface CurrentEvent {
   chips: Chip[];
 }
 
+/** 選択肢のない出来事と、選んだ結果。決算と取引所の画面でまとめて見せる */
+export interface News { title: string; text: string; why: string; chips: Chip[]; choice?: string }
 export interface MtmPart { label: string; pct: number; factor?: Factor }
 export interface MtmRow { locked: boolean; uid: number; name: string; pct: number; diff: number; base: number; parts: MtmPart[] }
 export interface Report {
@@ -125,7 +127,8 @@ export interface Report {
   cashAfter: number;
   items: Entry[];
   rows: MtmRow[];
-  news: { title: string; text: string; why: string; chips: Chip[] }[];
+  news: News[];
+  sold: { name: string; amount: number }[]; // cash が足りず、自動で売った流動資産
   assetBefore: number;
   assetAfter: number;
   liquidBefore: number; // 流動資産額。ロックの解けた資産は、解けた年の liquidAfter に入る
@@ -175,7 +178,7 @@ export interface State {
   repeats: { until: number; effects: Effect[]; label: string; uid: number | null }[];
   queuedEvents: { age: number; event: string; uid: number | null }[];
   shifts: { add: Partial<Factors>; until: number; label: string }[]; // 何年か続くファクターのずれ
-  offers: { asset: string; until: number }[];
+  offers: { asset: string }[]; // 次の取引所に必ず並ぶ
   skillOffers: string[];
   flags: Record<string, { value: PropValue; until: number }>;
   counters: Record<string, number>;
@@ -187,8 +190,10 @@ export interface State {
   current: CurrentEvent | null;
   queue: CurrentEvent[]; // このあと見せる event
   autoList: { event: string; uid: number | null }[] | null;
-  autoChanceCount: number;
-  candidates: string[]; // Market の候補、またはスキルの候補
+  lastAuto: number; // 確率で起きる自動の event が、最後に起きた年齢
+  notes: News[]; // 今年の出来事
+  retries: number; // 取引所からやり直した回数
+  candidates: string[]; // 取引所の候補、またはスキルの候補
   bets: { stake: number; factor: Factor; leverage: number }[];
   contests: { min: number; prize: number }[];
   lockedSells: number;

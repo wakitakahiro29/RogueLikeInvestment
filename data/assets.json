@@ -331,9 +331,6 @@
    },
    "add_job_exposure": true,
    "buy_bonus": 0.1,
-   "lock_on_acquire": {
-    "years": 3
-   },
    "yield": 0.02,
    "class": "tradable"
   },
@@ -404,9 +401,6 @@
     },
     "vol": 0.05
    },
-   "lock_on_acquire": {
-    "years": 1
-   },
    "yield": 0.035,
    "class": "tradable"
   },
@@ -423,7 +417,7 @@
      4
     ]
    },
-   "text": "部屋を貸して家賃をもらう。4 年は売れない。",
+   "text": "部屋を貸して家賃をもらう。10 年は売れない。",
    "mtm": {
     "mu": -0.05,
     "x": {
@@ -433,7 +427,7 @@
     "vol": 0.03
    },
    "lock_on_acquire": {
-    "years": 4
+    "years": 10
    },
    "props": {
     "occupancy": 1.0,
@@ -473,7 +467,7 @@
      4
     ]
    },
-   "text": "伸び盛りの国の株。よく増え、よく減り、ときどき売れなくなる。",
+   "text": "伸び盛りの国の株。よく増え、よく減り、まれに長く売れなくなる。",
    "mtm": {
     "mu": -0.07,
     "x": {
@@ -481,9 +475,6 @@
      "enyasu": 1
     },
     "vol": 0.1
-   },
-   "lock_on_acquire": {
-    "years": 2
    },
    "yield": 0.01,
    "class": "tradable"
@@ -509,9 +500,6 @@
      "keiki": 1
     },
     "vol": 0.025
-   },
-   "lock_on_acquire": {
-    "years": 2
    },
    "yield": 0.035,
    "class": "tradable"
@@ -572,9 +560,9 @@
     "vol": 0
    },
    "lock_on_acquire": {
-    "years": 5
+    "years": 10
    },
-   "maturity_years": 5,
+   "maturity_years": 10,
    "on_maturity": [
     {
      "sell": {
@@ -605,9 +593,6 @@
     "mu": 0.0,
     "x": {},
     "vol": 0
-   },
-   "lock_on_acquire": {
-    "years": 1
    },
    "yield": {
     "max": [
@@ -684,9 +669,6 @@
     },
     "vol": 0.15
    },
-   "lock_on_acquire": {
-    "years": 2
-   },
    "yield": 0.0,
    "class": "tradable"
   },
@@ -708,9 +690,6 @@
      "keiki": 3
     },
     "vol": 0.075
-   },
-   "lock_on_acquire": {
-    "years": 3
    },
    "on_era_end": {
     "era": "バブル",
@@ -761,7 +740,7 @@
      "バブル"
     ]
    },
-   "text": "もう増えないもの。景気と物価で大きく上がるが、4 年は売れない。",
+   "text": "もう増えないもの。景気と物価で大きく上がるが、10 年は売れない。",
    "mtm": {
     "mu": -0.07,
     "x": {
@@ -771,7 +750,7 @@
     "vol": 0.05
    },
    "lock_on_acquire": {
-    "years": 4
+    "years": 10
    },
    "props": {
     "location": "suburb"
@@ -978,14 +957,14 @@
      4
     ]
    },
-   "text": "3 年預けると、値段は動かず利子だけもらえる。",
+   "text": "10 年預けると、値段は動かず利子だけもらえる。",
    "mtm": {
     "mu": 0.0,
     "x": {},
     "vol": 0
    },
    "lock_on_acquire": {
-    "years": 3
+    "years": 10
    },
    "yield": 0.01,
    "class": "tradable"
@@ -1006,7 +985,7 @@
      4
     ]
    },
-   "text": "上場前の会社に投資する。よく増えるが、7 年は何があっても引き出せない。",
+   "text": "上場前の会社に投資する。よく増えるが、10 年は何があっても引き出せない。",
    "mtm": {
     "mu": -0.03,
     "x": {
@@ -1015,7 +994,7 @@
     "vol": 0.05
    },
    "lock_on_acquire": {
-    "years": 7
+    "years": 10
    },
    "yield": 0.0,
    "class": "tradable"
@@ -1036,7 +1015,7 @@
      4
     ]
    },
-   "text": "値動きが小さく配当の高い不動産。5 年は解約できない。",
+   "text": "値動きが小さく配当の高い不動産。10 年は解約できない。",
    "mtm": {
     "mu": -0.025,
     "x": {
@@ -1045,7 +1024,7 @@
     "vol": 0.015
    },
    "lock_on_acquire": {
-    "years": 5
+    "years": 10
    },
    "yield": 0.035,
    "class": "tradable"
@@ -1066,14 +1045,14 @@
      4
     ]
    },
-   "text": "10 年かけて売電で元を取る。設備は年々古くなる。",
+   "text": "15 年かけて売電で元を取る。設備は年々古くなる。",
    "mtm": {
     "mu": -0.065,
     "x": {},
     "vol": 0
    },
    "lock_on_acquire": {
-    "years": 10
+    "years": 15
    },
    "yield": 0.07,
    "class": "tradable"
@@ -1094,7 +1073,7 @@
      4
     ]
    },
-   "text": "木が育つのを待つ。物価と一緒に上がるが、8 年は伐れない。",
+   "text": "木が育つのを待つ。物価と一緒に上がるが、15 年は伐れない。",
    "mtm": {
     "mu": -0.02,
     "x": {
@@ -1103,7 +1082,7 @@
     "vol": 0.015
    },
    "lock_on_acquire": {
-    "years": 8
+    "years": 15
    },
    "yield": 0.0,
    "class": "tradable"
@@ -1126,9 +1105,6 @@
      "inflation": 1
     },
     "vol": 0.04
-   },
-   "lock_on_acquire": {
-    "years": 2
    },
    "shop": {
     "price": 500,
@@ -1272,9 +1248,6 @@
      "enyasu": 3
     },
     "vol": 0.04
-   },
-   "lock_on_acquire": {
-    "years": 2
    },
    "modifiers": [
     {
@@ -2422,7 +2395,7 @@
     "vol": 0.03
    },
    "lock_on_acquire": {
-    "years": 4
+    "years": 10
    },
    "yield": 0.06,
    "class": "tradable"
@@ -2452,7 +2425,7 @@
     "vol": 0.06
    },
    "lock_on_acquire": {
-    "years": 3
+    "years": 10
    },
    "yield": 0.05,
    "class": "tradable"

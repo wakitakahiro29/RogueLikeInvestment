@@ -114,7 +114,7 @@ export class EraScreen extends Screen {
     y += this.text(PAD, y, era.text, { size: 14, wrap: w }).height + 4;
     y += this.text(PAD, y, era.hint, { size: 14, wrap: w, color: T.era }).height + 12;
     y = numbers(this, y);
-    if (act > 1) { y += this.text(PAD, y + 4, '前の時代に合わせた資産は、今年の Market で見直そう。', { size: 12, color: T.mute, wrap: w }).height + 10; }
+    if (act > 1) { y += this.text(PAD, y + 4, '前の時代に合わせた資産は、次の取引所で見直そう。', { size: 12, color: T.mute, wrap: w }).height + 10; }
     this.frame(0, H - 76, y);
     this.primary(PAD, H - 66, w, 54, `${s.age} 歳の 1 年を始める`, () => { app.eraShown(); app.go(this); });
     this.cameras.main.fadeIn(450, 18, 22, 31);
