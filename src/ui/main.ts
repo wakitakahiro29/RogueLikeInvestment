@@ -30,7 +30,7 @@ try {
   Screen.scale = Math.min(3, Math.max(1.5, fit * devicePixelRatio));
   const game = new Phaser.Game({
     type: Phaser.AUTO, parent: 'game', width: Math.round(W * Screen.scale), height: Math.round(H * Screen.scale),
-    backgroundColor: '#12161F', banner: false, audio: { noAudio: true },
+    backgroundColor: '#0F4F4A', banner: false, audio: { noAudio: true },
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     scene: [TitleScreen, MapScreen, EventScreen, PickScreen, MarketScreen, SettlementScreen, AssetsScreen, SkillsScreen, EraScreen, EraInfoScreen, EndScreen],
   });

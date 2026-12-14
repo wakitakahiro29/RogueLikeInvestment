@@ -2,6 +2,6 @@
 @font-face { font-family: 'Zen Kaku Gothic New'; font-weight: 700; src: url('./node_modules/@fontsource/zen-kaku-gothic-new/files/zen-kaku-gothic-new-japanese-700-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Space Grotesk'; font-weight: 700; src: url('./node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2') format('woff2'); }
 
-html, body { margin: 0; height: 100%; background: #12161F; overflow: hidden; overscroll-behavior: none; }
+html, body { margin: 0; height: 100%; background: #0F4F4A; overflow: hidden; overscroll-behavior: none; }
 #game { position: fixed; inset: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0; touch-action: none; }
-#message { position: fixed; inset: 0; margin: auto; height: 1.6em; padding: 0 24px; text-align: center; color: #9AA4B5; font: 500 15px/1.6 'Zen Kaku Gothic New', system-ui, sans-serif; }
+#message { position: fixed; inset: 0; margin: auto; height: 1.6em; padding: 0 24px; text-align: center; color: #BFE0DA; font: 500 15px/1.6 'Zen Kaku Gothic New', system-ui, sans-serif; }

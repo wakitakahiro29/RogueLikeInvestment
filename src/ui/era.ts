@@ -1,4 +1,4 @@
-// 時代の説明。ボタンを押すと板で、期が変わると 1 画面で出る
+// 時代の説明。ボタンを押したときと、期が変わったときに 1 画面で出る
 import { actOf, assetTotal, bankRate, debtTotal, eraDef, eraPhase, yearInAct } from '../engine/derive.ts';
 import { num, pct, signed } from '../engine/format.ts';
 import { activeShifts, factorOutlook } from '../engine/outlook.ts';
@@ -6,80 +6,70 @@ import { ACT_YEARS, FACTOR_LIMIT, FACTOR_NAMES, FACTORS, MONEY, START_AGE, START
 import { crashP } from '../engine/settlement.ts';
 import { app } from './app.ts';
 import { setting } from '../engine/stats.ts';
-import { titleBar } from './header.ts';
+import { BAR, titleBar } from './header.ts';
+import { card } from './parts.ts';
 import { Screen } from './screen.ts';
-import { C, H, PAD, signColor, T, W } from './theme.ts';
+import { C, H, headSign, LOOK, PAD, T, W } from './theme.ts';
 
 const signed5 = (n: number) => pct(Math.round(n) / 100);
 const firstAge = () => START_AGE + (actOf(app.game.s.age) - 1) * ACT_YEARS;
+const X = PAD + 16, IN = W - PAD * 2;
 
 /** 段階ごとのファクターの動き、利子と金利、続いている出来事。使ったあとの y を返す */
 function numbers(v: Screen, y: number): number {
   const { c, s } = app.game;
-  const era = eraDef(c), now = eraPhase(c), shifts = activeShifts(c), first = firstAge(), w = W - PAD * 2;
-  v.text(PAD, y, '数字で見ると', { size: 12, bold: true, color: T.gold });
-  y += 24;
-  const mid = PAD + 178, unit = 92 / FACTOR_LIMIT;
+  const era = eraDef(c), now = eraPhase(c), shifts = activeShifts(c), first = firstAge(), one = era.phases.length === 1;
+  const mid = PAD + 186, unit = 78 / FACTOR_LIMIT;
   era.phases.forEach((phase, i) => {
     const on = phase === now, until = first + (era.phases[i + 1]?.from ?? ACT_YEARS) - 1;
     const look = factorOutlook(phase, on ? shifts : []), p = Math.round(crashP(c, phase) * 100);
-    v.panel(PAD, y, w, 144, { fill: C.well, stroke: on && era.phases.length > 1 ? C.gold : C.line, r: 12 });
-    v.text(PAD + 12, y + 6, `${phase.name}（${first + phase.from}〜${until} 歳）`, { size: 12, bold: true, color: on ? T.gold : T.soft });
-    if (p) v.text(W - PAD - 12, y + 6, `毎年 ${p}% で大暴落`, { size: 12, align: 'right', color: T.bad });
-    const g = v.add.graphics();
-    v.put(g);
-    FACTORS.forEach((f, k) => {
-      const ly = y + 32 + k * 27, x = look[f], m = Math.round(x.mean);
-      const [fill, color] = m === 0 ? [C.line2, T.mute] : m > 0 ? [C.gold, T.gold] : [C.lock, T.lock];
-      v.text(PAD + 12, ly, FACTOR_NAMES[f], { size: 13 });
-      g.fillStyle(0x6e788a, 1).fillRect(mid - 0.5, ly + 1, 1, 22);
-      g.fillStyle(fill, 1).fillRoundedRect(m < 0 ? mid + m * unit : mid, ly + 6, Math.max(3, Math.abs(m) * unit), 12, 3);
-      // エラーバーは、年ごとのぶれ（平均 ± 標準偏差）
-      const lo = Math.max(-FACTOR_LIMIT, x.mean - x.sd), hi = Math.min(FACTOR_LIMIT, x.mean + x.sd);
-      const a = mid + lo * unit, b = mid + hi * unit;
-      g.lineStyle(1.5, 0xe8ecf4, 0.9).lineBetween(a, ly + 12, b, ly + 12).lineBetween(a, ly + 7, a, ly + 17).lineBetween(b, ly + 7, b, ly + 17);
-      v.text(W - PAD - 12, ly - 1, signed5(x.mean), { size: 16, num: true, align: 'right', color });
-    });
-    y += 152;
+    y = card(v, y, on && !one ? { stroke: C.gold, lw: 3 } : {}, (top) => {
+      v.text(X, top - 3, one ? '毎年の平均' : `${first + phase.from}〜${until}歳：${phase.name}`, { size: 18, bold: true });
+      top += 34;
+      const g = v.add.graphics();
+      v.put(g);
+      for (const f of FACTORS) {
+        const x = look[f], m = Math.round(x.mean), color = m === 0 ? T.mute : m > 0 ? T.good : T.bad;
+        v.text(X, top, FACTOR_NAMES[f], { size: 18 });
+        g.fillStyle(C.line2, 1).fillRect(mid - 1, top - 2, 2, 32);
+        g.fillStyle(m === 0 ? C.line2 : m > 0 ? C.cash : 0xe8656c, 1).fillRoundedRect(m < 0 ? mid + m * unit : mid, top + 5, Math.max(3, Math.abs(m) * unit), 18, 4);
+        // エラーバーは、年ごとのぶれ（平均 ± 標準偏差）
+        const a = mid + Math.max(-FACTOR_LIMIT, x.mean - x.sd) * unit, b = mid + Math.min(FACTOR_LIMIT, x.mean + x.sd) * unit;
+        g.lineStyle(2, C.ink, 0.75).lineBetween(a, top + 14, b, top + 14).lineBetween(a, top + 9, a, top + 19).lineBetween(b, top + 9, b, top + 19);
+        v.text(W - X, top - 2, signed5(x.mean), { size: 22, num: true, align: 'right', color });
+        top += 34;
+      }
+      if (p) top += v.text(X, top + 2, `毎年 ${p}% で大暴落`, { size: 18, bold: true, color: T.bad }).height;
+      return top - 4;
+    }) + 10;
   });
-  const half = (w - 8) / 2;
-  ([['預金の利子', pct(era.deposit)], ['銀行ローンの金利', pct(bankRate(c))]] as const).forEach(([l, n], i) => {
-    const x = PAD + i * (half + 8);
-    v.panel(x, y, half, 40, { fill: C.well, r: 10 });
-    v.text(x + 12, y + 10, l, { size: 12, color: T.mute });
-    v.text(x + half - 12, y + 8, n.replace('＋', ''), { size: 15, num: true, align: 'right' });
-  });
-  y += 50;
-  if (shifts.length) {
-    v.text(PAD, y, '続いている出来事（上の数に入っている）', { size: 12, bold: true, color: T.gold });
-    y += 22;
-    for (const x of shifts) {
-      v.fit(PAD, y, `${x.label}　${FACTORS.filter((f) => x.add[f]).map((f) => `${FACTOR_NAMES[f]} ${signed5(x.add[f]!)}`).join('　')}　あと ${x.until - s.age} 年`, w, { size: 13, color: T.badSoft });
-      y += 20;
-    }
+  for (const x of shifts) {
+    y = card(v, y, { fill: C.factorBg, stroke: C.gold }, (top) => {
+      v.fit(X, top - 2, `${x.label}（あと ${x.until - s.age} 年）`, IN - 32, { size: 18, bold: true, color: T.factor });
+      return top + 24 + v.text(X, top + 26, FACTORS.filter((f) => x.add[f]).map((f) => `${FACTOR_NAMES[f]} ${signed5(x.add[f]!)}`).join('　'), { size: 17, color: T.text, wrap: IN - 32 }).height;
+    }) + 10;
   }
-  return y;
+  y = v.row(y + 4, '預金の利子', pct(era.deposit).replace('＋', ''), T.text, { size: 18 });
+  return v.row(y, '銀行ローンの金利', pct(bankRate(c)).replace('＋', ''), T.text, { size: 18 });
 }
 
 /** 「時代」のボタンで開く 1 画面 */
 export class EraInfoScreen extends Screen {
   constructor() { super('EraInfo'); }
   draw() {
-    const { c, s } = app.game;
-    const era = eraDef(c), first = firstAge(), w = W - PAD * 2;
-    let y = 66;
-    this.text(PAD, y, `第 ${actOf(s.age)} 期：${first}〜${first + ACT_YEARS - 1} 歳（あと ${ACT_YEARS - yearInAct(c)} 年）`, { size: 14, color: T.soft });
-    y += 34;
+    const { c, s } = app.game, era = eraDef(c), first = firstAge();
+    let y = BAR + 16;
+    this.fit(PAD + 4, y, `${era.id}の時代`, IN - 110, { size: 28, bold: true, color: T.factor });
+    this.text(W - PAD - 4, y + 10, `あと ${ACT_YEARS - yearInAct(c)} 年`, { size: 18, bold: true, align: 'right', color: T.soft });
+    y += 50;
+    y += this.text(PAD + 4, y, era.text, { size: 18, wrap: IN - 8 }).height + 6;
+    y += this.text(PAD + 4, y, era.hint, { size: 18, bold: true, wrap: IN - 8, color: T.factor }).height + 16;
     const next = setting(c, 'preview_era') ? s.eras[actOf(s.age)] : null; // 先が見えるスキルがあるとき
-    if (next) { this.text(PAD, y - 6, `次の時代：${next}（${first + ACT_YEARS} 歳から）`, { size: 15, bold: true, color: T.good }); y += 26; }
-    this.text(PAD, y, 'どんな時代か', { size: 13, bold: true, color: T.gold });
-    y += 24;
-    y += this.text(PAD, y, era.text, { size: 15, wrap: w, color: T.text }).height + 6;
-    y += this.text(PAD, y, era.hint, { size: 15, wrap: w, color: T.era }).height + 16;
+    if (next) { this.text(PAD + 4, y, `次は ${next}（${first + ACT_YEARS} 歳から）`, { size: 18, bold: true, color: T.good }); y += 38; }
     y = numbers(this, y);
-    this.frame(60, H - 76, y);
-    titleBar(this, `${era.id}の時代`);
-    this.button(PAD, H - 64, w, 50, 'もどる', () => app.go(this));
+    this.frame(BAR, H - 88, y + 8);
+    titleBar(this, '時代');
+    this.primary(PAD, H - 74, IN, 56, 'もどる', () => app.go(this));
   }
 }
 
@@ -87,36 +77,36 @@ export class EraInfoScreen extends Screen {
 export class EraScreen extends Screen {
   constructor() { super('Era'); }
   draw() {
-    const { c, s } = app.game;
-    const act = actOf(s.age), era = eraDef(c), word = app.db.acts[act - 1], w = W - PAD * 2;
-    this.panel(0, 0, W, 196, { fill: C.goldDeep, r: 0 });
-    this.text(PAD, 18, `第 ${act} 期 / 4`, { size: 13, bold: true, color: T.gold });
-    this.text(PAD, 34, `${s.age}`, { size: 62, num: true, color: T.gold });
-    this.text(PAD + (String(s.age).length * 38) + 8, 74, '歳', { size: 24, bold: true, color: T.gold });
-    this.text(W - PAD, 66, word.title, { size: 24, bold: true, align: 'right' });
-    let y = 118 + this.text(PAD, 116, word.text, { size: 13, wrap: w, color: T.soft }).height;
-    y = Math.max(y + 14, 206);
+    const { c, s } = app.game, act = actOf(s.age), era = eraDef(c), word = app.db.acts[act - 1], look = LOOK.era;
+    const intro = this.text(PAD + 4, 112, word.text, { size: 17, wrap: IN - 8, color: T.white });
+    let y = 112 + intro.height + 16;
+    const back = this.panel(0, -400, W, y + 400, { fill: C.head, r: 0 });
+    this.body.sendToBack(back);
+    this.text(PAD + 2, 14, String(s.age), { size: 76, num: true, color: T.headGold });
+    this.text(PAD + 100, 62, '歳', { size: 28, bold: true, color: T.headGold });
+    this.fit(W - PAD - 4, 58, word.title, 200, { size: 28, bold: true, align: 'right', color: T.white });
     // 前の期のまとめ
     if (act > 1) {
       const before = s.history.find((h) => h.age === s.age - ACT_YEARS - 1), v0 = before ? before.cash + before.assets - before.debt : START_CASH * MONEY;
-      const now = s.cash + assetTotal(c) - debtTotal(c), log = s.log.filter((l) => l.age >= s.age - ACT_YEARS).length;
-      this.panel(PAD, y, w, 56);
-      this.text(PAD + 14, y + 8, `${s.eras[act - 2]}の 15 年を生き抜いた`, { size: 13, bold: true });
-      this.text(PAD + 14, y + 31, `出来事 ${log}　スキル ${s.skills.length}　ストレス ${s.stress}　幸福度 ${s.happy}`, { size: 12, color: T.mute });
-      this.text(W - PAD - 14, y + 5, num(now), { size: 20, num: true, align: 'right', color: T.gold });
-      this.text(W - PAD - 14, y + 32, `残ったお金 ${signed(now - v0)}`, { size: 12, align: 'right', color: signColor(now - v0) });
-      y += 68;
+      const now = s.cash + assetTotal(c) - debtTotal(c);
+      this.panel(0, y, W, 64, { fill: C.headDeep, r: 0 });
+      this.text(PAD + 4, y + 19, '15 年で総資産', { size: 17, bold: true, color: T.head });
+      const n = this.text(W - PAD - 4, y + 10, signed(now - v0), { size: 20, num: true, align: 'right', color: headSign(now - v0) });
+      this.text(n.x - n.width - 8, y + 6, num(now), { size: 32, num: true, align: 'right', color: T.white });
+      y += 64;
     }
-    this.text(PAD, y, act > 1 ? '時代が変わる' : '最初の時代', { size: 13, bold: true, color: T.era });
-    y += 20;
-    this.text(PAD, y, `${era.id}の時代`, { size: 32, bold: true, color: T.era });
-    y += 50;
-    y += this.text(PAD, y, era.text, { size: 14, wrap: w }).height + 4;
-    y += this.text(PAD, y, era.hint, { size: 14, wrap: w, color: T.era }).height + 12;
+    const top = y;
+    this.text(PAD + 4, y + 14, act > 1 ? '時代が変わる' : '最初の時代', { size: 17, bold: true, color: T.white });
+    this.fit(PAD + 4, y + 36, `${era.id}の時代`, IN - 70, { size: 34, bold: true, color: T.white });
+    this.icon(look.icon, W - PAD - 34, y + 52, 58, T.white, 1.8);
+    const b2 = this.panel(0, top, W, 100, { fill: look.fill, r: 0 });
+    this.body.moveTo(b2, 1);
+    y += 116;
+    y += this.text(PAD + 4, y, era.text, { size: 18, wrap: IN - 8 }).height + 6;
+    y += this.text(PAD + 4, y, era.hint, { size: 18, bold: true, wrap: IN - 8, color: T.factor }).height + 16;
     y = numbers(this, y);
-    if (act > 1) { y += this.text(PAD, y + 4, '前の時代に合わせた資産は、次の取引所で見直そう。', { size: 12, color: T.mute, wrap: w }).height + 10; }
-    this.frame(0, H - 76, y);
-    this.primary(PAD, H - 66, w, 54, `${s.age} 歳の 1 年を始める`, () => { app.eraShown(); app.go(this); });
-    this.cameras.main.fadeIn(450, 18, 22, 31);
+    this.frame(0, H - 88, y + 8);
+    this.primary(PAD, H - 74, IN, 56, '始める', () => { app.eraShown(); app.go(this); });
+    this.cameras.main.fadeIn(450, 15, 79, 74);
   }
 }

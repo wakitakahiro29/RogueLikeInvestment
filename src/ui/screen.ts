@@ -2,13 +2,13 @@
 import * as Phaser from 'phaser';
 import { fillMoney } from '../engine/format.ts';
 import { app } from './app.ts';
-import { C, FONT, H, NUM, PAD, T, W } from './theme.ts';
+import { C, FONT, H, ICON, NUM, PAD, T, W } from './theme.ts';
 import type { Chip } from '../engine/types.ts';
 import { toneBg, toneText } from './theme.ts';
 
 export interface TextOpt { size?: number; bold?: boolean; color?: string; num?: boolean; wrap?: number; align?: 'left' | 'center' | 'right'; line?: number; max?: number }
 export interface PanelOpt { fill?: number; stroke?: number; lw?: number; r?: number; dashed?: boolean; alpha?: number }
-export interface ButtonOpt extends PanelOpt { color?: string; size?: number; disabled?: boolean }
+export interface ButtonOpt extends PanelOpt { color?: string; size?: number; disabled?: boolean; edge?: number; icon?: string }
 const TAP = 10;
 /** 画面が変わってすぐは、前の画面の続きの指を受けつけない（ミリ秒） */
 const SETTLE_MS = 300;
@@ -28,6 +28,8 @@ export abstract class Screen extends Phaser.Scene {
   private fired = false;
   private openedAt = 0;
   private blocked = false; // 上に重ねた板が出ている間、下のボタンを止める
+  private sheetBox: { inner: Phaser.GameObjects.Container; min: number; max: number } | null = null;
+  private msg: string | null = null;
 
   abstract draw(): void;
 
@@ -43,7 +45,9 @@ export abstract class Screen extends Phaser.Scene {
       if (!p.isDown || !this.dragging) return;
       const dy = (p.y - p.prevPosition.y) / Screen.scale;
       this.moved += Math.abs(dy) + Math.abs(p.x - p.prevPosition.x) / Screen.scale;
-      if (this.moved > TAP && !this.blocked) { this.velocity = dy; this.scrollBy(-dy); }
+      if (this.moved <= TAP) return;
+      if (!this.blocked) { this.velocity = dy; this.scrollBy(-dy); }
+      else if (this.sheetBox) { const b = this.sheetBox; b.inner.y = Math.max(b.min, Math.min(b.max, b.inner.y + dy)); }
     });
     this.input.on('pointerup', () => { this.dragging = false; });
     this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => { if (!this.blocked) this.scrollBy(dy * 0.6); });
@@ -60,11 +64,13 @@ export abstract class Screen extends Phaser.Scene {
     this.tweens.killAll();
     for (const o of [...this.children.list]) o.destroy(); // removeAll は部品を破棄しないので、1 つずつ消す
     this.blocked = false;
+    this.sheetBox = null;
     this.body = this.add.container(0, 0);
     this.layer = this.body;
     this.contentH = 0;
     this.draw();
     this.scrollBy(0);
+    this.showToast();
   }
 
   // ---------- スクロール ----------
@@ -91,7 +97,7 @@ export abstract class Screen extends Phaser.Scene {
   bringUp(list: Phaser.GameObjects.GameObject[]) { for (const o of list) this.layer.bringToTop(o); }
   put(o: Phaser.GameObjects.GameObject) { this.layer.add(o); }
   text(x: number, y: number, str: string, o: TextOpt = {}) {
-    const size = o.size ?? 14;
+    const size = o.size ?? 16;
     str = fillMoney(str, app.game?.s.price ?? 1);
     if (o.wrap) str = wrapText(str, o.wrap, `${o.bold ? 700 : 500} ${size}px ${FONT}`, o.max);
     const t = this.add.text(x, y, str, {
@@ -107,13 +113,13 @@ export abstract class Screen extends Phaser.Scene {
   /** 幅に入るまで字を小さくする */
   fit(x: number, y: number, str: string, width: number, o: TextOpt = {}) {
     const t = this.text(x, y, str, o);
-    let size = o.size ?? 14;
+    let size = o.size ?? 16;
     while (inkWidth(t) > width && size > 8) t.setFontSize(--size);
     return t;
   }
   panel(x: number, y: number, w: number, h: number, o: PanelOpt = {}) {
     const g = this.add.graphics();
-    const r = Math.min(o.r ?? 12, h / 2, w / 2);
+    const r = Math.min(o.r ?? 14, h / 2, w / 2);
     g.fillStyle(o.fill ?? C.panel, o.alpha ?? 1).fillRoundedRect(x, y, w, h, r);
     if (o.stroke !== undefined) {
       const lw = o.lw ?? 1;
@@ -138,67 +144,105 @@ export abstract class Screen extends Phaser.Scene {
     this.layer.add(z);
     return z;
   }
+  /** edge：下に見える厚み。主役のボタンだけに付ける */
   button(x: number, y: number, w: number, h: number, label: string, f: () => void, o: ButtonOpt = {}) {
-    this.panel(x, y, w, h, { fill: C.button, stroke: C.line2, r: 14, ...o, ...(o.disabled ? { fill: C.well, stroke: C.line } : {}) });
-    const t = this.fit(x + w / 2, 0, label, w - 12, { size: o.size ?? 15, bold: true, align: 'center', color: o.disabled ? T.faint : o.color ?? T.text });
+    const off = o.disabled, edge = off ? undefined : o.edge;
+    if (edge !== undefined) this.panel(x, y + 4, w, h, { fill: edge, r: o.r ?? 16 });
+    this.panel(x, y, w, h, { fill: C.panel, stroke: edge === undefined ? C.line2 : undefined, lw: 1.5, r: 16, ...o, ...(off ? { fill: C.well, stroke: C.line } : {}) });
+    const color = off ? T.faint : o.color ?? T.text, size = o.size ?? 17, side = o.icon ? size + 14 : 0;
+    const t = this.fit(x + w / 2 + side / 2, 0, label, w - 14 - side, { size, bold: true, align: 'center', color });
     t.y = y + (h - t.height) / 2;
-    if (!o.disabled) this.tap(x, y, w, h, f);
+    if (o.icon) this.icon(o.icon, t.x - inkWidth(t) / 2 - 3 - side / 2, y + h / 2, size + 5, color);
+    if (!off) this.tap(x, y, w, h, f);
+  }
+  /** 線の絵。(cx, cy) が真ん中 */
+  icon(name: string, cx: number, cy: number, size: number, color: string, lw = 2) {
+    const k = Screen.scale, key = `${name}|${color}|${size}|${lw}`;
+    if (!this.textures.exists(key)) {
+      const px = Math.ceil(size * k), tex = this.textures.createCanvas(key, px, px)!, g = tex.context;
+      g.scale(px / 24, px / 24);
+      g.lineWidth = lw; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = color;
+      g.stroke(new Path2D(ICON[name]));
+      tex.refresh();
+    }
+    const img = this.add.image(cx, cy, key).setScale(1 / k);
+    this.layer.add(img);
+    return img;
   }
   /** 押している間、f をくり返す。n は何回目か。f の中で描き直してもよい */
   holdButton(x: number, y: number, w: number, h: number, label: string, f: (n: number) => void, o: ButtonOpt = {}) {
     this.button(x, y, w, h, label, () => {}, o);
     if (o.disabled) return;
-    const z = this.add.zone(x, y, w, h).setOrigin(0).setInteractive({ useHandCursor: true });
+    const z = this.add.zone(x, y, w, h).setOrigin(0).setInteractive({ useHandCursor: true }), on = this.blocked; // 板の上のボタンは、描き直したあとも板の上
     z.on('pointerdown', (p: Phaser.Input.Pointer) => {
       let n = 0;
       f(n++);
-      const timer = this.time.addEvent({ delay: 70, startAt: -330, loop: true, callback: () => { if (p.isDown && this.moved <= TAP * 2 && !this.blocked) f(n++); else timer.remove(); } });
+      const timer = this.time.addEvent({ delay: 70, startAt: -330, loop: true, callback: () => { if (p.isDown && this.moved <= TAP * 2 && this.blocked === on) f(n++); else timer.remove(); } });
     });
     this.layer.add(z);
   }
   primary(x: number, y: number, w: number, h: number, label: string, f: () => void, o: ButtonOpt = {}) {
-    this.button(x, y, w, h, label, f, { fill: C.gold, stroke: undefined, color: T.dark, size: 16, ...o });
+    this.button(x, y, w, h, label, f, { fill: C.gold, edge: C.goldEdge, size: 20, ...o });
   }
   /** 札を並べる。使った高さを返す */
-  chips(x: number, y: number, width: number, list: Chip[], size = 12): number {
-    const pad = size < 12 ? 6 : 8, gap = size < 12 ? 4 : 6, line = size + (size < 12 ? 11 : 18), one = size + 14;
-    let cx = x, cy = y;
+  chips(x: number, y: number, width: number, list: Chip[], size = 15): number {
+    const pad = 9, gap = 6;
+    let cx = x, cy = y, rowH = 0;
     for (const chip of list) {
-      const t = this.text(0, 0, chip.text, { size, color: toneText(chip.tone), wrap: width - pad * 2 });
-      const h = size < 12 ? t.height : t.height + 4, w = inkWidth(t) + pad * 2;
-      if (cx > x && cx + w > x + width) { cx = x; cy += line; }
-      this.panel(cx, cy, w, h, { fill: toneBg(chip.tone), r: 8 });
+      const t = this.text(0, 0, chip.text, { size, bold: true, color: toneText(chip.tone), wrap: width - pad * 2, line: 2 });
+      const h = t.height + 6, w = inkWidth(t) + pad * 2;
+      if (cx > x && cx + w > x + width) { cx = x; cy += rowH + gap; rowH = 0; }
+      this.panel(cx, cy, w, h, { fill: toneBg(chip.tone), r: 9 });
       this.layer.bringToTop(t);
-      t.setPosition(cx + pad, cy + (size < 12 ? 0 : 2));
+      t.setPosition(cx + pad, cy + 3);
       cx += w + gap;
-      if (h > one + 4) cy += h - one + 2;
+      rowH = Math.max(rowH, h);
     }
-    return list.length ? cy + one - y : 0;
+    return list.length ? cy + rowH - y : 0;
   }
   /** 左に名前、右に数の 1 行 */
   row(y: number, left: string, right: string, color: string, o: { x?: number; w?: number; size?: number; leftColor?: string } = {}) {
-    const x = o.x ?? PAD + 12, w = o.w ?? W - (PAD + 12) * 2, size = o.size ?? 13;
+    const x = o.x ?? PAD + 16, w = o.w ?? W - (PAD + 16) * 2, size = o.size ?? 16;
     const r = this.text(x + w, y, right, { size, num: true, align: 'right', color });
-    this.fit(x, y, left, w - inkWidth(r) - 8, { size, color: o.leftColor ?? T.mute });
-    return y + size + 8;
+    this.fit(x, y, left, w - inkWidth(r) - 8, { size, color: o.leftColor ?? T.soft });
+    return y + size + 11;
   }
 
-  /** 下から重ねる板。外を押すと閉じる */
-  sheet(title: string, height: number, fill: (top: number) => void) {
+  /** 下から重ねる板。fill は中身を描いて、下端の y を返す。高さは中身に合わせ、入りきらなければ指で送れる */
+  sheet(title: string, fill: (top: number) => number, onClose?: () => void, side = 60) {
     this.blocked = true;
-    const keep = this.layer;
-    const all = this.add.container(0, 0);
+    const keep = this.layer, all = this.add.container(0, 0), inner = this.add.container(0, 0);
+    const drop = () => { all.destroy(); this.layer = keep; this.blocked = false; this.sheetBox = null; };
+    const close = () => { drop(); onClose?.(); };
     this.layer = all;
-    const close = () => { all.destroy(); this.layer = keep; this.blocked = false; };
-    all.add(this.add.rectangle(0, 0, W, H, 0x000000, 0.6).setOrigin(0).setInteractive());
+    all.add(this.add.rectangle(0, 0, W, H, 0x0a1a18, 0.62).setOrigin(0).setInteractive());
     this.tap(0, 0, W, H, close);
-    const top = H - height;
-    this.panel(0, top, W, height + 20, { fill: C.panel, r: 20 });
-    all.add(this.add.zone(0, top, W, height).setOrigin(0).setInteractive());
-    this.text(PAD, top + 16, title, { size: 18, bold: true });
-    this.button(W - PAD - 72, top + 10, 72, 40, '閉じる', close, { size: 13 });
-    fill(top + 62);
-    return close;
+    all.add(inner);
+    this.layer = inner;
+    this.fit(PAD + 4, 18, title, W - PAD * 2 - side, { size: 24, bold: true });
+    this.panel(W - PAD - 44, 14, 44, 44, { fill: C.plainBg, r: 22 });
+    this.icon('close', W - PAD - 22, 36, 22, T.soft, 2.5);
+    const height = fill(74) + 24;
+    const back = this.panel(0, 0, W, height + 400, { fill: C.panel, r: 24 }), stop = this.add.zone(0, 0, W, height + 400).setOrigin(0).setInteractive();
+    inner.add(stop);
+    inner.sendToBack(stop);
+    inner.sendToBack(back);
+    this.tap(W - PAD - 48, 10, 52, 52, close);
+    inner.y = Math.max(40, H - height);
+    this.sheetBox = { inner, min: Math.min(inner.y, H - height), max: inner.y };
+    return drop;
+  }
+  /** 下に少しの間だけ出す知らせ。次に描き直したあとに出る */
+  toast(msg: string) { this.msg = msg; }
+  private showToast() {
+    if (!this.msg) return;
+    const keep = this.layer, box = this.add.container(0, 0);
+    this.layer = box;
+    this.panel(PAD, H - 168, W - PAD * 2, 52, { fill: C.ink });
+    this.fit(W / 2, H - 156, this.msg, W - PAD * 2 - 24, { size: 17, bold: true, align: 'center', color: T.white });
+    this.layer = keep;
+    this.msg = null;
+    this.tweens.add({ targets: box, alpha: 0, delay: 1800, duration: 400, onComplete: () => box.destroy() });
   }
 }
 
