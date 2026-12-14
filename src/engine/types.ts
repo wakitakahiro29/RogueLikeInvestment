@@ -1,4 +1,5 @@
 // データ（json）の形と、ゲームの状態の形。
+import type { Part } from './parts.ts';
 
 export type Factor = 'keiki' | 'kinri' | 'enyasu' | 'inflation';
 export type Factors = Record<Factor, number>; // % の整数
@@ -46,6 +47,9 @@ export interface AssetDef {
   tick?: Effect[];
   balance?: Expr;
   expire_when?: Cond;
+  luck?: Luck[]; // 年のはじめに、毎年 p で起きること
+  parts?: Part[]; // その場で作った資産の部品。札はここから出す
+  end?: number; // その場で作った資産が、なくなる年の cash
   engine_managed?: boolean;
   industries?: Record<string, { name: string; x: Partial<Factors>; promotion_mult?: number }>;
   stages?: { order: string[]; years: number };
@@ -53,6 +57,9 @@ export interface AssetDef {
   buy_bonus?: number;
   on_era_end?: { era: string; effects: Effect[] };
 }
+export interface Luck { p: number; effects: Effect[]; text: string; when?: Cond }
+/** この人生のために、その場で作ったもの（made.ts）。count は、何回作ったか */
+export interface Made { count: number; assets: AssetDef[]; skills: SkillDef[]; events: EventDef[] }
 export interface EraPhase { from: number; name: string; bias: Factors; crash?: number; good?: boolean } // good：景気のよい段階
 export interface ActDef { title: string; text: string }
 export interface EraDef { id: string; text: string; hint: string; deposit: number; loan: number; phases: EraPhase[]; first?: boolean } // first：第 1 期はいつもこの時代
@@ -189,6 +196,7 @@ export interface State {
   seen: Record<string, number>;
   seenAge: Record<string, number>; // 最後に起きた年齢
   log: { age: number; event: string; option: string | null }[];
+  made?: Made;
   shop?: string[]; // 今年の富裕層マーケットに並んでいるもの（スキルか資産の id）
   ledger: Entry[]; // 今年もう動いた cash
   current: CurrentEvent | null;

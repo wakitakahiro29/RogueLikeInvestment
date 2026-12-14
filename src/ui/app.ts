@@ -1,8 +1,11 @@
 // 今遊んでいるゲーム、保存、画面の切り替え
 import type * as Phaser from 'phaser';
 import { Game, STATE_VERSION } from '../engine/game.ts';
+import { SAMPLES } from './samples.ts';
 import type { Db, Phase, State } from '../engine/types.ts';
 
+/** `?made` をつけて開いたときだけ、お手本の物語を混ぜる（AI をつなぐ前の試し） */
+const trying = new URLSearchParams(location.search).has('made');
 const SAVE = 'asset-life:save', BOOK = 'asset-life:titles', MARKS = 'asset-life:marks', HELP = 'asset-life:help', DETAIL = 'asset-life:detail';
 /** 破産したとき、この年数より前の取引所からやり直す。控えは直近の数回だけ残す */
 const BACK_YEARS = 5, KEEP = 4;
@@ -22,7 +25,7 @@ const actKey = (s: State) => `${s.seed}:${s.map.act}`;
 export const app = {
   db: null as unknown as Db,
   game: null as unknown as Game,
-  start(scene: Phaser.Scene, seed: number) { shown = ''; write(MARKS, []); app.game = Game.start(app.db, seed); app.go(scene); },
+  start(scene: Phaser.Scene, seed: number) { shown = ''; write(MARKS, []); app.game = Game.start(app.db, seed); if (trying) for (const x of SAMPLES) { const got = app.game.addMade(x.draft, x.years); console.info('お手本を足した', got); } app.go(scene); },
   saved(): State | null { const s = read<State>(SAVE); return s?.version === STATE_VERSION && s.phase !== 'end' ? s : null; },
   resume(scene: Phaser.Scene) { app.game = new Game(app.db, app.saved()!); app.go(scene); },
   save() { write(SAVE, app.game.s); },

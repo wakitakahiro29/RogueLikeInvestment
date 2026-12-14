@@ -1,6 +1,8 @@
 import { splitGains } from '../src/engine/gains.ts';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { SAMPLES } from '../src/ui/samples.ts';
+import { assetChips } from '../src/engine/outlook.ts';
 import { Game } from '../src/engine/game.ts';
 import { loadDb, missingVocab } from '../src/engine/data.ts';
 import { raw, readDb } from '../src/sim/load.ts';
@@ -692,5 +694,52 @@ describe('先に見えるもの', () => {
       g.settle();
       expect(g.s.report!.factors).toEqual(before);
     }
+  });
+});
+
+describe('その場で作る中身', () => {
+  const policy = POLICIES.find((p) => p.name === 'おまかせ')!;
+  const stock = (market: any) => ({ things: [{ key: 'a', kind: 'stock', name: '株', text: '株。', market }, { key: 'b', kind: 'skill', name: '技', text: '技。', parts: [{ living: -25 }, { salary: 20 }, { stress: -2 }] }],
+    events: [{ key: 'e', name: '題', text: '文', options: [{ label: '株', text: '文', effects: [{ gain: 'a' }] }, { label: '技', text: '文', effects: [{ gain: 'b' }] }] }] });
+
+  it('でたらめな下書きでも、最後まで遊べて、もとの db は変わらない', () => {
+    const before = [db.assets.length, db.asset.size, db.events.length, db.skills.length];
+    let made = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const g = play(db, seed, policy, (x) => {
+        if (![x.s.cash, x.s.stress, ...x.s.holdings.map((h) => h.value)].every(Number.isFinite)) throw new Error(`数がおかしい seed=${seed}`);
+        if (x.s.phase === 'event') for (const i of x.s.current!.options) expect(x.chips(i).length).toBeGreaterThan(0);
+      }, 2);
+      made += g.s.log.filter((l) => l.event.startsWith('made_')).length;
+    }
+    expect(made).toBeGreaterThan(60);
+    expect([db.assets.length, db.asset.size, db.events.length, db.skills.length]).toEqual(before);
+  });
+
+  it('お手本は、直すところが値段だけで、保存しても続けられる', () => {
+    const g = Game.start(db, 1);
+    for (const x of SAMPLES) {
+      const got = g.addMade(x.draft, x.years);
+      expect('error' in got ? [got.error] : got.fixes.filter((f) => !/値段|固定の値動き/.test(f))).toEqual([]);
+    }
+    const again = new Game(db, JSON.parse(JSON.stringify(g.s)));
+    expect(again.s.queuedEvents.every((x) => again.db.event.has(x.event))).toBe(true);
+    expect(again.db.assets.length).toBe(g.db.assets.length);
+  });
+
+  it('強すぎるものは、入口の値段か固定の値動きで合わせる。形がおかしければ理由を返す', () => {
+    const g = Game.start(db, 1);
+    g.addMade(stock({ x: { inflation: 3 }, fixed: 15, yield: 8 }));
+    expect(g.db.assets.at(-1)!.mtm!.mu).toBeLessThan(0.05);
+    expect(g.db.events.at(-1)!.options![1].effects.find((e) => 'cash' in e)!.cash).toBeLessThan(-300);
+    for (const bad of [null, {}, { events: [{}] }, { events: [{ name: '題', text: '文', options: [{ label: 'a', text: 'b', effects: [{ gain: 'なし' }] }] }] }]) expect(g.addMade(bad)).toHaveProperty('error');
+  });
+
+  it('条件つきの効果も、運だめしも、手に入れる前に札で見える', () => {
+    const g = Game.start(db, 1);
+    g.addMade(SAMPLES[1].draft);
+    const text = assetChips(g.c, g.db.assets.find((d) => d.name.startsWith('港町のゲスト'))!).map((x) => x.text).join('／');
+    expect(text).toMatch(/去年の円安が 5%以上なら　毎年 cash/);
+    expect(text).toMatch(/毎年 8% で/);
   });
 });

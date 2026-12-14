@@ -14,7 +14,7 @@ const IMPLEMENTED: Record<string, string[]> = {
   expressions: Object.keys(EXPRESSIONS),
   vars: Object.keys(VARS),
   stats: STATS,
-  piles: [...Object.keys(NODE_TYPES).filter((x) => x !== 'rest'), 'milestone', 'followup', 'auto', 'world', 'trial'],
+  piles: [...Object.keys(NODE_TYPES).filter((x) => x !== 'rest'), 'milestone', 'followup', 'auto', 'world', 'trial', 'made'],
   salary_src: ['promotion', 'job_change'],
   cashflow_kinds: ['salary', 'pension'],
   engine_flags: ['work_until', 'auto_invest_paused'],

@@ -14,7 +14,7 @@ export class SkillsScreen extends Screen {
     let y = BAR + 14;
     if (!s.skills.length) y += this.text(PAD + 4, y + 4, `まだない。${SKILL_AGES.join('・')} 歳と、期の終わりにもらえる。`, { size: 18, color: T.soft, wrap: w + 24 }).height + 16;
     for (const id of s.skills) {
-      const k = app.db.skill.get(id)!;
+      const k = app.game.db.skill.get(id)!;
       y = card(this, y, {}, (top) => {
         top += this.fit(x, top - 3, k.name, w, { size: 20, bold: true, color: T.good }).height;
         return top + this.text(x, top, k.text, { size: 17, color: T.soft, wrap: w }).height - 2;

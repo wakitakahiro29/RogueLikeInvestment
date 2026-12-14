@@ -44,7 +44,7 @@ export class MarketScreen extends Screen {
   private held(): Holding | undefined { return app.game.s.holdings.find((x) => String(x.uid) === this.pick); }
   /** 今の操作で動かせる最大の額 */
   private limit(): number {
-    const { c, s } = app.game, d = app.db.asset.get(this.pick ?? '');
+    const { c, s } = app.game, d = app.game.db.asset.get(this.pick ?? '');
     if (!this.pick) return 0;
     if (this.tab === 'buy') return d?.class === 'tradable' ? Math.max(0, s.cash) : 0;
     if (this.tab === 'shop') return d?.class === 'tradable' && s.cash >= shopPrice(c, this.pick) ? s.cash : 0;
@@ -53,7 +53,7 @@ export class MarketScreen extends Screen {
   }
   /** 選んだ額を動かしたとき、今年の cash と流動資産がいくら動くか */
   private moves(): [number, number] {
-    const { c } = app.game, h = this.held(), d = app.db.asset.get(this.pick ?? '');
+    const { c } = app.game, h = this.held(), d = app.game.db.asset.get(this.pick ?? '');
     if (!this.pick) return [0, 0];
     if (this.tab === 'loan') return [this.amount, 0];
     if (this.tab === 'sell') return h ? [this.amount * sellRatio(c, h), isLocked(c, h) ? 0 : -this.amount] : [0, 0];
@@ -101,7 +101,7 @@ export class MarketScreen extends Screen {
         y += 10;
       };
       part('売る', T.bad, x.sell.map((h) => [defOf(game.c, h).name, h.value]));
-      part('買う', T.good, x.buy.map((b) => [app.db.asset.get(b.id)!.name, b.amount]));
+      part('買う', T.good, x.buy.map((b) => [app.game.db.asset.get(b.id)!.name, b.amount]));
       if (none) return y;
       this.primary(PAD, y, IN, 58, 'これで入れ替える', () => { close(); this.act(() => game.applySuggestion(), '入れ替えた'); });
       return y + 64;
@@ -131,7 +131,7 @@ export class MarketScreen extends Screen {
       y += 52;
     }
     for (const id of s.candidates) {
-      const d = app.db.asset.get(id)!, owned = s.holdings.filter((h) => h.id === id).reduce((a, h) => a + h.value, 0);
+      const d = app.game.db.asset.get(id)!, owned = s.holdings.filter((h) => h.id === id).reduce((a, h) => a + h.value, 0);
       y = card(this, y, { tap: () => this.open('buy', id) }, (top) => {
         const left = d.class === 'tradable' ? windBadge(this, W - PAD - 12, top - 2, sample(c, d)) : W - PAD - 12;
         this.fit(PAD + 16, top - 3, d.name, left - PAD - 26, { size: 20, bold: true });
@@ -167,7 +167,7 @@ export class MarketScreen extends Screen {
       this.text(X, y + 6, '毎年 salary から自動で買う資産', { size: 17, bold: true });
       y += 38;
       for (const id of [...game.autoInvestChoices(), null]) {
-        this.button(PAD, y, IN, 50, id ? app.db.asset.get(id)!.name : '積立を止める', () => this.act(() => game.setAutoInvest(id), '積立先を変えた'), id === now ? { fill: C.goldSoft, stroke: C.gold, lw: 3 } : {});
+        this.button(PAD, y, IN, 50, id ? app.game.db.asset.get(id)!.name : '積立を止める', () => this.act(() => game.setAutoInvest(id), '積立先を変えた'), id === now ? { fill: C.goldSoft, stroke: C.gold, lw: 3 } : {});
         y += 58;
       }
     }
@@ -179,7 +179,7 @@ export class MarketScreen extends Screen {
     let y = this.notes(TOP + 4);
     if (!list.length) return this.empty(y, 'もう買えるものはない');
     for (const id of list) {
-      const k = app.db.skill.get(id), d = app.db.asset.get(id), price = shopPrice(c, id), ok = s.cash >= price;
+      const k = app.game.db.skill.get(id), d = app.game.db.asset.get(id), price = shopPrice(c, id), ok = s.cash >= price;
       y = card(this, y, { tap: () => this.open('shop', id, d?.class === 'tradable' && ok ? price : 0) }, (top) => {
         const n = this.text(W - PAD - 14, top - 4, `${num(price)}${d?.class === 'tradable' ? '〜' : ''}`, { size: 21, num: true, align: 'right', color: ok ? T.text : T.faint });
         this.fit(PAD + 16, top - 3, (k ?? d)!.name, IN - 44 - inkWidth(n), { size: 20, bold: true });
@@ -244,7 +244,7 @@ export class MarketScreen extends Screen {
       }, back);
       return;
     }
-    const k = app.db.skill.get(id), d = app.db.asset.get(id), shop = this.tab === 'shop', price = shop ? shopPrice(c, id) : 0, lack = price - s.cash, name = (k ?? d)!.name;
+    const k = app.game.db.skill.get(id), d = app.game.db.asset.get(id), shop = this.tab === 'shop', price = shop ? shopPrice(c, id) : 0, lack = price - s.cash, name = (k ?? d)!.name;
     this.sheet(name, (y) => {
       if (d?.class === 'tradable') windBadge(this, W - PAD - 58, 22, sample(c, d));
       y += this.text(X, y - 4, (k ?? d)!.text, { size: 17, wrap: WIDE, color: T.soft }).height + 8;

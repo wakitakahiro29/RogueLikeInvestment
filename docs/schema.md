@@ -219,6 +219,7 @@
 | `modifiers` | 持っている間に効く stat |
 | `tick` | 決算の最後に毎年起きる効果 |
 | `balance` / `expire_when` | 借金の残り / 消える条件 |
+| `luck` | 年のはじめに、毎年 `p` で起きること。`{"p", "effects", "text", "when"}`。起きた年だけ、出来事として見せる |
 | `engine_managed` | エンジンが中身を持つ（銀行ローン、カードローン）。借りた年ごとに 1 つできて、`balance`（残り）と `years_left`（残り年数）を持つ |
 | `quit` | true なら、取引所の年に、資産の画面からやめられる（会員、サブスク、社宅など） |
 | `industries` `stages` | 仕事の業界の表、起業のステージの表（今のステージは `props.stage`、そこでの年数は `props.years_in_stage`） |
@@ -266,3 +267,38 @@
 `acts` は期ごとのひとこと（4 つ）。期が変わったときの 1 画面に、年齢と一緒に出す。
 
 1 つの人生で同じ時代は 2 度引かない。
+
+## 14. その場で作る中身（ブランチ `act-events`）
+
+AI に event・資産・スキルを 1 つの話としてまとめて作らせる仕組み。AI はまだつないでいない。`Game.addMade(下書き, years)` が下書きを調べて直し、`state.made` に入れる。もとの json は変わらない。
+
+- 下書きを読む・直す：`src/engine/made.ts`。部品を資産・スキルの語彙に直す、札を作る、値打ちを見積もる：`src/engine/parts.ts`
+- 作った event は pile `made`。出る番が来たら、道の event（仕事・家族など）の代わりに出るので、画面の数は増えない。節目・取引所・休みの年は、次の道の年まで待つ
+- 見本は `src/ui/samples.ts`。`?made` をつけて開くと、見本の話を混ぜて遊べる
+
+下書きの形：
+
+```json
+{"things": [{"key": "inn", "kind": "asset", "name": "港町のゲストハウス", "text": "…",
+   "parts": [{"cash": 70}, {"cash": 220, "when": {"last_factor": {"enyasu": {"min": 5}}}}], "years": 12, "end": 200}],
+ "events": [{"key": "trip", "name": "終点の港町", "text": "…", "options": [
+   {"label": "宿を引き継ぐ", "text": "…", "effects": [{"gain": "inn"}, {"stress": 1}, {"next": "storm", "in": 4}]}, …]}]}
+```
+
+| 場所 | 書けるもの |
+| --- | --- |
+| `kind` | `asset`（売れないもの）、`stock`（値動きして、取引所で売り買いするもの）、`skill` |
+| `parts` | `cash`・`grow`（cash の 1 年ごとの増減）・`stress`・`living`（%）・`salary`（%）・`gain` / `loss`（value の上がり幅・下がり幅 %）・`tough`（体を壊すストレスの値）・`luck`（`p`・`text` と `cash`・`stress`・`happy`・`value`）。`when` で条件をつける |
+| `when` | `era`・`last_factor`・`age`・`stress`・`happy`・`has`・`lacks`（資産の id か、いっしょに作る資産の key） |
+| `market` | `stock` の `x`（ファクターの倍率）・`fixed`・`swing`（ぶれ）・`yield`・`lock` |
+| 選択肢の `effects` | `cash`・`stress`・`happy`・`living`（`years`）・`salary`・`gain`（key）・`lose`・`change`（毎年の cash を変える）・`chance`・`next`（続きの event と `in` 年後） |
+| event の `needs` | この資産・スキルを持っているときだけ出る。`lose` と `change` の相手にもなる |
+
+直し方（捨てるより、直して通す）：
+
+- はみ出した数は幅（`LIMIT`）の端に寄せる。読めない条件と効果は外す
+- 強すぎる選択肢は、手に入るものの値打ちの 25%（`ENTRY`）まで入口の cash を上げる。強すぎる `stock` は、固定の値動きを下げる
+- 損が大きすぎる選択肢には、見返りの cash をつける。損なだけのスキルは損な部品を外し、損なだけの資産は 5 年でなくなる
+- どの点でも負けている選択肢は外す。形がおかしいもの、選ぶ意味のある選択肢が 2 つ残らないものは、理由を返して使わない
+
+題材（金融商品・実在の名前・不適切な話など）の検査は、まだ入れていない。`npm run sim -- made=1` は、でたらめな下書き（`src/sim/made.ts`）を期ごとに混ぜて測る。

@@ -10,8 +10,10 @@ import { autoOrder, byUid, chooseOption, drawFromPile, drawTrial, possible, rest
 import { acquireSkill, addStress, run, silent, worstCash } from './effects.ts';
 import { createHolding, removeHolding } from './holdings.ts';
 import { assetTotal, defOf, isLocked, isSalaried, shortage, workMode } from './derive.ts';
+import { check } from './cond.ts';
 import { setting } from './stats.ts';
 import { describe } from './describe.ts';
+import { joinMade, readMade, withMade } from './made.ts';
 import * as market from './market.ts';
 import { settle } from './settlement.ts';
 import { makeEnding, watchTitles } from './titles.ts';
@@ -36,7 +38,8 @@ export function newState(db: Db, seed: number): State {
 
 export class Game {
   readonly c: Ctx;
-  constructor(db: Db, state: State) {
+  constructor(base: Db, state: State) {
+    const db = withMade(base, state.made);
     this.c = { db, s: state };
     // 前の版の保存に、なくなった資産があれば、value を cash にして手放す
     for (const h of [...state.holdings]) if (!db.asset.has(h.id)) { state.cash += h.value; removeHolding(this.c, h); }
@@ -79,7 +82,30 @@ export class Game {
     } else if (!TRADE_NODES.includes(type)) this.drawNode(type); // 取引所の道は event がなく、売り買いができる
     this.advance();
   }
+  /** 下書きから作った中身を、この人生に足す。はじめの event は、years 年後から、山の event の代わりに出る */
+  addMade(raw: unknown, years = 1): { error: string } | { fixes: string[] } {
+    const got = readMade(this.c, raw);
+    if ('error' in got) return got;
+    this.s.made = joinMade(this.s.made, got.made);
+    this.c.db = withMade(this.c.db, got.made);
+    this.s.queuedEvents.push({ age: this.s.age + years, event: got.first, uid: null });
+    return { fixes: got.fixes };
+  }
+  /** 出る番が来た、その場で作った event。相手の資産やスキルをもう持っていなければ、出さずに捨てる */
+  private drawMade(): boolean {
+    const { s, c } = this;
+    for (;;) {
+      const i = s.queuedEvents.findIndex((x) => x.age <= s.age && c.db.event.get(x.event)!.pile === 'made');
+      if (i < 0) return false;
+      const e = c.db.event.get(s.queuedEvents.splice(i, 1)[0].event)!;
+      const self = s.holdings.find((h) => h.id === e.source_asset) ?? null;
+      if (!possible(c, e, self)) continue;
+      this.enqueue(startEvent(c, e, self));
+      return true;
+    }
+  }
   private drawNode(pile: string) {
+    if (this.drawMade()) return;
     const hit = drawFromPile(this.c, pile);
     if (hit) this.enqueue(startEvent(this.c, hit.event, hit.self));
   }
@@ -92,6 +118,12 @@ export class Game {
     const { s, c } = this;
     s.repeats = s.repeats.filter((x) => s.age < x.until);
     for (const r of s.repeats) run(c, r.effects, silent(byUid(c, r.uid), r.label));
+    for (const h of [...s.holdings]) (defOf(c, h).luck ?? []).forEach((x, i) => {
+      if (stream(s.seed, 'luck', s.age, h.uid, i)() >= x.p || !check(c, x.when, h)) return;
+      const r = silent(h, defOf(c, h).name);
+      run(c, x.effects, r);
+      this.enqueue(notice(r.label, x.text, r.chips));
+    });
     const due = s.later.filter((x) => x.age <= s.age);
     s.later = s.later.filter((x) => x.age > s.age);
     for (const l of due) {
@@ -114,7 +146,7 @@ export class Game {
         s.phase = 'event';
         return;
       }
-      const i = s.queuedEvents.findIndex((x) => x.age <= s.age);
+      const i = s.queuedEvents.findIndex((x) => x.age <= s.age && c.db.event.get(x.event)!.pile !== 'made'); // その場で作った event は、山から引くときに出す
       if (i >= 0) {
         const [x] = s.queuedEvents.splice(i, 1);
         const e = c.db.event.get(x.event)!;

@@ -38,6 +38,7 @@ export const LOOK: Record<string, Look> = {
   milestone: { icon: 'flag', name: '節目', fill: 0x2a3560, edge: 0x182040 },
   auto: { icon: 'bang', name: '出来事', fill: 0x4a5270, edge: 0x2f3650 },
   world: { icon: 'globe', name: '世界の出来事', fill: 0x9c1f3f, edge: 0x6b1029 },
+  made: { icon: 'flag', name: 'あなたの物語', fill: 0x6a3fa0, edge: 0x452670 },
   followup: { icon: 'bang', name: '続き', fill: 0x4a5270, edge: 0x2f3650 },
   notice: { icon: 'bang', name: '知らせ', fill: 0x4a5270, edge: 0x2f3650 },
 };
