@@ -41,7 +41,7 @@ S("credit", "信用力", "借金", "カードローンの枠 {100} → {300}、�
   [M("card_loan_limit", 300, "max"), M("card_loan_rate", 0.10, "min")])
 # 情報
 S("eye", "目利き", "情報", "取引所の候補が 1 つ増える", [M("market_offer_count", 1)])
-S("newspaper", "新聞好き", "情報", "取引所のとき、今年の景気の 2d6 の目だけ先に見える",
+S("newspaper", "新聞好き", "情報", "取引所のとき、今年の景気が何 % 動くか先に見える",
   [M("preview_factor", "keiki", "set")])
 S("insider", "業界通", "情報", "仕事と同じ業界の株（社員持株会、成長株）は景気の倍率 +1",
   [M("exposure_add", 1, factor="keiki", asset_ids=["espp", "growth"])])

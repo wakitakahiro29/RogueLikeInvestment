@@ -26,9 +26,9 @@ export function factorOutlook(phase: EraPhase, shifts: { add: Partial<Factors> }
 export const activeShifts = (c: Ctx) => c.s.shifts.filter((x) => c.s.age < x.until);
 export const outlookNow = (c: Ctx) => factorOutlook(eraPhase(c), activeShifts(c));
 
-/** まだ持っていない資産を、持ったつもりで計算するための仮の 1 枚 */
+/** まだ持っていない資産を、持ったつもりで計算するための仮の 1 枚。くじ引きで決まるプロパティは、引かずに 0 とする */
 export function sample(c: Ctx, d: AssetDef, over: Record<string, any> = {}): Holding {
-  const props = Object.fromEntries(Object.entries({ ...d.props, ...over }).map(([k, v]) => [k, v !== null && typeof v === 'object' ? 0 : evaluate(c, v, null)]));
+  const props = Object.fromEntries(Object.entries({ ...d.props, ...over }).map(([k, v]) => [k, JSON.stringify(v)?.includes('"random') ? 0 : evaluate(c, v, null)]));
   return { uid: -1, id: d.id, value: 0, bought: 0, net: 0, income: 0, props, heldYears: 0, downStreak: 0, lockUntil: 0, lockReason: '', boughtThisYear: 0, yieldMults: [], yieldAdds: [], cashflowAdds: [] };
 }
 

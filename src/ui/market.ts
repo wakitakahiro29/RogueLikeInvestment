@@ -5,7 +5,7 @@ import { num, pct, short } from '../engine/format.ts';
 import { loanRoom, sellRatio, shopPrice, wind, type LoanKind } from '../engine/market.ts';
 import { assetChips, sample } from '../engine/outlook.ts';
 import { FACTOR_NAMES, LOAN_YEARS, MANAGED } from '../engine/rules.ts';
-import { diceOf } from '../engine/settlement.ts';
+import { rollFactors } from '../engine/settlement.ts';
 import { setting, stat } from '../engine/stats.ts';
 import type { Holding } from '../engine/types.ts';
 import { app } from './app.ts';
@@ -124,8 +124,10 @@ export class MarketScreen extends Screen {
     let y = this.notes(TOP + 4);
     const note = setting<'keiki'>(c, 'preview_factor');
     if (note) {
-      this.panel(PAD, y, IN, 42, { fill: C.goodBg });
-      this.fit(PAD + 14, y + 9, `新聞：今年の${FACTOR_NAMES[note]}の目は ${diceOf(c)}（2〜12。大きいほど良い）`, IN - 28, { size: 16, color: T.good });
+      const v = rollFactors(c).factors[note], color = v > 0 ? T.good : v < 0 ? T.bad : T.soft;
+      this.panel(PAD, y, IN, 42, { fill: v > 0 ? C.goodBg : v < 0 ? C.badBg : C.plainBg });
+      this.text(PAD + 14, y + 8, `新聞：今年の${FACTOR_NAMES[note]}`, { size: 17, bold: true, color });
+      this.text(W - PAD - 14, y + 4, pct(v / 100), { size: 22, num: true, align: 'right', color });
       y += 52;
     }
     for (const id of s.candidates) {

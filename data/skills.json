@@ -289,7 +289,7 @@
    "name": "新聞好き",
    "group": "情報",
    "boss": false,
-   "text": "取引所のとき、今年の景気の 2d6 の目だけ先に見える",
+   "text": "取引所のとき、今年の景気が何 % 動くか先に見える",
    "modifiers": [
     {
      "stat": "preview_factor",

@@ -679,3 +679,18 @@ describe('取引所', () => {
     expect(g.danger(i)).toBe(false);
   });
 });
+
+describe('先に見えるもの', () => {
+  it('共働きの札に、配偶者の収入が出る', () => {
+    const g = atMarket(), o = db.event.get('fu_spouse_style')!.options!;
+    const income = (i: number) => describeEffects(g.c, o[i].effects ?? [], null).filter((x) => /^毎年 cash ＋/.test(x.text)).length;
+    expect([income(0), income(1)]).toEqual([1, 0]);
+  });
+  it('取引所で先に見たファクターは、その年の決算と同じ', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const g = atMarket(seed), before = rollFactors(g.c).factors;
+      g.settle();
+      expect(g.s.report!.factors).toEqual(before);
+    }
+  });
+});

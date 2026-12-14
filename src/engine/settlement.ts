@@ -17,12 +17,13 @@ import { happyStress } from './ongoing.ts';
 import { isLiquid } from './market.ts';
 import { buyAsset, bump, removeHolding, sellPart } from './holdings.ts';
 
-/** 今年の 2d6 の目。新聞好きは 取引所で先に見える */
-export const diceOf = (c: Ctx) => { const r = stream(c.s.seed, 'dice', c.s.age); return d6(r) + d6(r); };
+/** 今年の 2d6 の目 */
+const diceOf = (c: Ctx) => { const r = stream(c.s.seed, 'dice', c.s.age); return d6(r) + d6(r); };
 
 /** 今年、大暴落が起きる確率。データの段階に crash があるときだけ */
 export const crashP = (c: Ctx, phase: EraPhase = eraPhase(c)) => phase.crash ?? 0;
 
+/** 今年のファクター。seed と年齢だけで決まるので、決算の前に呼んでも同じ（`preview_factor` が取引所で見せる） */
 export function rollFactors(c: Ctx): { factors: Factors; crash: boolean } {
   const r = stream(c.s.seed, 'factor', c.s.age);
   const factors = { ...diceTable(diceOf(c)) };

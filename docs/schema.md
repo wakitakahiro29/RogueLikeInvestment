@@ -191,7 +191,7 @@
 | `loan_limit_mult` | 銀行ローンの枠の倍率 |
 | `card_loan_limit` / `card_loan_rate` | カードローンの枠 / 金利 |
 | `market_offer_count` | 取引所の候補の数に足す |
-| `preview_factor` | 取引所で先に見えるファクター |
+| `preview_factor` | 取引所で、今年の決算での値（%。大暴落も入れる）が先に見えるファクター |
 | `event_weight_mult` | event の重みの倍率（`filter.event_ids`） |
 | `event_effect_mult` | 効果の倍率（`filter.effect`：`living_cost_down` は生活費を下げる効果、`care_cost` は src `care` の出費、`repair_cost` は src `repair` の出費、`travel_stress` は src `travel` のストレス） |
 | `prop_gain_mult` / `prop_gain_add` | プロパティが上がるときの倍率 / 足し算（`filter.asset_ids`、`filter.key`） |
