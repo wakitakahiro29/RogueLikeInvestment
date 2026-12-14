@@ -17,7 +17,7 @@ import { C, H, PAD, T, W } from './theme.ts';
 type Tab = 'buy' | 'sell' | 'loan' | 'shop';
 /** 額を動かす幅（cash）。長く押すと、10・100・1,000 と大きくなる */
 const STEP = 10;
-const TOP = HEAD + 66, FOOT = H - 112, IN = W - PAD * 2, X = PAD + 4, WIDE = IN - 8;
+const TOP = HEAD + 66, FOOT = H - 84, IN = W - PAD * 2, X = PAD + 4, WIDE = IN - 8;
 
 /** 取引所。一覧は名前と一言だけ。1 つ押すと、くわしい説明と「いくら？」の板が開く */
 export class MarketScreen extends Screen {
@@ -78,8 +78,6 @@ export class MarketScreen extends Screen {
     if (!game.rich) this.button(PAD + bar + 8, y, IN - bar - 8, 44, 'おまかせ', () => this.openSuggest(), { fill: C.ink, edge: C.inkEdge, color: T.white, size: 18, r: 14, icon: 'swap' });
 
     const lack = shortage(c).broke, broke = lack > 0;
-    this.text(X, FOOT + 7, '今の cash', { size: 16, color: T.soft });
-    this.text(W - X, FOOT + 1, num(s.cash), { size: 24, num: true, align: 'right', color: s.cash < 0 ? T.bad : T.text });
     this.primary(PAD, H - 76, IN, 58, broke && this.warned ? 'それでも決算へ' : '決算へ', () => {
       if (broke && !this.warned) { this.warned = true; this.toast(`全部売っても ${num(lack)} 足りず、破産する`); this.redraw(); return; }
       game.settle();

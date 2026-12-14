@@ -1,4 +1,4 @@
-// どの画面にも同じ形で置く、濃い緑の見出し：左に年齢、右上に「時代・資産・スキル」、その下に 総資産・ストレス
+// どの画面にも同じ形で置く、濃い緑の見出し：左に年齢、右上に「時代・資産・スキル」、その下に 総資産・cash・ストレス
 import { livingCost, shortage, stressLiving } from '../engine/derive.ts';
 import { num, signed } from '../engine/format.ts';
 import { stressPerYear } from '../engine/ongoing.ts';
@@ -41,8 +41,16 @@ function meter(v: Screen, x: number, y: number, w: number, label: string, n: num
   cells(v, left, y + 12, x + w - 42 - left, 12, n, max, fill, C.panel, 0.2);
   v.tap(x, y, w, 36, f);
 }
+/** 今の cash。印の色は、すぐ上のゲージの cash の緑と同じ */
+function purse(v: Screen, x: number, y: number, w: number, cash: number) {
+  v.panel(x, y, w, 36, { r: 10, fill: 0x000000, alpha: 0.22 });
+  v.put(v.add.graphics().fillStyle(C.cash, 1).fillCircle(x + 17, y + 18, 6));
+  const t = v.text(x + 30, y + 6, 'cash', { size: 15, bold: true, color: T.white });
+  v.fit(x + w - 10, y + 1, num(cash), w - 50 - inkWidth(t), { size: 22, num: true, align: 'right', color: cash < 0 ? T.headBad : T.white });
+  v.tap(x, y, w, 36, () => openMoney(v));
+}
 
-/** Map・event・取引所 などの見出し。上から、総資産のゲージ（押すとお金の中身）、ストレス */
+/** Map・event・取引所 などの見出し。上から、総資産のゲージ（押すとお金の中身）、cash・ストレス */
 export const HEAD = 182;
 /** move：取引所で選んでいる額の分、今年動く cash。shift：そのとき動く流動資産 */
 export function header(v: Screen, title: string, sub = '', move = 0, shift = 0) {
@@ -50,7 +58,9 @@ export function header(v: Screen, title: string, sub = '', move = 0, shift = 0) 
   band(v, HEAD, title, sub, broke ? 0x8f1b24 : C.head);
   gauge(v, 60, undefined, broke);
   v.tap(PAD, 58, W - PAD * 2, 68, () => openMoney(v));
-  meter(v, PAD, 134, W - PAD * 2, 'ストレス', s.stress, STRESS_MAX, stressFill(s.stress), () => openStress(v));
+  const w = (W - PAD * 2 - 8) / 2;
+  purse(v, PAD, 134, w, s.cash);
+  meter(v, PAD + w + 8, 134, w, 'ストレス', s.stress, STRESS_MAX, stressFill(s.stress), () => openStress(v));
 }
 /** 今年の決算で破産しかねないか。はじめての年は、まだ仕事についていないので数えない */
 export const risky = (move = 0, shift = 0) => app.game.s.history.length > 0 && shortage(app.game.c, move, shift).broke > 0;
