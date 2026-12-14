@@ -2,7 +2,7 @@
 // 状態（state）はただの JSON なので、保存して続きから遊べる。
 import type { Chip, Ctx, CurrentEvent, Db, State } from './types.ts';
 import {
-  ACT_YEARS, END_AGE, FOREVER, GOAL, LOAN_YEARS, MANAGED, PENSION_AGE, REST_STRESS, AUTO_GAP, SKILL_AGES, SKILL_CHOICES, START_AGE, START_CASH, TRADE_NODES,
+  ACT_YEARS, END_AGE, FOREVER, GOAL, HAPPY, LOAN_YEARS, MANAGED, MONEY, PENSION_AGE, REST_STRESS, AUTO_GAP, SKILL_AGES, SKILL_CHOICES, START_AGE, START_CASH, TRADE_NODES,
 } from './rules.ts';
 import { shuffle, stream } from './rng.ts';
 import { makeMap, milestoneAt } from './map.ts';
@@ -16,12 +16,12 @@ import * as market from './market.ts';
 import { settle } from './settlement.ts';
 import { makeEnding, watchTitles } from './titles.ts';
 
-export const STATE_VERSION = 6;
+export const STATE_VERSION = 7;
 
 export function newState(db: Db, seed: number): State {
   const r = stream(seed, 'eras');
   const s: State = {
-    version: STATE_VERSION, seed, phase: 'map', age: START_AGE, cash: START_CASH, stress: 0, price: 1,
+    version: STATE_VERSION, seed, phase: 'map', age: START_AGE, cash: START_CASH * MONEY, stress: 0, happy: HAPPY.start, price: MONEY,
     eras: [...db.eras.filter((e) => e.first), ...shuffle(r, db.eras.filter((e) => !e.first))].slice(0, 4).map((e) => e.id), // 第 1 期は決まっている。同じ時代は 2 度来ない
     map: makeMap(db, seed, 1), path: [], lastFactors: null, thisFactors: null,
     nextUid: 1, rngCount: 0, holdings: [], skills: [], livingAdds: [], livingMults: [], flows: [], salaryMults: [], modifiers: [],

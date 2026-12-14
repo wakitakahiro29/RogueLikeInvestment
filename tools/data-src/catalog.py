@@ -36,6 +36,7 @@ def one(e):
     if k == "cash": return f"cash {sg(v)}"
     if k == "cash_pct": return f"cash {sg(v)}%"
     if k == "stress": return f"ストレス {sg(v)}"
+    if k == "happy": return f"幸福度 {sg(v)}"
     if k == "stress_set": return f"ストレスを {v} に"
     if k == "living_cost": return f"毎年の生活費 {sg(v)}{yr}"
     if k == "living_cost_pct": return f"生活費 {sg(v)}%{yr}"

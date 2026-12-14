@@ -10,7 +10,7 @@ export const C = {
 };
 export const T = {
   text: '#EEF1F6', soft: '#C9D1DE', mute: '#9AA4B5', faint: '#6E788A', gold: '#F2C14E', dark: '#12161F',
-  good: '#3DD6B0', goodSoft: '#7FE8CB', bad: '#FF8A8A', badSoft: '#FFB3B3', era: '#F7C77A', lock: '#8FC1F0', family: '#C4B5E8', off: '#4A5468',
+  good: '#3DD6B0', goodSoft: '#7FE8CB', bad: '#FF8A8A', badSoft: '#FFB3B3', happy: '#FFA3BF', era: '#F7C77A', lock: '#8FC1F0', family: '#C4B5E8', off: '#4A5468',
 };
 export const FONT = '"Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif';
 export const NUM = `"Space Grotesk", ${FONT}`;

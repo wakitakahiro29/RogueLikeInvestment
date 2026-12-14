@@ -1,19 +1,20 @@
 import json, sys, collections
 import dsl
+import happy
 import ev_milestone, ev_life, ev_era, ev_asset, ev_chance, ev_world, ev_rare, ev_trial  # noqa: 中で dsl.EVENTS に積む
-from assets import ASSETS, PROP_LABELS, PROP_VALUES
+from assets import ASSETS, PROP_LABELS, PROP_MONEY, PROP_VALUES
 from eras import ERAS as ERA_LIST, ACTS
 from titles import ENDINGS, LIVES
 from skills import SKILLS
 
 EVENTS = dsl.EVENTS
 PILES = {"milestone", "followup", "work", "family", "life", "money", "era", "chance", "auto", "world", "trial"}
-COND_KEYS = {"age", "era", "stress", "cash", "self", "has", "not", "any", "all", "has_skill", "last_factor",
+COND_KEYS = {"age", "era", "stress", "happy", "cash", "self", "has", "not", "any", "all", "has_skill", "last_factor",
              "factor_this_year", "counter", "flag", "count_class",
              "passive_income_ratio", "tradable_kinds", "year_in_act", "good_times", "asset_worth", "stress_at_least_threshold",
              "reached", "bankrupt", "asset_share"}
 RANGE_KEYS = {"min", "max", "eq", "mod"}
-EFFECTS = {"cash", "cash_pct", "stress", "stress_set", "living_cost", "living_cost_pct", "flow", "salary_pct",
+EFFECTS = {"cash", "cash_pct", "stress", "happy", "stress_set", "living_cost", "living_cost_pct", "flow", "salary_pct",
            "salary_mult", "gain_asset", "lose_asset", "prop", "value_pct", "value_add", "lock", "unlock_chance",
            "sell", "buy", "chance", "later", "repeat", "modifier", "market_offer", "counter", "flag", "queue_event",
            "offer_skill", "settle", "replace_asset", "if", "yield_mult", "yield_add", "cashflow_add", "gain_skill",
@@ -29,7 +30,7 @@ SALARY_SRC = {"promotion", "job_change"}          # salary_pct の src
 CASHFLOW_KINDS = {"salary", "pension"}            # 資産の cashflow の kind
 ENGINE_FLAGS = {"work_until", "auto_invest_paused"}  # エンジンが読む flag
 
-errs = []
+errs = happy.apply(EVENTS)  # 幸福度の増減は happy.py の表から足す
 asset_ids = {a["id"] for a in ASSETS}
 skill_ids = {s["id"] for s in SKILLS}
 event_ids = [e["id"] for e in EVENTS]
@@ -74,7 +75,7 @@ def chk_cond(c, w):
     if not isinstance(c, dict): return err(w, f"条件が変 {c}")
     for k, v in c.items():
         if k not in COND_KEYS: err(w, f"知らない条件 {k}"); continue
-        if k in ("age", "stress", "cash", "passive_income_ratio", "tradable_kinds", "year_in_act"): chk_range(v, w)
+        if k in ("age", "stress", "happy", "cash", "passive_income_ratio", "tradable_kinds", "year_in_act"): chk_range(v, w)
         elif k == "era":
             for e in v:
                 if e not in ERAS: err(w, f"知らない時代 {e}")
@@ -130,6 +131,7 @@ def chk_effects(effs, w, settlement=False):
             for kk in ("add", "set", "amount"):
                 if kk in v: chk_expr(v[kk], w)
         if k == "salary_pct": chk_expr(v, w)
+        if k == "happy" and (not isinstance(v, int) or not v or abs(v) > 3): err(w, f"happy は −3〜3 の整数 {v}")
         if k == "factor_shift":
             if not set(v.get("add", {})) <= FACTORS or not v.get("years"): err(w, f"factor_shift が変 {v}")
             if any(x % 5 for x in v.get("add", {}).values()): err(w, "factor_shift は 5 刻み")
@@ -250,7 +252,7 @@ if errs:
 out = sys.argv[1]
 meta = {"version": "v5", "money_scale": "数だけで書いた金額は 20 歳の物価。エンジンが物価指数を掛ける。式で書いた金額（salary や value から作ったもの）は掛けない"}
 json.dump({**meta, "events": EVENTS}, open(f"{out}/events.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-json.dump({**meta, "prop_labels": PROP_LABELS, "prop_values": PROP_VALUES, "assets": ASSETS}, open(f"{out}/assets.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+json.dump({**meta, "prop_labels": PROP_LABELS, "prop_values": PROP_VALUES, "prop_money": PROP_MONEY, "assets": ASSETS}, open(f"{out}/assets.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 json.dump({**meta, "skills": SKILLS}, open(f"{out}/skills.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 json.dump({"version": "v5", "endings": ENDINGS, "lives": LIVES}, open(f"{out}/titles.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 json.dump({"version": "v6", "eras": ERA_LIST, "acts": ACTS}, open(f"{out}/eras.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)

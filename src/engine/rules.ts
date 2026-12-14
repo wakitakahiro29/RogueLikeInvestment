@@ -3,9 +3,11 @@ import type { Factor, Factors } from './types.ts';
 
 export const START_AGE = 20;
 export const END_AGE = 80;
-/** ゴール：総資産（cash は入れず、借金を引いた分）がこの額に届いたら、その年の決算でクリア。1 ＝ 1 万円なので 1 億円。物価では動かさない */
+/** ゴール：総資産（cash ＋ 流動資産 ＋ 非流動資産 − 借金）がこの額に届いたら、その年の決算でクリア。1 ＝ 1 万円なので 1 億円。物価では動かさない */
 export const GOAL = 10000;
 export const ACT_YEARS = 15;
+/** 金額の大きさ。数だけの金額（salary・生活費・event の額・値段）ぜんぶに掛かる。はじめの物価指数にする。小さいほど、貯金では届かない */
+export const MONEY = 0.4;
 export const START_CASH = 400;
 export const LIVING_COST = 320;
 /** ストレス 1 ごとに増える生活費 */
@@ -58,12 +60,14 @@ export const AUTO_GAP = 3;
 /** 同じ event は、この年数がたつまで出さない（必ず起きるものは別） */
 export const EVENT_COOLDOWN = 6;
 
+/** 幸福度。high 以上なら毎年ストレス −1、low 以下なら ＋1。score：幸福度 1 ごとにスコアに足す数 */
+export const HAPPY = { start: 5, max: 10, high: 8, low: 2, score: 3 };
 export const STRESS_MAX = 10;
 /** 体を壊すストレスの値。スキルなどで変わる */
 export const HEALTH_BREAK = 7;
 export const OFFER_COUNT = 5;
 /** 追い風・向かい風の印をつける、1 年の見込み。kinds：おまかせで買う種類の数 */
-export const WIND = { good: 0.03, bad: -0.02, kinds: 3 };
+export const WIND = { good: 0.06, bad: 0, kinds: 3 };
 /** 富裕層マーケットの値段の段。段ごとに 1 つ並ぶ */
 export const SHOP_TIERS = [0, 1, 2, 3, 4];
 export const SKILL_CHOICES = 3;
@@ -82,6 +86,7 @@ export const LOAN_YEARS = { bank: 10, card: 3 } as const;
 /** engine_managed の資産。中身（残高）をエンジンが持つ */
 export const MANAGED = { bank: 'bank_loan', card: 'card_loan' } as const;
 
-/** スコア：届けば 100 ＋ 残した年数。届かなければ、いちばん近づいたときの割合（99 まで） */
-export const scoreOf = (reached: boolean, age: number, best: number) =>
-  reached ? 100 + Math.max(0, END_AGE - age) : Math.min(99, Math.floor((100 * Math.max(0, best)) / GOAL));
+/** スコア：届けば 100 ＋ 残した年数、届かなければ、いちばん近づいたときの割合。どちらも幸福度 × 3 を足す（届かなければ 99 まで。破産したら足さない） */
+export const scoreOf = (reached: boolean, age: number, best: number, happy: number) =>
+  reached ? 100 + Math.max(0, END_AGE - age) + happy * HAPPY.score
+    : Math.min(99, Math.floor((100 * Math.max(0, best)) / GOAL) + happy * HAPPY.score);

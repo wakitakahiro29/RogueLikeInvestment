@@ -1,6 +1,6 @@
 // いくつかの画面で使う部品：年齢の見出し、今年の cash の内訳、資産の card
 import type { Chip, ChipGroup, Holding, News } from '../engine/types.ts';
-import { assetTotal, debtOf, debtTotal, defOf, goalTotal, isLocked, liquidTotal, pendingItems, pendingTotal, shortage } from '../engine/derive.ts';
+import { assetTotal, debtOf, debtTotal, defOf, goalTotal, isLocked, liquidTotal, pendingItems, pendingTotal } from '../engine/derive.ts';
 import { num, short, signed } from '../engine/format.ts';
 import { FOREVER, GOAL } from '../engine/rules.ts';
 import { sellRatio, wind } from '../engine/market.ts';
@@ -17,46 +17,38 @@ export function badge(v: Screen, right: number, y: number, label: string, fill: 
   return right - inkWidth(t) - 20;
 }
 export const GAUGE_H = 66;
-/** 1 億円までのゲージ。流動資産 ＝ 金、非流動資産 ＝ 青。cash は、まだ買っていない分として、その先に薄く見せる。from：前の額から伸ばす */
-export function gauge(v: Screen, y: number, from?: number) {
-  const { c } = app.game, w = W - PAD * 2, net = goalTotal(c), all = assetTotal(c), liquid = liquidTotal(c), debt = debtTotal(c), cash = Math.max(0, c.s.cash);
-  const done = net >= GOAL, x = PAD + 12, top = y + 31, bw = w - 24, part = all > 0 ? liquid / all : 1;
-  v.panel(PAD, y, w, GAUGE_H, { fill: done ? C.goldDeep : C.panel, stroke: C.gold, lw: done ? 2 : 1 });
+/** 1 億円までのゲージ。cash ＝ 緑、流動資産 ＝ 金、非流動資産 ＝ 青。from：前の額から伸ばす。broke：今年、破産するおそれがある */
+export function gauge(v: Screen, y: number, from?: number, broke = false) {
+  const { c } = app.game, w = W - PAD * 2, net = goalTotal(c), cash = Math.max(0, c.s.cash), liquid = liquidTotal(c), locked = assetTotal(c) - liquid, debt = debtTotal(c);
+  const done = net >= GOAL, x = PAD + 12, top = y + 31, bw = w - 24, all = cash + liquid + locked;
+  v.panel(PAD, y, w, GAUGE_H, { fill: done ? C.goldDeep : broke ? C.badBg : C.panel, stroke: broke ? C.red : C.gold, lw: done || broke ? 2 : 1 });
   const name = v.text(x, y + 6, '総資産', { size: 12, bold: true, color: T.soft });
   const n = v.text(x + inkWidth(name) + 8, y - 1, num(net), { size: 21, num: true, color: net < 0 ? T.bad : T.gold });
   v.text(n.x + inkWidth(n) + 4, y + 7, '万円', { size: 11, color: T.mute });
-  v.text(W - PAD - 12, y + 6, done ? '1 億円に届いた！' : `1 億円まで あと ${num(GOAL - net)}`, { size: 12, bold: true, align: 'right', color: done ? T.gold : T.soft });
+  v.text(W - PAD - 12, y + 6, broke ? '今年、破産のおそれ' : done ? '1 億円に届いた！' : `1 億円まで あと ${num(GOAL - net)}`, { size: 12, bold: true, align: 'right', color: broke ? T.bad : done ? T.gold : T.soft });
   const g = v.add.graphics();
   v.put(g);
-  const at = (value: number) => bw * Math.min(1, Math.max(0, value / GOAL));
   const fill = (value: number) => {
-    const full = at(value), gold = full * part, ghost = at(value + cash);
+    const full = bw * Math.min(1, Math.max(0, value / GOAL));
     g.clear().fillStyle(C.line2, 1).fillRoundedRect(x, top, bw, 11, 4);
-    g.fillStyle(0x3dd6b0, 0.35).fillRect(x + full, top, ghost - full, 11);
-    g.fillStyle(C.gold, 1).fillRect(x, top, gold, 11).fillStyle(C.lock, 1).fillRect(x + gold, top, full - gold, 11);
+    let gx = x;
+    for (const [part, color] of [[cash, 0x3dd6b0], [liquid, C.gold], [locked, C.lock]]) {
+      const pw = all > 0 ? (full * part) / all : 0;
+      g.fillStyle(color, 1).fillRect(gx, top, pw, 11);
+      gx += pw;
+    }
     g.fillStyle(C.panel, 1);
     for (let i = 1; i < 10; i++) g.fillRect(x + (bw * i) / 10 - 0.5, top, 1, 11); // 1,000 万円ごとの目もり
   };
   fill(from ?? net);
   if (from !== undefined && Math.abs(from - net) >= 1) v.tweens.addCounter({ from, to: net, duration: 900, ease: 'Cubic.easeOut', onUpdate: (t) => { if (g.active) fill(t.getValue() ?? net); } });
   let lx = x;
-  for (const [label, value, color] of [['流動', liquid, T.gold], ['非流動', all - liquid, T.lock], ...(debt >= 1 ? [['借金', -debt, T.bad] as const] : []), ['まだ買っていない cash', cash, T.goodSoft]] as const) {
+  for (const [label, value, color] of [['cash', c.s.cash, c.s.cash < 0 ? T.bad : T.good], ['流動', liquid, T.gold], ['非流動', locked, T.lock], ...(debt >= 1 ? [['借金', -debt, T.bad] as const] : [])] as const) {
     const t = v.text(lx, y + 46, `${label} ${short(value)}`, { size: 11, color });
-    lx += inkWidth(t) + 12;
+    lx += inkWidth(t) + 14;
   }
 }
 
-export const BAR_H = 44;
-/** 今年の決算のキャッシュフロー。押すと内訳。足りない年は、自動で売る額（橙）か、破産すること（赤）を出す */
-export function pendingBar(v: Screen, y: number, move = 0, shift = 0) {
-  const { c } = app.game;
-  const flow = Math.round(pendingTotal(c)), { lack, broke } = shortage(c, move, shift);
-  v.panel(PAD, y, W - PAD * 2, BAR_H, { fill: broke ? C.badBg : lack ? C.eraBg : C.panel });
-  const n = v.text(W - PAD - 12, y + 9, `${signed(flow)} ›`, { size: 18, num: true, align: 'right', color: signColor(flow) });
-  v.fit(PAD + 12, y + (lack ? 5 : 12), '今年の決算のキャッシュフロー予定', W - PAD * 2 - 36 - inkWidth(n), { size: 13, color: T.soft });
-  if (lack) v.text(PAD + 12, y + 24, broke ? `流動資産を全部売っても ${num(Math.ceil(broke))} 足りず、破産する` : `足りない ${num(Math.ceil(lack))} は、流動資産を自動で売って払う`, { size: 11, bold: true, color: broke ? T.bad : T.era });
-  v.tap(PAD, y, W - PAD * 2, BAR_H, () => openBreakdown(v));
-}
 /** 同じ名前の行を 1 つにまとめる（ロットが分かれた資産の配当など） */
 export function merged<X extends { label: string; amount: number }>(list: X[]) {
   const m = new Map<string, number>();
@@ -202,17 +194,18 @@ export function newsList(v: Screen, y: number, list: News[]): number {
 
 const HELP: [string, string][] = [
   ['億', '目標は総資産 1 億円（10,000 万円）。80 歳までに届けばクリア。早いほど高得点。'],
-  ['取', '道を 1 つ選ぶと 1 年進む。売り買いは「取引所」の年だけ。cash は買うまで総資産に入らないので、ためたら寄ろう。'],
+  ['取', '道を 1 つ選ぶと 1 年進む。売り買いは「取引所」の年だけ。貯金だけでは 1 億円に届かないので、cash がたまったら寄ろう。'],
   ['任', '迷ったら「おまかせ」。今の時代に合う資産に入れ替える。'],
   ['時', '15 年ごとに時代が変わり、強い資産も変わる。「追い風」の札が目じるし。'],
+  ['幸', 'お金と幸福度の、どちらを取るか。幸福度 1 ごとに、最後のスコアが 3 増える。'],
   ['売', 'cash が足りない年は、流動資産を自動で売って払う。ロック中の資産は売れない。'],
-  ['戻', '売るものもなくなると破産。そのときは、前の取引所からやり直せる。'],
+  ['戻', '売るものもなくなると破産。前の取引所からやり直せる。'],
 ]; // 1 ＝ 1 万円
 export function openHelp(v: Screen) {
   app.sawHelp();
-  v.sheet('遊び方', 600, (top) => {
+  v.sheet('遊び方', 640, (top) => {
     HELP.forEach(([mark, text], i) => {
-      const y = top + 4 + i * 85;
+      const y = top + 2 + i * 78;
       v.panel(PAD, y, 46, 46, { fill: C.goldDeep, stroke: C.gold, r: 23 });
       v.text(PAD + 23, y + 9, mark, { size: 18, bold: true, align: 'center', color: T.gold });
       v.text(PAD + 60, y - 1, text, { size: 15, wrap: W - PAD * 2 - 60 });

@@ -14,7 +14,7 @@ import { describe as describeEffects } from '../src/engine/describe.ts';
 import { drawTrial, startEvent } from '../src/engine/events.ts';
 import { check } from '../src/engine/cond.ts';
 import { money } from '../src/engine/expr.ts';
-import { GOAL, scoreOf } from '../src/engine/rules.ts';
+import { GOAL, HAPPY, MONEY, scoreOf } from '../src/engine/rules.ts';
 import { crashP, rollFactors } from '../src/engine/settlement.ts';
 import { exposureTotal, factorOutlook, outlookNow } from '../src/engine/outlook.ts';
 
@@ -127,7 +127,7 @@ describe('お金の rule', () => {
 
   it('破産は決算で cash < 0 のときだけ', () => {
     const g = atMarket();
-    g.s.cash = -100;
+    g.s.cash = -40;
     g.s.holdings.find((h) => h.id === 'job')!.props.salary = 1000;
     expect(g.settle().bankrupt).toBe(false);
     const h = atMarket();
@@ -185,25 +185,25 @@ describe('お金の rule', () => {
   it('銀行ローンは、次の年から 10 年、毎年同じ額を返して終わる', () => {
     const g = atMarket();
     const before = g.s.cash + pendingTotal(g.c);
-    g.borrow('bank', 200);
-    expect(g.s.cash + pendingTotal(g.c)).toBeGreaterThanOrEqual(before + 200 - 0.01); // 借りた分だけ、今年の不足が減る
+    g.borrow('bank', 100);
+    expect(g.s.cash + pendingTotal(g.c)).toBeGreaterThanOrEqual(before + 100 - 0.01); // 借りた分だけ、今年の不足が減る
     const p = payments(g, '銀行ローン', 12);
     expect(p[0].total).toBe(0);
     expect(p[2].total).toBeCloseTo(p[1].total); // 同じ期の間は金利が同じ
-    expect(p.reduce((a, x) => a + x.back, 0)).toBeCloseTo(200);
+    expect(p.reduce((a, x) => a + x.back, 0)).toBeCloseTo(100);
     expect(p[10].back).toBeGreaterThan(0);
     expect(p[11].total).toBe(0);
     expect(loanBalance(g.c, 'bank_loan')).toBe(0);
   });
   it('カードローンは、毎年利子だけ払い、3 年後に一括で返す', () => {
     const g = atMarket();
-    g.borrow('card', 60);
-    g.borrow('card', 40); // 同じ年の分は 1 つにまとまる
+    g.borrow('card', 60 * MONEY);
+    g.borrow('card', 40 * MONEY); // 同じ年の分は 1 つにまとまる
     expect(g.s.holdings.filter((h) => h.id === 'card_loan')).toHaveLength(1);
     const p = payments(g, 'カードローン', 5);
-    expect(p.map((x) => Math.round(x.back))).toEqual([0, 0, 0, 100, 0]);
-    expect(p[1].total).toBeCloseTo(15);
-    expect(p[3].total).toBeCloseTo(115);
+    expect(p.map((x) => Math.round(x.back))).toEqual([0, 0, 0, 100 * MONEY, 0]);
+    expect(p[1].total).toBeCloseTo(15 * MONEY);
+    expect(p[3].total).toBeCloseTo(115 * MONEY);
     expect(loanBalance(g.c, 'card_loan')).toBe(0);
   });
 
@@ -234,11 +234,11 @@ describe('お金の rule', () => {
     expect(g.sell(h.uid, 100)).toBe(true);
   });
 
-  it('持ち家は売れず、生活費が 150 下がる', () => {
+  it('持ち家は売れず、生活費が 150（20 歳の物価）下がる', () => {
     const g = atMarket();
     const before = livingCost(g.c);
     const h = createHolding(g.c, 'home', { value: 3000, paid: 3000 });
-    expect(before - livingCost(g.c)).toBeCloseTo(150);
+    expect(before - livingCost(g.c)).toBeCloseTo(150 * MONEY);
     expect(g.sell(h.uid, 100)).toBe(false);
     g.settle();
     expect(g.s.holdings.find((x) => x.uid === h.uid)!.value).toBe(3000);
@@ -256,13 +256,13 @@ describe('お金の rule', () => {
     expect(salary(g.c)).toBeCloseTo(360);
   });
 
-  it('スコア：届けば 100 ＋ 残した年数、届かなければ近づいた割合', () => {
-    expect(scoreOf(true, 45, GOAL)).toBe(135);
-    expect(scoreOf(false, 80, GOAL * 0.724)).toBe(72);
-    expect(scoreOf(false, 50, -100)).toBe(0);
-    expect(scoreOf(false, 80, GOAL * 1.2)).toBe(99);
+  it('スコア：届けば 100 ＋ 残した年数、届かなければ近づいた割合。幸福度 1 ごとに 3 点', () => {
+    expect(scoreOf(true, 45, GOAL, 4)).toBe(147);
+    expect(scoreOf(false, 80, GOAL * 0.724, 1)).toBe(75);
+    expect(scoreOf(false, 50, -100, 0)).toBe(0);
+    expect(scoreOf(false, 80, GOAL * 1.2, 10)).toBe(99);
   });
-  it('総資産から借金を引いた額が 1 億に届いた年にクリア。cash は買うまで数えない', () => {
+  it('cash・流動・非流動を足して借金を引いた額が、1 億に届いた年にクリア', () => {
     const at = (value: number, cash: number, loan: number) => {
       const g = atMarket();
       g.s.holdings = g.s.holdings.filter((h) => h.id === 'job');
@@ -272,9 +272,10 @@ describe('お金の rule', () => {
       g.settle();
       return g;
     };
-    expect(at(GOAL, 1000, 0).s.ending).toMatchObject({ reached: true, age: 20, score: 160 });
-    expect(at(GOAL - 500, 5000, 0).s.ending).toBeNull();
-    expect(at(GOAL + 300, 1000, 500).s.ending).toBeNull();
+    expect(at(GOAL, 1000, 0).s.ending).toMatchObject({ reached: true, age: 20, score: 160 + HAPPY.start * HAPPY.score });
+    expect(at(GOAL - 5000, 5500, 0).s.ending).toMatchObject({ reached: true });
+    expect(at(GOAL - 1500, 500, 0).s.ending).toBeNull();
+    expect(at(GOAL - 300, 1000, 1500).s.ending).toBeNull();
   });
 });
 
@@ -510,7 +511,16 @@ describe('player に見せる', () => {
     const text = describeEffects(g.c, db.event.get('ch_ico')!.options![0].effects, null).map((x) => x.text).join('／');
     expect(text).toContain('6%');
     expect(text).toContain('94%');
-    expect(text).toContain('10,000');
+    expect(text).toContain('4,000');
+  });
+  it('幸福度は 0〜10 で動き、選ぶ前に札で見える。高いと毎年ストレスが下がり、低いと上がる', () => {
+    const g = atMarket(), trip = db.event.get('life_world_trip')!.options![0].effects;
+    expect(describeEffects(g.c, trip, null).map((x) => x.text)).toContain('幸福度 ＋3');
+    g.s.happy = 9;
+    fx(g, { happy: 3 });
+    expect(g.s.happy).toBe(HAPPY.max);
+    const year = (happy: number) => { const x = atMarket(); x.s.happy = happy; x.s.stress = 3; x.settle(); return x.s.stress; };
+    expect([year(HAPPY.high), year(HAPPY.start), year(HAPPY.low)]).toEqual([2, 3, 4]);
   });
   it('20 代前半や入社 3 年以内には昇進しない', () => {
     for (let seed = 1; seed <= 80; seed++) for (const l of play(db, seed, POLICIES[2]).s.log) {
@@ -577,8 +587,12 @@ it('前の版の保存に、なくなった資産があっても続けられる'
   next.settle();
 });
 
-it('スキルも限定の資産も使わないと、点が下がる', () => {
-  expect(average('上級・どちらもなし')).toBeLessThan(average('時代を読む・上級') - 1);
+it('スキルも限定の資産も使わないと、1 億に届くのが遅くなる', () => {
+  const age = (name: string) => {
+    const ends = Array.from({ length: 200 }, (_, i) => play(db, i, POLICIES.find((p) => p.name === name)!).s.ending!).filter((e) => e.reached);
+    return ends.reduce((a, e) => a + e.age, 0) / ends.length;
+  };
+  expect(age('上級・どちらもなし')).toBeGreaterThan(age('時代を読む・上級') + 1);
 }, 60000);
 
 it('流動資産額はロック中を除き、総資産額はロック中も入れる', () => {

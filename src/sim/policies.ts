@@ -55,6 +55,7 @@ function worth(g: Game, effects: Effect[], self: ReturnType<typeof byUid>, years
     if ('cash' in e) return a + n(e.cash);
     if ('cash_pct' in e) return a + (c.s.cash / c.s.price) * (e.cash_pct / 100);
     if ('stress' in e) return a - e.stress * stressCost;
+    if ('happy' in e) return a + e.happy * 60; // スコアで 3 点ずつ。少しのお金なら、幸福度を取る
     if ('living_cost' in e) return a - n(e.living_cost) * Math.min(years, e.years ?? 15);
     if ('living_cost_pct' in e) return a - ((livingCost(c) / c.s.price) * e.living_cost_pct / 100) * Math.min(years, 15);
     if ('flow' in e) return a + n(e.flow) * Math.min(years, e.years ?? 15);
@@ -80,7 +81,7 @@ function worth(g: Game, effects: Effect[], self: ReturnType<typeof byUid>, years
       return a + (flow + living + calm) * Math.min(years, 12) + (e.gain_asset.value ? n(e.gain_asset.value) * (d.lock_on_acquire === 'forever' ? 0.5 : 0.9) : 0);
     }
     if ('gain_skill' in e) return a + (c.s.skills.includes(e.gain_skill) ? 0 : learn);
-    if ('prop' in e) return a + (e.prop.key === 'payment' ? -(e.prop.add ?? 0) * 10 : (e.prop.add ?? 0) * 30);
+    if ('prop' in e) return a + (e.prop.key === 'payment' ? -n(e.prop.add ?? 0) * 10 : (e.prop.add ?? 0) * 30);
     if ('replace_asset' in e) return a + 300;
     return a;
   }, 0);
@@ -92,10 +93,13 @@ const strain = (g: Game, effects: Effect[], self: ReturnType<typeof byUid>): num
     'chance' in e ? Math.max(strain(g, e.chance.then, self), strain(g, e.chance.else ?? [], self)) : 0), 0);
 
 /** 使わずに遊ぶもの。「スキルと限定の資産がないと勝てない」を確かめるため */
-interface Without { skill?: boolean; rare?: boolean }
+interface Without { skill?: boolean; rare?: boolean; invest?: boolean }
 const isRare = (g: Game, id: string) => g.db.asset.get(id)!.tags.includes('rare');
+/** お金を増やすためのもの（持ち家や暮らしのものは入れない） */
+const isInvest = (g: Game, id: string) => { const d = g.db.asset.get(id)!; return (d.class === 'tradable' && !d.value_fixed && !d.tags.includes('durable') && !d.tags.includes('pension')) || d.tags.includes('business'); };
 const gives = (g: Game, effects: Effect[], w: Without): boolean => effects.some((e) =>
-  'gain_skill' in e ? !!w.skill : 'gain_asset' in e ? !!w.rare && isRare(g, e.gain_asset.asset) :
+  'gain_skill' in e ? !!w.skill : 'gain_asset' in e ? (!!w.rare && isRare(g, e.gain_asset.asset)) || (!!w.invest && isInvest(g, e.gain_asset.asset)) :
+      'buy' in e ? !!w.invest : 'replace_asset' in e ? !!w.invest && isInvest(g, e.replace_asset.asset) :
     'chance' in e ? gives(g, e.chance.then, w) || gives(g, e.chance.else ?? [], w) :
       'if' in e ? gives(g, e.if.then, w) || gives(g, e.if.else ?? [], w) : false);
 
@@ -136,7 +140,11 @@ export function thinking(p: Plan): Policy {
       }
       return best;
     },
-    skill: (g, r) => p.without?.skill ? null : p.skills.find((id) => g.s.candidates.includes(id)) ?? pick(r, g.s.candidates.filter((id) => id !== 'fire').concat(g.s.candidates).slice(0, 1)),
+    skill: (g, r) => {
+      if (p.without?.skill) return null;
+      const list = g.s.candidates.filter((id) => !p.without?.invest || !gives(g, g.db.skill.get(id)!.on_acquire ?? [], p.without));
+      return p.skills.find((id) => list.includes(id)) ?? (list.length ? pick(r, list.filter((id) => id !== 'fire').concat(list).slice(0, 1)) : null);
+    },
     market: (g) => {
       const { c, s } = g;
       const spare = (p.spare ?? 0.2) * livingCost(c);
@@ -259,7 +267,7 @@ const EXPERT: ReaderPlan = { name: '時代を読む・上級', reserve: 0.3, old
 export const POLICIES: Policy[] = [
   randomPolicy,
   carelessButSells,
-  thinking({ name: '預金だけ', like: [], skills: [] }),
+  thinking({ name: '預金だけ', like: [], skills: [], without: { invest: true } }),
   thinking({ name: '固定インカム', trades: true, mix: true, like: ['time_deposit', 'jgb10', 'private_reit', 'solar', 'high_yield', 'structured', 'jgb_floating'], skills: ['fi', 'div_aristocrat', 'frugal'] }),
   thinking({ name: '分散', trades: true, mix: true, like: ['index_fund', 'foreign_stock', 'jgb10', 'gold', 'reit', 'high_div', 'time_deposit'], skills: ['frugal', 'compound'] }),
   thinking({ name: 'インデックス', trades: true, like: ['index_fund', 'high_div', 'reit'], skills: ['compound'] }),

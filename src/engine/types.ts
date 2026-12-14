@@ -75,7 +75,8 @@ export interface Db {
   events: EventDef[]; event: Map<string, EventDef>;
   eras: EraDef[]; era: Map<string, EraDef>; acts: ActDef[];
   endings: EndingDef[]; lives: LifeTitleDef[];
-  propLabels: Record<string, string>; propValues: Record<string, Record<string, string>>;
+  propLabels: Record<string, string>; propMoney: string[]; // 20 歳の物価で持っている額
+  propValues: Record<string, Record<string, string>>;
 }
 
 /** 持っている資産 1 枚 */
@@ -161,6 +162,7 @@ export interface State {
   age: number;
   cash: number;
   stress: number;
+  happy: number; // 幸福度
   price: number;
   eras: string[];
   map: GameMap;

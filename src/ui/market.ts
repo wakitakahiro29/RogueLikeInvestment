@@ -14,8 +14,8 @@ import { inkWidth, Screen } from './screen.ts';
 import { C, H, PAD, signColor, T, W } from './theme.ts';
 
 type Tab = 'buy' | 'sell' | 'loan' | 'shop';
-/** 額を動かす幅（cash）。長く押すと、100・1,000・10,000 と大きくなる */
-const STEP = 100;
+/** 額を動かす幅（cash）。長く押すと、10・100・1,000 と大きくなる */
+const STEP = 10;
 const TOP = HEAD + 46, FOOT = H - 148;
 
 export class MarketScreen extends Screen {
@@ -236,7 +236,7 @@ export class MarketScreen extends Screen {
     else {
       const low = this.tab === 'shop' && this.pick ? shopPrice(c, this.pick) : 0;
       const move = (dir: 1 | -1) => (n: number) => {
-        const unit = Math.min(STEP * 10 ** Math.floor(n / 10), Math.max(STEP, 10 ** Math.floor(Math.log10(Math.max(1, max / 10)))));
+        const unit = Math.min(STEP * 10 ** Math.floor(n / 10), Math.max(STEP, 10 ** Math.floor(Math.log10(Math.max(1, max / 5)))));
         const k = this.amount / unit + dir * 1e-6;
         const next = (dir > 0 ? Math.floor(k) + 1 : Math.ceil(k) - 1) * unit;
         this.amount = Math.max(low, Math.min(max, next)); // 最後の端数だけは、全部まで届くようにする
@@ -245,7 +245,7 @@ export class MarketScreen extends Screen {
       this.holdButton(PAD + 10, y + 10, 76, 52, `−${STEP}`, move(-1), { size: 18, disabled: max <= 0 });
       this.holdButton(W - PAD - 86, y + 10, 76, 52, `＋${STEP}`, move(1), { size: 18, disabled: max <= 0 });
       this.fit(W / 2, y + 8, num(this.amount), 170, { size: 30, num: true, color: T.gold, align: 'center' });
-      this.text(W / 2, y + 48, '長押しで速く動く', { size: 11, color: T.mute, align: 'center' });
+      this.text(W / 2, y + 48, `今の cash ${num(s.cash)}`, { size: 12, color: T.soft, align: 'center' });
     }
     const by = H - 64, half = (W - PAD * 2 - 10) / 2;
     const lack = shortage(c).broke, broke = lack > 0;

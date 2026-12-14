@@ -52,4 +52,6 @@ L("island", "島の主", "大金", 92, "自分の島を買った", counter("gain
 L("moon", "月へ行った人", "大金", 98, "月へ行くロケットを買った", counter("gain.rocket", 1))
 L("alone", "孤高の投資家", "生き方", 28, "結婚も子供もなく 1 億に届いた",
   allc(reached(), {"not": {"any": [counter("gain.spouse", 1), counter("gain.child", 1)]}}))
+L("happy", "幸せ者", "生き方", 47, "幸福度 9 以上で、破産せずに終わる", allc(bankrupt(False), {"happy": rng(9)}))
+L("miser", "さびしい大金持ち", "生き方", 49, "幸福度 2 以下で 1 億に届いた", allc(reached(), {"happy": rng(None, 2)}))
 L("ordinary", "平凡な会社員", "—", 0, "どれにも当てはまらない", {})

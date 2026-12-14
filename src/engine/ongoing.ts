@@ -1,7 +1,7 @@
 // 「今 効いていること」の一覧と、ストレスの内訳。裏で動いているものを、全部 player に見せる。
 import type { Chip, Ctx } from './types.ts';
 import { salaryTargets } from './effects.ts';
-import { FACTOR_NAMES, FOREVER } from './rules.ts';
+import { FACTOR_NAMES, FOREVER, HAPPY } from './rules.ts';
 import { describe } from './describe.ts';
 import { pct, signed } from './format.ts';
 import { sources } from './stats.ts';
@@ -24,9 +24,14 @@ export function ongoing(c: Ctx): Ongoing[] {
   return out;
 }
 
+/** 幸福度が高い・低いと、毎年のストレスが動く */
+export const happyStress = (happy: number) => (happy >= HAPPY.high ? -1 : happy <= HAPPY.low ? 1 : 0);
+
 /** 毎年のストレスの増減と、その元 */
 export function stressPerYear(c: Ctx): { name: string; n: number }[] {
   const list = sources(c, 'stress_per_year').map((x) => ({ name: x.name, n: Number(x.mod.value) }));
   for (const x of c.s.repeats) if (c.s.age < x.until - 1) for (const e of x.effects) if ('stress' in e) list.push({ name: x.label, n: e.stress });
+  const n = happyStress(c.s.happy);
+  if (n) list.push({ name: `幸福度 ${c.s.happy}`, n });
   return list;
 }

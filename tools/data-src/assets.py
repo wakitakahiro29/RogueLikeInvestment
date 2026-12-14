@@ -11,31 +11,31 @@ def when_age(lo=None, hi=None): return age(lo, hi)
 # ========== 売れる（ロック中を含む）==========
 A(id="index_fund", name="インデックス投信", cls="tradable", tags=["stock", "fund"],
   appear={"acts": [1, 2, 3, 4]}, text="国内の株をまるごと少しずつ。景気がよければ増え、悪ければ減る。",
-  mtm=mtm(-0.08, 0.04, keiki=1), yield_=0.015)
+  mtm=mtm(0.01, 0.04, keiki=1), yield_=0.015)
 A(id="high_div", name="高配当株", cls="tradable", tags=["stock", "dividend"],
   appear={"acts": [1, 2, 3, 4]}, text="配当の多い成熟した会社。金利が上がると見向きもされなくなる。",
-  mtm=mtm(-0.115, 0.04, keiki=1, kinri=-1), yield_=0.03)
+  mtm=mtm(-0.025, 0.04, keiki=1, kinri=-1), yield_=0.03)
 A(id="growth", name="成長株", cls="tradable", tags=["stock"],
   appear={"acts": [1, 2, 3, 4]}, text="夢を買う株。景気の波を 2 倍で受ける。",
-  mtm=mtm(-0.12, 0.075, keiki=2, kinri=-1), yield_=0.0)
+  mtm=mtm(-0.03, 0.075, keiki=2, kinri=-1), yield_=0.0)
 A(id="foreign_stock", name="外国株", cls="tradable", tags=["stock", "foreign"],
   appear={"acts": [1, 2, 3, 4]}, text="海外の大企業。円が安くなるほど、円で見た値段は上がる。",
-  mtm=mtm(-0.085, 0.05, keiki=1, enyasu=1), yield_=0.01, props={"hedged": False},
-  mtm_by_prop={"prop": "hedged", "cases": {"true": mtm(-0.11, 0.05, keiki=1)}})
+  mtm=mtm(0.005, 0.05, keiki=1, enyasu=1), yield_=0.01, props={"hedged": False},
+  mtm_by_prop={"prop": "hedged", "cases": {"true": mtm(-0.02, 0.05, keiki=1)}})
 A(id="jgb10", name="国債（10 年）", cls="tradable", tags=["bond"],
   appear={"acts": [1, 2, 3, 4]}, text="国が返す約束。途中の値段は金利と物価で動くが、10 年待てば買った値段が戻る。",
-  mtm=mtm(-0.055, 0.005, kinri=-1, inflation=-1), yield_=0.01,
+  mtm=mtm(-0.005, 0.005, kinri=-1, inflation=-1), yield_=0.01,
   maturity_years=10, on_maturity=[sell(1.0, of="bought")])
 A(id="tips", name="物価連動債", cls="tradable", tags=["bond", "inflation_hedge"],
   appear={"acts": [1, 2, 3, 4]}, text="物価が上がった分だけ増える国債。物価が下がると減る。",
-  mtm=mtm(-0.025, 0.01, inflation=1), yield_=0.005,
+  mtm=mtm(0.025, 0.01, inflation=1), yield_=0.005,
   maturity_years=10, on_maturity=[sell(1.0)])
 A(id="gold", name="金", cls="tradable", tags=["commodity", "inflation_hedge"],
   appear={"acts": [1, 2, 3, 4]}, text="何も生まないが、なくならない。物価が上がる時代と、みんなが怖がる年に光る。",
-  mtm=mtm(-0.07, 0.05, inflation=2), yield_=0.0, props={"storage": "home"})
+  mtm=mtm(-0.02, 0.05, inflation=2), yield_=0.0, props={"storage": "home"})
 A(id="espp", name="社員持株会", cls="tradable", tags=["stock", "own_company"],
   appear={"acts": [1, 2, 3, 4]}, requires=has("job"), text="勤め先の株。買うと会社が 10% 上乗せしてくれる。会社が傾くと salary と一緒に落ちる。",
-  mtm=mtm(-0.15, 0.075, keiki=2), add_job_exposure=True, buy_bonus=0.10, yield_=0.02)
+  mtm=mtm(-0.06, 0.075, keiki=2), add_job_exposure=True, buy_bonus=0.10, yield_=0.02)
 A(id="car", name="車", cls="tradable", tags=["durable"],
   appear={"source": "event"}, text="どこへでも行けて、気が晴れる。値段は毎年下がり、維持費と車検代がかかる。",
   mtm=mtm(-0.15, 0), yield_=0.0, props={"used": False, "age": 0},
@@ -43,43 +43,43 @@ A(id="car", name="車", cls="tradable", tags=["durable"],
   modifiers=[{"stat": "stress_per_year", "op": "add", "value": -1}])
 A(id="reit", name="REIT", cls="tradable", tags=["real_estate", "dividend"],
   appear={"acts": [2, 3, 4]}, text="ビルの家賃を分けてもらう。借金で建てているので、金利にとても弱い。",
-  mtm=mtm(-0.15, 0.05, keiki=1, kinri=-2, inflation=1), yield_=0.035)
+  mtm=mtm(-0.06, 0.05, keiki=1, kinri=-2, inflation=1), yield_=0.035)
 A(id="rental", name="投資物件", cls="tradable", tags=["real_estate"],
   appear={"acts": [2, 3, 4]}, text="部屋を貸して家賃をもらう。10 年は売れない。",
-  mtm=mtm(-0.09, 0.03, keiki=1, inflation=1), lock_on_acquire={"years": 10}, yield_=mul(0.055, P("occupancy")),
+  mtm=mtm(0, 0.03, keiki=1, inflation=1), lock_on_acquire={"years": 10}, yield_=mul(0.055, P("occupancy")),
   props={"occupancy": 1.0, "chiku": 0, "sublease": False}, tick=[prop("chiku", add=1)])
 A(id="em_stock", name="新興国株", cls="tradable", tags=["stock", "foreign"],
   appear={"acts": [2, 3, 4]}, text="伸び盛りの国の株。よく増え、よく減り、まれに長く売れなくなる。",
-  mtm=mtm(-0.11, 0.1, keiki=2, enyasu=1), yield_=0.01)
+  mtm=mtm(-0.02, 0.1, keiki=2, enyasu=1), yield_=0.01)
 A(id="high_yield", name="ハイイールド債", cls="tradable", tags=["bond", "credit"],
   appear={"acts": [2, 3, 4]}, text="危ない会社への貸し付け。利子は高いが、景気が悪い年は、返ってこないことがある。",
-  mtm=mtm(-0.085, 0.025, keiki=1), yield_=0.035)
+  mtm=mtm(0.005, 0.025, keiki=1), yield_=0.035)
 A(id="fx_deposit", name="外貨預金", cls="tradable", tags=["foreign", "cash_like"],
   appear={"acts": [1, 2, 3, 4]}, text="ドルで預ける。円が安くなれば増え、円高になれば減る。",
-  mtm=mtm(-0.055, 0, enyasu=1),
+  mtm=mtm(-0.005, 0, enyasu=1),
   yield_={"era_map": {"高度成長": 0.03, "デフレ": 0.01, "インフレ": 0.02, "バブル": 0.03, "金融緩和": 0.01, "円安": 0.02}})
 A(id="structured", name="仕組債", cls="tradable", tags=["bond", "bank_product"],
   appear={"acts": [2, 3, 4]}, text="ふだんは高い利子。景気が −15% まで落ちた年はノックインして、value が半分になり 5 年ロックされる。",
-  mtm=mtm(0.0, 0), yield_=0.035, lock_on_acquire={"years": 10}, maturity_years=10, on_maturity=[sell(1.0)])
+  mtm=mtm(0.0, 0), yield_=0.055, lock_on_acquire={"years": 10}, maturity_years=10, on_maturity=[sell(1.0)])
 A(id="jgb_floating", name="個人向け国債（変動）", cls="tradable", tags=["bond", "cash_like"],
   appear={"acts": [3, 4]}, text="値段が動かない国債。利子は金利と一緒に上がる。",
   mtm=mtm(0.0, 0), yield_={"max": [0.003, {"var": "factor_last.kinri"}]})
 A(id="variable_annuity", name="変額年金保険", cls="tradable", tags=["insurance", "bank_product"],
   appear={"acts": [3, 4]}, text="65 歳から毎年、value の 7% を受け取る。手数料が高く、それまで売れない。",
-  mtm=mtm(-0.05, 0.05, keiki=1), fee=0.015, yield_=0.0,
+  mtm=mtm(0.04, 0.05, keiki=1), fee=0.015, yield_=0.0,
   lock_on_acquire={"until_age": 65}, cashflow=[{"when": age(65), "amount": mul(V(), 0.07), "reduces_value": True}], surrender=0.7)
 A(id="listed_own", name="上場した会社の株", cls="tradable", tags=["stock", "own_company"],
   appear={"source": "event"}, text="育てた会社の株。値動きはとても荒い。",
   mtm=mtm(-0.055, 0.15, keiki=3), yield_=0.0)
 A(id="golf", name="ゴルフ会員権", cls="tradable", tags=["luxury"],
   appear={"eras": ["バブル"]}, text="値上がりしかしないと言われる会員権。バブルの期が終わる年に 60% 下がる。",
-  mtm=mtm(-0.09, 0.075, keiki=3), yield_=0.0, on_era_end={"era": "バブル", "effects": [vpct(-60)]})
+  mtm=mtm(0, 0.075, keiki=3), yield_=0.0, on_era_end={"era": "バブル", "effects": [vpct(-60)]})
 A(id="crypto", name="暗号資産", cls="tradable", tags=["speculative"],
   appear={"eras": ["金融緩和", "バブル"]}, text="明日 2 倍になるかもしれないし、半分になるかもしれない。",
-  mtm=mtm(-0.095, 0.35, keiki=1), yield_=0.0)
+  mtm=mtm(-0.005, 0.35, keiki=1), yield_=0.0)
 A(id="land", name="土地", cls="tradable", tags=["real_estate"],
   appear={"eras": ["高度成長", "バブル"]}, text="もう増えないもの。景気と物価で大きく上がるが、10 年は売れない。",
-  mtm=mtm(-0.11, 0.05, keiki=2, inflation=1), lock_on_acquire={"years": 10}, yield_=0.0,
+  mtm=mtm(-0.02, 0.05, keiki=2, inflation=1), lock_on_acquire={"years": 10}, yield_=0.0,
   props={"location": "suburb"})
 A(id="home", name="持ち家", cls="tradable", tags=["real_estate", "home"],
   appear={"source": "event"}, text="家賃がいらなくなる。死ぬまで売れず、value は買った値段のまま。",
@@ -88,9 +88,9 @@ A(id="home", name="持ち家", cls="tradable", tags=["real_estate", "home"],
   modifiers=[{"stat": "living_cost_add", "op": "add", "value": -150}])
 A(id="dc", name="企業型 DC", cls="tradable", tags=["fund", "pension"],
   appear={"source": "event"}, text="会社が毎年 salary の 5% を積んでくれる。中身はインデックスか国債。60 歳まで売れない。",
-  mtm=mtm(-0.045, 0.04, keiki=1), yield_=0.0, lock_on_acquire={"until_age": 60},
+  mtm=mtm(0.045, 0.04, keiki=1), yield_=0.0, lock_on_acquire={"until_age": 60},
   props={"allocation": "index"},
-  mtm_by_prop={"prop": "allocation", "cases": {"bond": mtm(-0.03, 0.005)}},
+  mtm_by_prop={"prop": "allocation", "cases": {"bond": mtm(0.06, 0.005)}},
   tick=[{"if": {"cond": age(None, 59), "then": [{"value_add": {"target": "self", "amount": mul(SAL, 0.05)}}]}}])
 A(id="edu_insurance", name="学資保険", cls="tradable", tags=["insurance"],
   appear={"source": "event"}, text="毎年積み立て、18 年目に {1150} を受け取る。",
@@ -100,36 +100,36 @@ A(id="edu_insurance", name="学資保険", cls="tradable", tags=["insurance"],
 # 流動性が低い分、割のよいもの
 A(id="inverse", name="インバース投信", cls="tradable", tags=["fund", "speculative"],
   appear={"acts": [1, 2, 3, 4]}, text="景気が悪いほど増える投信。よい時代に持つと、じりじり減っていく。",
-  mtm=mtm(-0.06, 0.04, keiki=-1), yield_=0.0)
+  mtm=mtm(-0.01, 0.04, keiki=-1), yield_=0.0)
 A(id="jgb30", name="超長期国債（30 年）", cls="tradable", tags=["bond"],
   appear={"acts": [1, 2, 3, 4]}, text="金利に 2 倍で揺れる国債。金利が下がる時代の主役で、上がる時代は地獄。",
-  mtm=mtm(-0.115, 0.02, kinri=-2, inflation=-1), yield_=0.015)
+  mtm=mtm(-0.065, 0.02, kinri=-2, inflation=-1), yield_=0.015)
 A(id="time_deposit", name="定期預金", cls="tradable", tags=["cash_like"],
   appear={"acts": [1, 2, 3, 4]}, text="10 年預けると、値段は動かず利子だけもらえる。",
   mtm=mtm(0.0, 0), yield_=0.01, lock_on_acquire={"years": 10})
 A(id="private_fund", name="未上場株ファンド", cls="tradable", tags=["stock", "fund", "illiquid"],
   appear={"acts": [1, 2, 3, 4]}, text="上場前の会社に投資する。よく増えるが、10 年は何があっても引き出せない。",
-  mtm=mtm(-0.07, 0.05, keiki=1), yield_=0.0, lock_on_acquire={"years": 10})
+  mtm=mtm(0.02, 0.05, keiki=1), yield_=0.0, lock_on_acquire={"years": 10})
 A(id="private_reit", name="私募リート", cls="tradable", tags=["real_estate", "dividend", "illiquid"],
   appear={"acts": [1, 2, 3, 4]}, text="値動きが小さく配当の高い不動産。10 年は解約できない。",
-  mtm=mtm(-0.025, 0.015, kinri=-1), yield_=0.035, lock_on_acquire={"years": 10})
+  mtm=mtm(0.025, 0.015, kinri=-1), yield_=0.035, lock_on_acquire={"years": 10})
 A(id="solar", name="太陽光発電", cls="tradable", tags=["real_estate", "dividend", "illiquid"],
   appear={"acts": [1, 2, 3, 4]}, text="15 年かけて売電で元を取る。設備は年々古くなる。",
-  mtm=mtm(-0.065, 0), yield_=0.07, lock_on_acquire={"years": 15})
+  mtm=mtm(-0.015, 0), yield_=0.07, lock_on_acquire={"years": 15})
 A(id="forest", name="森林ファンド", cls="tradable", tags=["commodity", "inflation_hedge", "illiquid"],
   appear={"acts": [1, 2, 3, 4]}, text="木が育つのを待つ。物価と一緒に上がるが、15 年は伐れない。",
-  mtm=mtm(-0.02, 0.015, inflation=1), yield_=0.0, lock_on_acquire={"years": 15})
+  mtm=mtm(0.03, 0.015, inflation=1), yield_=0.0, lock_on_acquire={"years": 15})
 
 # ========== event でだけ手に入る ==========
 # 1 つのファクターに 3〜4 倍で賭ける。8 年で終わる 5 つは、富裕層マーケットにも毎年どれか 1 つが並ぶ（event のほうが安い）。合う時代なら一気に増え、外れた時代では溶ける
 def X(id, name, text, m, tags, **kw): return A(id=id, name=name, cls="tradable", tags=tags + ["rare"], appear={"source": "event"}, text=text, mtm=m, yield_=0.0, **kw)
-X("prime_land", "都心の一等地", "景気に 3 倍で動く土地。8 年たつと、そのときの値段で元の地主に買い戻される。", mtm(-0.2, 0.04, keiki=3, inflation=1), ["real_estate"], shop={"price": 500, "tier": 0}, maturity_years=8, on_maturity=[sell(1.0)])
-X("short_fund", "空売りファンド", "不景気に賭ける、会員だけのファンド。景気がよくなると、あっという間に溶ける。8 年で解散する。", mtm(-0.19, 0.05, keiki=-3), ["fund", "speculative"], shop={"price": 500, "tier": 0}, maturity_years=8, on_maturity=[sell(1.0)])
-X("gold_bar", "金塊", "物価に 4 倍で動く、ずっしり重いかたまり。物価が動かない時代は、ただの重し。8 年後に業者が引き取る。", mtm(-0.11, 0.04, inflation=4), ["commodity", "inflation_hedge"], shop={"price": 500, "tier": 0}, maturity_years=8, on_maturity=[sell(1.0)])
-X("perpetual", "永久国債", "満期のない国債。8 年後に国が買い取る。金利が下がるほど高くなり、上がれば紙くずに近づく。", mtm(-0.18, 0.03, kinri=-3), ["bond"], shop={"price": 500, "tier": 0}, maturity_years=8, on_maturity=[sell(1.0)])
-X("hawaii", "ハワイの別荘", "ドルで値段がつく、8 年契約の別荘の持分。円安で大きく上がる。年に一度の休暇で、心も軽い。", mtm(-0.14, 0.04, enyasu=3), ["real_estate", "foreign"],
+X("prime_land", "都心の一等地", "景気に 3 倍で動く土地。8 年たつと、そのときの値段で元の地主に買い戻される。", mtm(-0.11, 0.04, keiki=3, inflation=1), ["real_estate"], shop={"price": 500, "tier": 0}, maturity_years=8, on_maturity=[sell(1.0)])
+X("short_fund", "空売りファンド", "不景気に賭ける、会員だけのファンド。景気がよくなると、あっという間に溶ける。8 年で解散する。", mtm(-0.14, 0.05, keiki=-3), ["fund", "speculative"], shop={"price": 500, "tier": 0}, maturity_years=8, on_maturity=[sell(1.0)])
+X("gold_bar", "金塊", "物価に 4 倍で動く、ずっしり重いかたまり。物価が動かない時代は、ただの重し。8 年後に業者が引き取る。", mtm(-0.06, 0.04, inflation=4), ["commodity", "inflation_hedge"], shop={"price": 500, "tier": 0}, maturity_years=8, on_maturity=[sell(1.0)])
+X("perpetual", "永久国債", "満期のない国債。8 年後に国が買い取る。金利が下がるほど高くなり、上がれば紙くずに近づく。", mtm(-0.13, 0.03, kinri=-3), ["bond"], shop={"price": 500, "tier": 0}, maturity_years=8, on_maturity=[sell(1.0)])
+X("hawaii", "ハワイの別荘", "ドルで値段がつく、8 年契約の別荘の持分。円安で大きく上がる。年に一度の休暇で、心も軽い。", mtm(-0.09, 0.04, enyasu=3), ["real_estate", "foreign"],
   modifiers=[{"stat": "stress_per_year", "op": "add", "value": -1}], shop={"price": 500, "tier": 0}, maturity_years=8, on_maturity=[sell(1.0)])
-X("painting", "名画", "壁に掛けるだけで部屋が変わる。景気と物価の両方で上がるが、買い手は気まぐれだ。", mtm(-0.05, 0.20, keiki=1, inflation=2), ["luxury"],
+X("painting", "名画", "壁に掛けるだけで部屋が変わる。景気と物価の両方で上がるが、買い手は気まぐれだ。", mtm(0.04, 0.20, keiki=1, inflation=2), ["luxury"],
   modifiers=[{"stat": "stress_per_year", "op": "add", "value": -1}])
 
 # ========== 売れない ==========
@@ -142,7 +142,7 @@ A(id="job", name="仕事", cls="non_tradable", tags=["work"],
       "domestic": {"name": "内需", "salary": 380, "x": {}, "dc": False},
       "it": {"name": "IT ベンチャー", "salary": 355, "x": {"keiki": 2}, "dc": False, "promotion_mult": 1.5}},
   cashflow=[{"amount": SAL, "kind": "salary"}],
-  tick=[{"if": {"cond": age(None, 49), "then": [salp(1, target="self")]}},
+  tick=[{"if": {"cond": age(None, 49), "then": [salp(0.7, target="self")]}},
         salp(mul(80, {"var": "factor_last.inflation"}), target="self")])
 A(id="side_job", name="副業", cls="non_tradable", tags=["work"],
   appear={"source": "event"}, text="小さな自分の仕事。毎年 1 ずつ熟成し、稼ぎが {20} ずつ増える。",
@@ -167,7 +167,7 @@ A(id="license", name="資格", cls="non_tradable", tags=["work"],
   modifiers=[{"stat": "salary_mult", "op": "mul", "value": 1.08}])
 A(id="spouse", name="配偶者", cls="non_tradable", tags=["family"],
   appear={"source": "event"}, text="二人ぶんの生活費がかかり、65 歳から年金が入る。共働きなら 64 歳まで収入がある。片方が家を守るなら、家の中が落ち着いて毎年ストレスが下がる。",
-  props={"dual": True, "salary": 200},
+  props={"dual": True, "salary": mul(200, PRICE)},
   cashflow=[{"when": allc(selfp(dual=True), age(None, 64)), "amount": P("salary")},
             {"when": age(65), "amount": 80, "kind": "pension"}],
   modifiers=[{"stat": "living_cost_add", "op": "add", "value": 80, "when": selfp(dual=False)},
@@ -227,9 +227,9 @@ T("royalty", "ベストセラーの印税", "書いた本が売れ続けてい�
 # price は 20 歳の物価。売れる資産は、price が最低の額で、それより多くも買える
 def Z(id, price, tier, **kw): return A(id=id, appear={"source": "shop"}, shop={"price": price, "tier": tier}, **kw)
 Z("office_tower", 4000, 2, name="自分のビル", cls="tradable", tags=["real_estate", "dividend", "rare"], text="一等地に建つ、自分の名前のビル。家賃が毎年たっぷり入る。",
-  mtm=mtm(-0.07, 0.03, keiki=1, inflation=1), yield_=0.06, lock_on_acquire={"years": 10})
+  mtm=mtm(0.02, 0.03, keiki=1, inflation=1), yield_=0.06, lock_on_acquire={"years": 10})
 Z("oil_field", 15000, 3, name="油田", cls="tradable", tags=["commodity", "inflation_hedge", "rare"], text="海の底から石油をくみ上げる権利。物価が上がるほど、もうかる。",
-  mtm=mtm(-0.07, 0.06, inflation=3, enyasu=1), yield_=0.05, lock_on_acquire={"years": 10})
+  mtm=mtm(-0.02, 0.06, inflation=3, enyasu=1), yield_=0.05, lock_on_acquire={"years": 10})
 Z("ball_club", 20000, 3, name="プロ野球の球団", cls="non_tradable", tags=["business", "rare"], text="勝っても負けても、毎日が楽しい。入場料とグッズの売り上げも入る。", cashflow=[{"amount": 2000}], modifiers=[stress_year(-1)])
 Z("island", 100000, 4, name="自分の島", cls="non_tradable", tags=["comfort", "rare"], text="地図に名前がのる、自分だけの島。畑と海があり、お金を使う場所がない。", modifiers=[stress_year(-3), living(-400)])
 Z("rocket", 300000, 4, name="月へ行くロケット", cls="non_tradable", tags=["comfort", "rare"], text="窓から、丸い地球が見える。もう、小さなことでは悩まない。", modifiers=[stress_year(-5)])
@@ -242,10 +242,10 @@ T("insomnia", "不眠", "夜、眠れない。しばらく続く。", ["burden"]
 A(id="scholarship", name="奨学金", cls="liability", tags=["debt"],
   appear={"source": "event"}, text="35 歳まで毎年返す。",
   props={"years_left": 15}, cashflow=[{"amount": -40}], tick=[prop("years_left", add=-1)],
-  balance=mul(40, P("years_left")), expire_when=selfp(years_left=rng(None, 0)))
+  balance=mul(40, PRICE, P("years_left")), expire_when=selfp(years_left=rng(None, 0)))
 A(id="mortgage", name="住宅ローン", cls="liability", tags=["debt"],
   appear={"source": "event"}, text="25 年かけて返す。はじめの 10 年は減税がある。",
-  props={"years_left": 25, "payment": 120, "rate_type": "fixed", "tax_credit_years": 10},
+  props={"years_left": 25, "payment": mul(120, PRICE), "rate_type": "fixed", "tax_credit_years": 10},
   cashflow=[{"amount": mul(-1, P("payment"))},
             {"when": selfp(tax_credit_years=rng(1, None)), "amount": 40}],
   tick=[prop("years_left", add=-1), prop("tax_credit_years", add=-1)],
@@ -267,6 +267,8 @@ PROP_LABELS = {
     "years_left": "残り年数", "payment": "毎年の返済", "rate_type": "金利", "location": "立地", "chiku": "築年数",
     "occupancy": "入居率", "hedged": "為替ヘッジ", "storage": "置き場所", "allocation": "運用先", "balance": "残高",
     "invested": "出資した額", "salary": "salary", "edu_cost": "教育費", "half_years": "仕送りが半分になる年数"}
+# 20 歳の物価で持っている額。画面には今の物価で出す
+PROP_MONEY = ["edu_cost", "pay_rate"]
 PROP_VALUES = {
     "rank": {"1": "一般", "2": "主任", "3": "課長", "4": "部長", "5": "役員"},
     "gifted": {"true": "受け取った", "false": "まだ"},

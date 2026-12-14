@@ -1,6 +1,6 @@
 // 効果（schema 5 章）。key ごとに 1 つの関数。
 import type { Chip, Ctx, Effect, Holding } from './types.ts';
-import { ACT_YEARS, FOREVER, START_AGE, STRESS_MAX } from './rules.ts';
+import { ACT_YEARS, FOREVER, HAPPY, START_AGE, STRESS_MAX } from './rules.ts';
 import { actOf, debtOf, defOf } from './derive.ts';
 import { check, matches } from './cond.ts';
 import { evaluate, money, nextRng, number } from './expr.ts';
@@ -99,6 +99,7 @@ export const EFFECTS: Record<string, (c: Ctx, e: Effect, r: Run) => void> = {
   cash: (c, e, r) => moveCash(c, r, cashAmount(c, e, r.self)),
   cash_pct: (c, e, r) => moveCash(c, r, Math.max(0, c.s.cash) * (number(c, e.cash_pct, r.self) / 100)),
   stress: (c, e, r) => addStress(c, e.stress, e.src, r.pile),
+  happy: (c, e) => { c.s.happy = Math.min(HAPPY.max, Math.max(0, c.s.happy + e.happy)); },
   stress_set: (c, e) => { c.s.stress = e.stress_set; },
   living_cost: (c, e, r) => {
     c.s.livingAdds.push({ amount: downMult(c, number(c, e.living_cost, r.self)), label: r.note ?? r.label, until: until(c, e.years) });

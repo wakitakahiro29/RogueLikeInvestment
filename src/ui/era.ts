@@ -2,7 +2,7 @@
 import { actOf, assetTotal, bankRate, debtTotal, eraDef, eraPhase, yearInAct } from '../engine/derive.ts';
 import { num, pct, signed } from '../engine/format.ts';
 import { activeShifts, factorOutlook } from '../engine/outlook.ts';
-import { ACT_YEARS, FACTOR_LIMIT, FACTOR_NAMES, FACTORS, START_AGE } from '../engine/rules.ts';
+import { ACT_YEARS, FACTOR_LIMIT, FACTOR_NAMES, FACTORS, MONEY, START_AGE, START_CASH } from '../engine/rules.ts';
 import { crashP } from '../engine/settlement.ts';
 import { app } from './app.ts';
 import { setting } from '../engine/stats.ts';
@@ -98,11 +98,11 @@ export class EraScreen extends Screen {
     y = Math.max(y + 14, 206);
     // 前の期のまとめ
     if (act > 1) {
-      const before = s.history.find((h) => h.age === s.age - ACT_YEARS - 1), v0 = before ? before.cash + before.assets - before.debt : 400;
+      const before = s.history.find((h) => h.age === s.age - ACT_YEARS - 1), v0 = before ? before.cash + before.assets - before.debt : START_CASH * MONEY;
       const now = s.cash + assetTotal(c) - debtTotal(c), log = s.log.filter((l) => l.age >= s.age - ACT_YEARS).length;
       this.panel(PAD, y, w, 56);
       this.text(PAD + 14, y + 8, `${s.eras[act - 2]}の 15 年を生き抜いた`, { size: 13, bold: true });
-      this.text(PAD + 14, y + 31, `出来事 ${log}　スキル ${s.skills.length}　ストレス ${s.stress}`, { size: 12, color: T.mute });
+      this.text(PAD + 14, y + 31, `出来事 ${log}　スキル ${s.skills.length}　ストレス ${s.stress}　幸福度 ${s.happy}`, { size: 12, color: T.mute });
       this.text(W - PAD - 14, y + 5, num(now), { size: 20, num: true, align: 'right', color: T.gold });
       this.text(W - PAD - 14, y + 32, `残ったお金 ${signed(now - v0)}`, { size: 12, align: 'right', color: signColor(now - v0) });
       y += 68;

@@ -35,6 +35,6 @@ export function loadDb(raw: RawData): Db {
     events: raw.events.events, event: index(raw.events.events),
     eras: raw.eras.eras, era: index(raw.eras.eras), acts: raw.eras.acts,
     endings: raw.titles.endings, lives: raw.titles.lives,
-    propLabels: raw.assets.prop_labels, propValues: raw.assets.prop_values,
+    propLabels: raw.assets.prop_labels, propValues: raw.assets.prop_values, propMoney: raw.assets.prop_money,
   };
 }

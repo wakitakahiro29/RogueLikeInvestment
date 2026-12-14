@@ -1,7 +1,7 @@
 import { num, short, signed } from '../engine/format.ts';
 import { app, newSeed } from './app.ts';
 import { nav } from './header.ts';
-import { END_AGE, GOAL } from '../engine/rules.ts';
+import { END_AGE, GOAL, HAPPY } from '../engine/rules.ts';
 import { dashedLine, Screen } from './screen.ts';
 import { C, H, PAD, T, W } from './theme.ts';
 
@@ -21,12 +21,12 @@ export class EndScreen extends Screen {
     this.panel(PAD, 146, inner, 104, { fill: C.panel, r: 16 });
     this.text(W / 2, 152, 'スコア', { size: 12, align: 'center', color: T.mute });
     this.text(W / 2, 166, num(e.score), { size: 44, num: true, align: 'center' });
-    this.fit(W / 2, 222, e.reached ? `クリア 100 点 ＋ 80 歳までに残した ${END_AGE - e.age} 年 ＝ ${num(e.score)} 点` : `いちばん多いときで総資産 ${num(e.best)} ＝ 1 億円の ${e.score}%`, inner - 20, { size: 13, align: 'center', color: T.soft });
+    this.fit(W / 2, 222, e.reached ? `クリア 100 ＋ 残した ${END_AGE - e.age} 年 ＋ 幸福度 ${s.happy} × ${HAPPY.score}` : `総資産の最高 ${num(e.best)} ＝ 1 億円の ${Math.floor((100 * e.best) / GOAL)}%${e.bankrupt ? '' : ` ＋ 幸福度 ${s.happy} × ${HAPPY.score}`}`, inner - 20, { size: 13, align: 'center', color: T.soft });
 
-    // 一生の総資産と cash
+    // 一生の総資産
     this.panel(PAD, 262, inner, 168, { fill: C.panel, r: 16 });
     this.text(PAD + 14, 270, '一生の総資産（借金を引いた額）', { size: 12, color: T.mute });
-    const pts = s.history.map((h) => ({ age: h.age, v: Math.max(0, h.assets - h.debt) }));
+    const pts = s.history.map((h) => ({ age: h.age, v: Math.max(0, h.cash + h.assets - h.debt) }));
     const max = Math.max(GOAL, ...pts.map((p) => p.v));
     const x = (age: number) => PAD + 18 + ((age - 20) / 60) * (inner - 36), y = (v: number) => 404 - (v / max) * 100;
     const g = this.add.graphics();
@@ -46,7 +46,7 @@ export class EndScreen extends Screen {
     if (!e.bankrupt) {
       this.panel(PAD, cy, inner, 92, { fill: C.panel, r: 16 });
       this.row(cy + 12, '総資産（借金を引いた額）', num(r.goalAfter), T.gold);
-      this.row(cy + 38, '残った cash', num(r.cashAfter), T.text);
+      this.row(cy + 38, '幸福度', `${s.happy} / ${HAPPY.max}`, T.happy);
       this.row(cy + 64, 'こなした event', `${s.log.length}`, T.text);
       cy += 102;
     } else {

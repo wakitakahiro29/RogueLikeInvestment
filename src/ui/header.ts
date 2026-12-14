@@ -1,11 +1,11 @@
-// どの画面にも同じ形で置く見出し：左に題、右上に「時代・資産・スキル」、その下に cash・流動資産・ストレス
-import { livingCost, stressLiving } from '../engine/derive.ts';
-import { num, short, signed } from '../engine/format.ts';
+// どの画面にも同じ形で置く見出し：左に題、右上に「時代・資産・スキル」、その下に 総資産・ストレス・幸福度
+import { livingCost, shortage, stressLiving } from '../engine/derive.ts';
+import { num, signed } from '../engine/format.ts';
 import { stressPerYear } from '../engine/ongoing.ts';
-import { HEALTH_BREAK, STRESS_MAX } from '../engine/rules.ts';
+import { HAPPY, HEALTH_BREAK, STRESS_MAX } from '../engine/rules.ts';
 import { stat } from '../engine/stats.ts';
 import { app } from './app.ts';
-import { BAR_H, GAUGE_H, gauge, pendingBar } from './parts.ts';
+import { GAUGE_H, gauge, openBreakdown } from './parts.ts';
 import type { Screen } from './screen.ts';
 import { C, PAD, T, W } from './theme.ts';
 
@@ -32,13 +32,6 @@ export function stressBar(v: Screen, x: number, y: number, w: number, h: number,
   v.put(g);
 }
 
-type Cell = [label: string, value: string, color: string];
-const cashCell = (): Cell => ['cash', short(app.game.s.cash), app.game.s.cash < 0 ? T.bad : T.gold];
-function cell(v: Screen, x: number, y: number, w: number, [label, n, color]: Cell) {
-  v.panel(x, y, w, 44, { r: 10 });
-  v.text(x + 8, y + 2, label, { size: 10, color: T.mute });
-  v.fit(x + 8, y + 15, n, w - 14, { size: 17, num: true, color });
-}
 function stressCell(v: Screen, x: number, y: number, w: number) {
   const n = app.game.s.stress, [fill, color] = stressLook(n), hot = n >= breakAt() - 1;
   v.panel(x, y, w, 44, { r: 10, fill: hot ? C.badBg : C.panel, stroke: n >= 4 ? fill : undefined });
@@ -47,20 +40,48 @@ function stressCell(v: Screen, x: number, y: number, w: number) {
   stressBar(v, x + 8, y + 28, w - 16, 6, n);
   v.tap(x, y, w, 44, () => openStress(v));
 }
+const happyLook = (n: number): [number, string] => (n >= HAPPY.high ? [0xff8fb1, T.happy] : n <= HAPPY.low ? [C.red, T.bad] : [0xd9799a, T.happy]);
+function happyBar(v: Screen, x: number, y: number, w: number, h: number, n: number) {
+  const g = v.add.graphics(), gap = 2, cell = (w - gap * (HAPPY.max - 1)) / HAPPY.max;
+  for (let i = 0; i < HAPPY.max; i++) g.fillStyle(i < n ? happyLook(n)[0] : C.line2, 1).fillRect(x + i * (cell + gap), y, cell, h);
+  v.put(g);
+}
+function happyCell(v: Screen, x: number, y: number, w: number) {
+  const n = app.game.s.happy, low = n <= HAPPY.low;
+  v.panel(x, y, w, 44, { r: 10, fill: low ? C.badBg : C.panel });
+  v.text(x + 8, y + 2, '幸福度 ›', { size: 10, color: low ? T.badSoft : T.mute });
+  v.text(x + w - 8, y + 1, String(n), { size: 17, num: true, align: 'right', color: happyLook(n)[1] });
+  happyBar(v, x + 8, y + 28, w - 16, 6, n);
+  v.tap(x, y, w, 44, () => openHappy(v));
+}
 /** 題と右上のボタンだけ（資産・スキル・時代の画面） */
 export function titleBar(v: Screen, title: string) {
   v.fit(PAD, 14, title, nav(v) - PAD - 8, { size: 25, bold: true });
 }
-/** Map・event・取引所 などの見出し。上から、総資産のゲージ（中に cash・流動資産・非流動資産・借金）、cash・ストレス、今年の決算のキャッシュフロー予定 */
-export const HEAD = 62 + GAUGE_H + 6 + 50 + BAR_H + 6;
+/** Map・event・取引所 などの見出し。上から、総資産のゲージ（押すと今年の cash の出入り）、ストレス・幸福度 */
+export const HEAD = 62 + GAUGE_H + 6 + 50;
 /** move：取引所で選んでいる額の分、今年動く cash。shift：そのとき動く流動資産 */
 export function header(v: Screen, title: string, move = 0, shift = 0) {
   titleBar(v, title);
   const w = (W - PAD * 2 - 6) / 2, y = 62 + GAUGE_H + 6;
-  gauge(v, 62);
-  cell(v, PAD, y, w, cashCell());
-  stressCell(v, PAD + w + 6, y, w);
-  pendingBar(v, y + 50, move, shift);
+  gauge(v, 62, undefined, shortage(app.game.c, move, shift).broke > 0);
+  v.tap(PAD, 62, W - PAD * 2, GAUGE_H, () => openBreakdown(v));
+  stressCell(v, PAD, y, w);
+  happyCell(v, PAD + w + 6, y, w);
+}
+
+/** 幸福度の説明：今どう効いているか、何で動くか */
+export function openHappy(v: Screen) {
+  const n = app.game.s.happy;
+  v.sheet(`幸福度 ${n} / ${HAPPY.max}`, 330, (top) => {
+    const w = W - PAD * 2;
+    happyBar(v, PAD, top, w, 12, n);
+    let y = v.row(top + 24, '最後のスコアに足す点（1 ごとに 3 点）', signed(n * HAPPY.score), T.happy, { x: PAD, w, size: 14 }) + 8;
+    const rows: [string, string, boolean][] = [[`${HAPPY.high} 以上`, '毎年ストレス −1', n >= HAPPY.high], [`${HAPPY.low} 以下`, '毎年ストレス ＋1', n <= HAPPY.low]];
+    for (const [range, text, on] of rows) y = v.row(y, range, text, on ? T.text : T.mute, { x: PAD, w, size: 14, leftColor: on ? T.text : T.mute });
+    y += 12;
+    v.text(PAD, y, '上がる：家族や友人との時間、旅、趣味にお金を使う\n下がる：断る、我慢する、仕事やお金を優先する', { size: 13, color: T.soft, wrap: w, line: 5 });
+  });
 }
 
 /** ストレスの説明：今いくら損をしているか、毎年どう動くか、上がると何が起きるか */

@@ -118,12 +118,12 @@ A("si_pass", "試験の結果", "self_invest", AU, "3 年間の勉強の成果�
   eff=[chance(0.67, [replace("license")], "合格した。資格が手に入った。", [q("si_retry")], "あと一歩で不合格だった。")], after="")
 A("si_retry", "もう一度受ける？", "self_invest", "followup", "ここであきらめるのは、もったいない気もする。",
   opts=[O("もう 1 年", [prop("years_left", set=1)], "もう 1 年がんばる。"), O("あきらめる", [lose(), st(-1)], "勉強をやめた。夜の時間が戻ってきた。")])
-A("lic_allowance", "資格手当", "license", AU, "会社が、資格を持つ人の手当を増やした。", p=0.04, eff=[salp(3, target=JOB)], after="勉強してよかった。", cond=has("job"))
+A("lic_allowance", "資格手当", "license", AU, "会社が、資格を持つ人の手当を増やした。", p=0.04, eff=[salp(2, target=JOB)], after="勉強してよかった。", cond=has("job"))
 A("lic_open", "独立開業", "license", W, "資格を活かして、自分の事務所を開かないかと誘われた。", cond=allc(age(35, 60), has("job"), hasnt("startup")),
   opts=[O("独立する", [gain("startup"), lose(JOB)], "事務所を開いた。salary はもうない。"), O("残る", [], "会社に残る。")])
 
 # ---------- 家族 ----------
-A("sp_promotion", "配偶者の昇進", "spouse", AU, "配偶者が昇進した。", cond=allc(selfp(dual=True), age(29, 60)), p=0.05, eff=[prop("salary", add=40)], after="ケーキを買って帰った。")
+A("sp_promotion", "配偶者の昇進", "spouse", AU, "配偶者が昇進した。", cond=allc(selfp(dual=True), age(29, 60)), p=0.05, eff=[prop("salary", add=mul(40, PRICE))], after="ケーキを買って帰った。")
 A("sp_transfer", "配偶者の転勤", "spouse", FA, "配偶者に転勤の辞令が出た。", cond=allc(selfp(dual=True), age(None, 60)),
   opts=[O("ついていく", [prop("dual", set=False)], "家族で引っ越した。配偶者は仕事を辞めた。"), O("単身赴任してもらう", [lc(120, 3), st(1)], "週末だけ会う生活になった。")])
 A("sp_fight", "夫婦げんか", "spouse", AU, "ストレスがたまって、ささいなことで大げんかになった。", cond=stress(6), p=0.15, eff=[st(1, "relationship")], after="家の空気が重い。")
@@ -197,7 +197,7 @@ A("home_cohabit_parent", "親と同居", HO, AU, "介護が必要な親と、一
   opts=[O("同居する", [mod("介護の費用が半分", "event_effect_mult", 0.5, op="mul", years=5, effect="care_cost"), rep(5, [st(1)])], "親と同居を始めた。"), O("しない", [], "別々に暮らす。")])
 MG = "mortgage"
 A("mg_refi", "借り換え", MG, MO, "金利が下がっている。手数料を払って住宅ローンを借り換えれば、返済が減る。", cond=allc(lastf(kinri=rng(None, -5)), selfp(years_left=rng(5))),
-  opts=[O("借り換える", [cash(-150), prop("payment", add=-20)], "毎年の返済が減った。"), O("そのまま", [], "手続きが面倒だ。")])
+  opts=[O("借り換える", [cash(-150), prop("payment", add=mul(-20, PRICE))], "毎年の返済が減った。"), O("そのまま", [], "手続きが面倒だ。")])
 A("mg_prepay", "繰り上げ返済", MG, MO, "手元のお金で、住宅ローンを全部返してしまおうか。",
   opts=[O("全部返す", [settle(), st(-2)], "住宅ローンがなくなった。"), O("そのまま", [], "お金は手元に置いておく。")])
 A("dc_alloc", "運用先の変更", "dc", MO, "会社から、DC の運用先を見直すよう案内が来た。",

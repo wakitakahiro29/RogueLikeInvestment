@@ -8,7 +8,7 @@ REC = {"asset": "recommend"}
 RANK_AGE = [(1, 26), (2, 32), (3, 39), (4, 47)]
 def promo_self(): return allc(selfp(held_years=rng(3)), anyc(*[allc(age(a), selfp(rank=k)) for k, a in RANK_AGE]), hasnt("bad_mark"))
 def promo_ok(): return allc(anyc(*[allc(age(a), has("job", rank=k, held_years=rng(3))) for k, a in RANK_AGE]), hasnt("bad_mark"))
-def promote(target=JOB): return [prop("rank", add=1, target=target), salp(6, target=target, src="promotion")]
+def promote(target=JOB): return [prop("rank", add=1, target=target), salp(4, target=target, src="promotion")]
 def job_change(sal_pct):
     return [salp(sal_pct, target=JOB, src="job_change"), prop("industry", set=IND, target=JOB), cnt("job_change"),
             iff(notc(skill("job_hopper")), [prop("rank", add=-1, target=JOB)])]

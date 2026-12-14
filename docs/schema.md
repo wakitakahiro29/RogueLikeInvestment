@@ -13,7 +13,7 @@
 
 ## 1. お金の単位
 
-数だけで書いた金額（`"cash": -50`、`"living_cost": 30`、`"flow": 40`）は **20 歳時点の物価** で書いてある。エンジンは使うときに、その年の物価指数 `price_index`（20 歳で 1、毎年 ×(1 + インフレ)）を掛ける。式で書いた金額（`{"mul": [{"var": "salary"}, 0.2]}` など）は、すでにその年のお金なので掛けない。
+数だけで書いた金額（`"cash": -50`、`"living_cost": 30`、`"flow": 40`）は **20 歳時点の物価** で書いてある。エンジンは使うときに、その年の物価指数 `price_index`（20 歳で `rules.ts` の `MONEY` ＝ 0.4、毎年 ×(1 + インフレ)）を掛ける。`MONEY` は、ゲーム全体の金額の大きさを 1 か所で決める数。ゴールの 1 億（`GOAL`）には掛からない。はじめの salary や住宅ローンの返済のように、そのときの額を持たせるプロパティは、`mul(430, PRICE)` の形で書く。式で書いた金額（`{"mul": [{"var": "salary"}, 0.2]}` など）は、すでにその年のお金なので掛けない。
 
 プロパティから金額を作る式（副業、起業した会社、子供の教育費と仕送り）は、物価と一緒に動かしたいので、式の中で `{"var": "price_index"}` を掛けてある。住宅ローンの返済は、借りたときの額のまま動かないので掛けない。
 
@@ -67,7 +67,7 @@
 
 **選ぶ前に見えるもの**：エンジンが `effects` から札を作る（`src/engine/describe.ts`）。確率と、当たり・外れの中身も全部出る。
 
-**二択には得と損**：どの選択肢も、ほかより一方的に得にしない。見返りは、札で見えるもの（cash・資産・スキル・ストレス）で渡す。選択肢でスキルを渡す event は、もう持っている人に起きないよう `cond` に `not has_skill` を付ける（`build.py` が検査する）。
+**二択には得と損**：どの選択肢も、ほかより一方的に得にしない。見返りは、札で見えるもの（cash・資産・スキル・ストレス・幸福度）で渡す。選択肢でスキルを渡す event は、もう持っている人に起きないよう `cond` に `not has_skill` を付ける（`build.py` が検査する）。
 
 `chance` 効果（5 章）には、結果ごとのテキスト `then_text` / `else_text` がある。選んだあとの画面では、option の `text` のあとに、起きた側のテキストを続けて出す。
 
@@ -77,7 +77,7 @@
 
 | key | 意味 |
 | --- | --- |
-| `age` `stress` `cash` | 自分の年齢・ストレス・cash の範囲 |
+| `age` `stress` `happy` `cash` | 自分の年齢・ストレス・幸福度・cash の範囲 |
 | `era` | 今の時代がこのどれか |
 | `self` | `source_asset` のプロパティの範囲。`held_years`（持った年数）、`down_streak`（value が続けて下がった年数）、`balance`（借金の残高）、`value_ratio`（value ÷ 買った値段）はエンジンが持つ |
 | `has` | 資産を持っている。`{"asset": id, "where": {プロパティの範囲}, "count": 範囲}` |
@@ -93,7 +93,7 @@
 | `year_in_act` | 期の中で何年目か（0〜14） |
 | `good_times` | 今が景気のよい段階か（`eras.json` の `phases[].good`）。`false` を付けた event は、よい時代には起きない |
 | `asset_worth` | その資産の value の合計（20 歳の物価に直した額）の範囲。`{"asset": id, "range": 範囲}` |
-| `reached` | 総資産 − 借金 が 1 億（`GOAL`）に届いているか（称号で使う） |
+| `reached` | 総資産（cash ＋ 資産 − 借金）が 1 億（`GOAL`）に届いているか（称号で使う） |
 | `bankrupt` | cash < 0 か（称号で使う） |
 | `asset_share` | 総資産のうち、その資産が占める割合。`{"asset": id, "range": 範囲}` |
 | `stress_at_least_threshold` | ストレスが、その stat（例：`health_break_threshold`、既定 7）以上 |
@@ -107,6 +107,7 @@
 | `cash` | cash をその場で増減（決算までは負でもよい）。`src` はタグ（`repair` `care` など。スキルの効果の倍率が掛かる） |
 | `cash_pct` | cash を % で増減 |
 | `stress` | ストレスを増減（0〜10）。`src`：`crash` `relationship` `travel` など |
+| `happy` | 幸福度を増減（0〜10、整数で −3〜3）。event には直接書かず、`tools/data-src/happy.py` の表に書く。build が選択肢の効果に足す |
 | `stress_set` | ストレスをこの値にする |
 | `living_cost` / `living_cost_pct` | 生活費を足す / % で変える。`years` があればその年数だけ |
 | `flow` | 毎年の cash の出入りを足す（`years` がなければずっと）。`tag` は名前 |
@@ -224,7 +225,7 @@
 | `add_job_exposure` `buy_bonus` `requires` | 仕事の業界の倍率を足す / 買うと会社が上乗せ / 取引所に出す条件 |
 | `on_era_end` | その時代の期が終わる年の効果 |
 
-`assets.json` の一番上には、プロパティを画面に出すときの名前 `prop_labels` と値の名前 `prop_values` もある。ここにないプロパティは画面に出さない。
+`assets.json` の一番上には、プロパティを画面に出すときの名前 `prop_labels` と値の名前 `prop_values`、20 歳の物価で持っていて画面では今の物価に直して出す額 `prop_money` もある。ここにないプロパティは画面に出さない。
 
 `appear.acts` がある資産は 取引所に並ぶ（`source: "event"` が付いていても並ぶ。医療保険・火災保険がこれ）。売れない資産は cash 0 で手に入り、1 つまで。
 

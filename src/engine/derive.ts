@@ -119,8 +119,8 @@ export const liquidTotal = (c: Ctx) => c.s.holdings.reduce((a, h) => a + (isTrad
 /** 総資産額：売れる資産（ロック中を含む）の value の合計 */
 export const assetTotal = (c: Ctx) => c.s.holdings.reduce((a, h) => a + (isTradable(c, h) ? h.value : 0), 0);
 
-/** ゴールに数える総資産：流動資産 ＋ 非流動資産 − 借金。cash は、資産を買うまで数えない */
-export const goalTotal = (c: Ctx) => assetTotal(c) - debtTotal(c);
+/** ゴールに数える総資産：cash ＋ 流動資産 ＋ 非流動資産 − 借金 */
+export const goalTotal = (c: Ctx) => c.s.cash + assetTotal(c) - debtTotal(c);
 
 export function holdingName(c: Ctx, h: Holding): string {
   const d = defOf(c, h);

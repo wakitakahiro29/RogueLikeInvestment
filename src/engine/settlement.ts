@@ -13,6 +13,7 @@ import { forAsset, sources, stat } from './stats.ts';
 import { addStress, run, silent } from './effects.ts';
 import { byUid, markSeen, pairs, possible, rested, rolls } from './events.ts';
 import { why } from './why.ts';
+import { happyStress } from './ongoing.ts';
 import { isLiquid } from './market.ts';
 import { buyAsset, bump, removeHolding, sellPart } from './holdings.ts';
 
@@ -150,7 +151,7 @@ export function settle(c: Ctx): Report {
 
   // 4. ストレス
   if (movedBase > 0 && assetAfterMove <= movedBase * (1 - DROP_STRESS.drop)) addStress(c, DROP_STRESS.stress, 'crash');
-  const perYear = stat(c, 'stress_per_year', 0) + (s.holdings.some((h) => isSalaried(defOf(c, h))) ? workMode(c).after?.stress_per_year ?? 0 : 0);
+  const perYear = stat(c, 'stress_per_year', 0) + happyStress(s.happy) + (s.holdings.some((h) => isSalaried(defOf(c, h))) ? workMode(c).after?.stress_per_year ?? 0 : 0);
   if (perYear) addStress(c, perYear);
 
   report.stressAfter = s.stress;

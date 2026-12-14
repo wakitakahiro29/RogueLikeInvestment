@@ -10,6 +10,7 @@ import { stat } from './stats.ts';
 const CHOSEN = new Set(['work', 'family', 'life', 'money', 'chance']);
 const REASON: Record<string, (c: Ctx, v: any, self: Holding | null) => string[]> = {
   stress: (c, v) => [v.min !== undefined ? `ストレスが ${c.s.stress} あるから（${v.min} 以上で起きる）` : `ストレスが ${c.s.stress} と低いから`],
+  happy: (c) => [`幸福度が ${c.s.happy} だから`],
   stress_at_least_threshold: (c, v) => [`ストレスが ${c.s.stress} まで上がったから（${stat(c, v, HEALTH_BREAK)} 以上で起きる）`],
   last_factor: (c, v) => Object.keys(v).map((f) => `去年の${FACTOR_NAMES[f as 'keiki']}が ${pct((c.s.lastFactors?.[f as 'keiki'] ?? 0) / 100)} だったから`),
   factor_this_year: (c, v) => Object.keys(v).map((f) => `今年の${FACTOR_NAMES[f as 'keiki']}が ${pct((c.s.thisFactors?.[f as 'keiki'] ?? 0) / 100)} だったから`),

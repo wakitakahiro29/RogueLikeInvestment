@@ -7,7 +7,7 @@ def ev(id, name, e, text, opts=None, eff=None, after=None, cond=None, **kw):
     return E(id, name, R, text, opts=opts, eff=eff, after=after, cond=c, **kw)
 
 # 高度成長
-ev("era_hg_raise", "毎年の昇給", "高度成長", "会社の業績は右肩上がり。今年も昇給だ。", eff=[salp(8, target=JOB)], after="頑張らなくても salary が上がる時代だ。", cond=allc(has("job"), age(21)))
+ev("era_hg_raise", "毎年の昇給", "高度成長", "会社の業績は右肩上がり。今年も昇給だ。", eff=[salp(6, target=JOB)], after="頑張らなくても salary が上がる時代だ。", cond=allc(has("job"), age(21)))
 ev("era_hg_company_house", "社宅", "高度成長", "会社が社宅を用意してくれるという。家賃は格安だが、上司も隣に住んでいる。",
    opts=[O("入る", [gain("shataku")], "家賃がほとんどかからなくなった。休日も気が抜けない。"), O("入らない", [], "自由を選んだ。")], cond=allc(has("job"), hasnt("shataku"), hasnt("home"), hasnt("parents_room")))
 ev("era_hg_shinkansen", "新幹線の開通", "高度成長", "新しい駅ができる。郊外の土地が一気に便利になった。",
@@ -39,11 +39,11 @@ ev("era_df_cheap_food", "外食が安い", "デフレ", "牛丼もハンバー�
 ev("era_in_price_hike", "値上げラッシュ", "インフレ", "スーパーの値札が毎月変わる。",
    opts=[O("安い店を探して回る", [st(1), gskill("frugal")], "広告を見比べて、自転車で 3 軒回る。", cond=notc(skill("frugal"))), O("いつもの店で買う", [lcp(8)], "レジで、ため息が出た。")], once=True)
 ev("era_in_rate_rise", "変動金利の上昇", "インフレ", "住宅ローンを変動金利で借りていた。その金利が上がった。",
-   eff=[prop("payment", add=100, target={"asset": "mortgage", "where": {"rate_type": rng(eq="variable")}}), st(1)],
+   eff=[prop("payment", add=mul(100, PRICE), target={"asset": "mortgage", "where": {"rate_type": rng(eq="variable")}}), st(1)],
    after="毎年の返済が増えた。", cond=has("mortgage", rate_type="variable"), once=True, weight=4)
 ev("era_in_union", "賃上げ交渉", "インフレ", "組合が賃上げを求めてストライキを呼びかけている。",
-   opts=[O("組合で戦う", [salp(12, target=JOB), st(2)], "交渉は成功した。"),
-         O("任せる", [salp(3, target=JOB)], "組合に任せた。少しだけ上がった。")], cond=allc(has("job"), age(22)))
+   opts=[O("組合で戦う", [salp(8, target=JOB), st(2)], "交渉は成功した。"),
+         O("任せる", [salp(2, target=JOB)], "組合に任せた。少しだけ上がった。")], cond=allc(has("job"), age(22)))
 ev("era_in_gold_boom", "金ブーム", "インフレ", "お金の価値が下がるなら、金を持て。テレビがそう叫んでいる。", eff=[offer("gold")], after="金が、次の取引所に並ぶ。")
 ev("era_in_hoarding", "買いだめ", "インフレ", "来月また値上がりするらしい。今のうちに買っておくか。",
    opts=[O("買いだめする", [cash(-400), lc(-200, 3)], "押し入れが日用品でいっぱいになった。"), O("しない", [], "必要な分だけ買う。")], once=True)
@@ -66,14 +66,14 @@ ev("era_bb_omen", "崩れはじめた相場", "バブル", "株価が下がり�
    opts=[O("下がると読む", [offer("inverse"), st(1)], "景気が悪いほど増える投信を教えてもらった。"), O("安くなった株を探す", [offer("index_fund")], "まだ上がると信じることにした。")], cond=good(False))
 # 金融緩和
 ev("era_qe_refi", "低金利の借り換え", "金融緩和", "住宅ローンを低い金利に借り換えられるという。",
-   opts=[O("借り換える", [cash(-200), prop("payment", add=-70, target={"asset": "mortgage"})], "毎年の返済が減った。"), O("そのまま", [], "手続きが面倒だ。")], cond=has("mortgage", years_left=rng(5)), once=True)
+   opts=[O("借り換える", [cash(-200), prop("payment", add=mul(-70, PRICE), target={"asset": "mortgage"})], "毎年の返済が減った。"), O("そのまま", [], "手続きが面倒だ。")], cond=has("mortgage", years_left=rng(5)), once=True)
 ev("era_qe_crypto", "暗号資産ブーム", "金融緩和", "同僚が暗号資産で億り人になったらしい。", eff=[offer("crypto")], after="暗号資産が、次の取引所に並ぶ。")
 ev("era_qe_zero_down", "頭金ゼロの不動産投資", "金融緩和", "頭金なし、全額ローンで投資物件が買えるという。", eff=[offer("rental"), mod("銀行ローンの枠が 2.5 倍", "loan_limit_mult", 2.5, op="mul", years=2)], after="銀行がどんどん貸してくれる。返すのは自分だ。", once=True, cond=has("job"))
 ev("era_qe_tsumitate", "つみたてブーム", "金融緩和", "積立投資が流行っている。証券会社の説明会に、若い人が列をつくっている。",
    opts=[O("始める", [cash(-50), gskill("auto_invest")], "毎年 salary の一部が、自動で投資に回る。"), O("自分のペースで買う", [], "買うときは自分で決めたい。")], cond=allc(has("job"), notc(skill("auto_invest"))), once=True)
 ev("era_qe_stock_high", "株高", "金融緩和", "お金があふれて、株価がぐんぐん上がる日がある。", eff=[offer("index_fund"), offer("foreign_stock")], after="株が、次の取引所に並ぶ。")
 ev("era_qe_side_ok", "副業解禁", "金融緩和", "会社が副業を解禁した。",
-   opts=[O("さっそく始める", [gain("side_job"), st(1)], "道具は会社のおさがり。元手なしで始められた。"), O("本業に集中する", [salp(2, target=JOB)], "まじめさが評価された。")], cond=allc(has("job"), hasnt("side_job")), once=True)
+   opts=[O("さっそく始める", [gain("side_job"), st(1)], "道具は会社のおさがり。元手なしで始められた。"), O("本業に集中する", [salp(1.5, target=JOB)], "まじめさが評価された。")], cond=allc(has("job"), hasnt("side_job")), once=True)
 ev("era_qe_scam_wave", "投資詐欺の横行", "金融緩和", "近所の人が、投資詐欺にあったらしい。詐欺の手口を教える講座が開かれている。",
    opts=[O("講座に行く", [cash(-80), gskill("skeptic")], "手口を知れば、こわくない。"), O("自分は大丈夫", [mod("SNS のもうけ話が 2 倍来る", "event_weight_mult", 2, until_act_end=True, op="mul", event_ids=["life_sns_fraud"])], "広告が増えてきた気がする。")], cond=notc(skill("skeptic")), once=True)
 # 円安
