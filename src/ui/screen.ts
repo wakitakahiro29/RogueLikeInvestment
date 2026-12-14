@@ -155,6 +155,18 @@ export abstract class Screen extends Phaser.Scene {
     if (o.icon) this.icon(o.icon, t.x - inkWidth(t) / 2 - 3 - side / 2, y + h / 2, size + 5, color);
     if (!off) this.tap(x, y, w, h, f);
   }
+  /** canvas に描いた絵を 1 枚置く。同じ key の前の絵は捨てる */
+  picture(key: string, x: number, y: number, w: number, h: number, paint: (g: CanvasRenderingContext2D, h: number) => void) {
+    const k = Screen.scale;
+    if (this.textures.exists(key)) this.textures.remove(key);
+    const tex = this.textures.createCanvas(key, Math.ceil(w * k), Math.ceil(h * k))!;
+    tex.context.scale(k, k);
+    paint(tex.context, h);
+    tex.refresh();
+    const img = this.add.image(x, y, key).setOrigin(0).setScale(1 / k);
+    this.layer.add(img);
+    return img;
+  }
   /** 線の絵。(cx, cy) が真ん中 */
   icon(name: string, cx: number, cy: number, size: number, color: string, lw = 2) {
     const k = Screen.scale, key = `${name}|${color}|${size}|${lw}`;

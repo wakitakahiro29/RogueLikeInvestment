@@ -1,10 +1,14 @@
 import type { Chip } from '../engine/types.ts';
 import { byUid } from '../engine/events.ts';
+import { paintScene, SCENE_TITLE_W } from './scene.ts';
 import { app } from './app.ts';
 import { HEAD, header } from './header.ts';
 import { assetName } from './parts.ts';
 import { Screen } from './screen.ts';
 import { C, H, LOOK, PAD, T, W } from './theme.ts';
+
+/** 場面の帯の、いちばん高いとき */
+const SCENE_MAX = 196;
 
 export class EventScreen extends Screen {
   constructor() { super('Event'); }
@@ -14,15 +18,13 @@ export class EventScreen extends Screen {
     const look = LOOK[ev?.pile ?? 'notice'], self = byUid(game.c, cur.uid), inner = W - PAD * 2, foot = H - 18;
     const color = look.dark ? T.text : T.white;
 
-    // 山の色の帯に、印と題
-    const title = this.text(PAD + 68, 0, cur.title, { size: 27, bold: true, wrap: inner - 72, color, line: 4 });
+    // 山の色の帯に、題と、シルエットの場面。帯は、選択肢を置いた残りの高さまで広げる
+    const title = this.text(PAD + 4, 0, cur.title, { size: 27, bold: true, wrap: SCENE_TITLE_W, color, line: 4 });
     const many = cur.options.length > 4; // 選択肢が多いときは、上を少しつめる
     const bandH = Math.max(many ? 72 : 98, title.height + (many ? 30 : 56));
-    this.panel(0, HEAD - 2, W, bandH + 2, { fill: look.fill, r: 0 });
-    this.icon(look.icon, PAD + 28, HEAD + bandH / 2, 50, color, 1.8);
-    this.text(PAD + 68, HEAD + (bandH - title.height - 24) / 2, look.name, { size: 16, bold: true, color }).setAlpha(0.85);
-    title.setY(HEAD + (bandH - title.height - 24) / 2 + 24);
-    this.body.bringToTop(title);
+    const label = this.text(PAD + 4, HEAD + 10, look.name, { size: 16, bold: true, color }).setAlpha(0.9);
+    title.setY(HEAD + 34);
+    const words = this.body.list.length; // ここから下は、帯を広げた分だけ下げる
     let y = HEAD + bandH + 16;
     y += this.text(PAD + 4, y, cur.text, { size: many ? 18 : 20, wrap: inner - 8, line: many ? 6 : 9 }).height + 8;
     if (self) y += this.text(PAD + 4, y, `対象：${assetName(self)}`, { size: 16, bold: true, color: T.lock }).height + 2;
@@ -58,8 +60,12 @@ export class EventScreen extends Screen {
     };
     let r = options(false);
     if (r.end > foot) { for (const o of r.made) o.destroy(); r = options(true); }
-    const room = foot - r.end;
-    if (room > 0) for (const o of r.made) (o as unknown as { y: number }).y += room;
+    const room = Math.max(0, foot - r.end), grow = Math.min(room, Math.max(0, SCENE_MAX - bandH));
+    type Put = { y: number };
+    for (const o of this.body.list.slice(words)) if (!r.made.includes(o)) (o as unknown as Put).y += grow;
+    for (const o of r.made) (o as unknown as Put).y += room;
+    this.picture('scene', 0, HEAD - 2, W, bandH + grow + 2, (g, h) => paintScene(g, cur.eventId, ev?.pile ?? 'notice', h, 34 + title.height));
+    this.bringUp([label, title]);
     this.frame(HEAD, H, Math.max(foot, r.end) + 18);
     header(this, `${game.s.age}歳`);
   }

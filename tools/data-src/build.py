@@ -1,4 +1,4 @@
-import json, sys, collections
+import json, os, sys, collections
 import dsl
 import happy
 import ev_milestone, ev_life, ev_era, ev_asset, ev_chance, ev_world, ev_rare, ev_trial  # noqa: 中で dsl.EVENTS に積む
@@ -6,6 +6,7 @@ from assets import ASSETS, PROP_LABELS, PROP_MONEY, PROP_VALUES
 from eras import ERAS as ERA_LIST, ACTS
 from titles import ENDINGS, LIVES
 from skills import SKILLS
+import scenes
 
 EVENTS = dsl.EVENTS
 PILES = {"milestone", "followup", "work", "family", "life", "money", "era", "chance", "auto", "world", "trial"}
@@ -246,6 +247,9 @@ for t in ENDINGS + LIVES:
     if t.get("timing", "end") not in ("end", "ever"): err(w, "timing が変")
 if len({t["id"] for t in ENDINGS}) != len(ENDINGS) or len({t["id"] for t in LIVES}) != len(LIVES): errs.append("重複した称号 id")
 
+ICONS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../art/icons.json"), encoding="utf-8"))
+errs += scenes.check(EVENTS, ICONS)
+
 if errs:
     print("\n".join(errs)); sys.exit(1)
 
@@ -259,6 +263,7 @@ json.dump({"version": "v6", "eras": ERA_LIST, "acts": ACTS}, open(f"{out}/eras.j
 json.dump({"conditions": sorted(COND_KEYS), "effects": sorted(EFFECTS), "expressions": sorted(EXPR), "vars": sorted(VARS),
            "stats": sorted(stats_used), "piles": sorted(PILES),
            "salary_src": sorted(SALARY_SRC), "cashflow_kinds": sorted(CASHFLOW_KINDS), "engine_flags": sorted(ENGINE_FLAGS)}, open(f"{out}/vocab.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+json.dump({"piles": scenes.PILES, "events": scenes.EVENTS, "sizes": {k: v for k, v in scenes.SIZES.items() if k in ICONS}, "icons": ICONS}, open(f"{out}/scenes.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print("eras", len(ERA_LIST))
 print("events", len(EVENTS), dict(pile_count))
 print("assets", len(ASSETS), collections.Counter(a["class"] for a in ASSETS))

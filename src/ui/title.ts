@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { app, newSeed } from './app.ts';
+import { iconAuthors } from './scene.ts';
 import { openHelp } from './parts.ts';
 import { Screen } from './screen.ts';
 import { C, PAD, T, W } from './theme.ts';
@@ -42,6 +43,22 @@ export class TitleScreen extends Screen {
     this.button(PAD, y, half, 52, '遊び方', () => openHelp(this));
     this.button(PAD + half + 10, y, half, 52, `称号 ${app.book().length}/${app.db.lives.length}`, () => this.openBook());
     this.button(PAD, y + 62, W - PAD * 2, 48, '同じ世界で遊ぶ（番号を入れる）', () => this.askSeed(), { size: 16, color: T.soft, stroke: undefined, fill: C.bg });
+    this.text(W - PAD, 446, '絵のクレジット', { size: 14, bold: true, align: 'right', color: T.white }).setAlpha(0.9);
+    this.tap(W - PAD - 130, 428, 146, 44, () => this.openCredits());
+  }
+  /** 使っている素材の作者（docs/material-licenses.md） */
+  private openCredits() {
+    this.sheet('絵のクレジット', (top) => {
+      const x = PAD + 4, wrap = W - PAD * 2 - 8;
+      const put = (t: string, size: number, color: string, gap: number) => { top += this.text(x, top, t, { size, wrap, color }).height + gap; };
+      put('出来事の場面のシルエット', 18, T.text, 4);
+      put(`Icons made by ${iconAuthors().join(', ')}.`, 17, T.soft, 8);
+      const link = (label: string, url: string) => { this.button(PAD, top, W - PAD * 2, 50, label, () => { window.open(url, '_blank', 'noopener'); }, { size: 16 }); top += 60; };
+      link('game-icons.net', 'https://game-icons.net');
+      link('ライセンス：CC BY 3.0', 'https://creativecommons.org/licenses/by/3.0/');
+      put('色と大きさを変えて使っています。', 16, T.mute, 0);
+      return top;
+    });
   }
   private askSeed() {
     let v = '';
