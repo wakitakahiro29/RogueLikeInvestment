@@ -53,9 +53,9 @@ export class TitleScreen extends Screen {
       const put = (t: string, size: number, color: string, gap: number) => { top += this.text(x, top, t, { size, wrap, color }).height + gap; };
       put('出来事の場面のシルエット', 18, T.text, 4);
       put(`Icons made by ${iconAuthors().join(', ')}.`, 17, T.soft, 8);
-      const link = (label: string, url: string) => { this.button(PAD, top, W - PAD * 2, 50, label, () => { window.open(url, '_blank', 'noopener'); }, { size: 16 }); top += 60; };
+      const link = (label: string, url: string) => { this.button(PAD, top, W - PAD * 2, 50, label, () => openLink(url), { size: 16 }); top += 60; };
       link('game-icons.net', 'https://game-icons.net');
-      link('ライセンス：CC BY 3.0', 'https://creativecommons.org/licenses/by/3.0/');
+      link('CC BY 3.0：creativecommons.org/licenses/by/3.0', 'https://creativecommons.org/licenses/by/3.0/');
       put('色と大きさを変えて使っています。', 16, T.mute, 0);
       return top;
     });
@@ -90,4 +90,12 @@ export class TitleScreen extends Screen {
       return top;
     });
   }
+}
+
+/** 外のページを開く。公開ページでは window.open が効かないので、ふつうのリンクを押したことにする */
+function openLink(href: string) {
+  const a = Object.assign(document.createElement('a'), { href, target: '_blank', rel: 'noopener' });
+  document.body.append(a);
+  a.click();
+  a.remove();
 }
