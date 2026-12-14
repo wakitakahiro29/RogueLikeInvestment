@@ -1,6 +1,7 @@
 import { eraNow } from '../engine/derive.ts';
 import { milestoneAt } from '../engine/map.ts';
 import { ACT_YEARS, NODE_TYPES, START_AGE, TRIAL } from '../engine/rules.ts';
+import { ai } from './ai.ts';
 import { app } from './app.ts';
 import { HEAD, header } from './header.ts';
 import { dashedLine, Screen } from './screen.ts';
@@ -43,7 +44,10 @@ export class MapScreen extends Screen {
         this.text(x, y - 13, mark, { size: 17, bold: true, align: 'center', color: done ? T.dark : past ? T.faint : trial ? T.bad : open || milestone ? T.gold : n.type === 'era' ? T.era : n.type === 'rich' ? T.gold : T.soft });
         if (milestone) this.text(x + r + 8, y - 10, name, { size: 12, bold: true, color: trial ? T.badSoft : '#F7D98A' });
         if (open) {
-          this.tap(x - 29, y - 29, 58, 58, () => { game.chooseNode(k); app.go(this); });
+          this.tap(x - 29, y - 29, 58, 58, () => {
+            if (ai.ready && game.madePile(k)) { this.scene.start('Making', { col: k }); return; }
+            game.chooseNode(k); app.go(this);
+          });
           const ring = this.add.circle(x, y, r + 5).setStrokeStyle(2, C.gold, 0.9);
           this.body.add(ring);
           this.tweens.add({ targets: ring, scale: 1.18, alpha: 0, duration: 1100, repeat: -1 });

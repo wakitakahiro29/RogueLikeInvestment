@@ -32,7 +32,7 @@ export function loadDb(raw: RawData): Db {
   return {
     assets: raw.assets.assets, asset: index(raw.assets.assets),
     skills: raw.skills.skills, skill: index(raw.skills.skills),
-    events: raw.events.events, event: index(raw.events.events),
+    events: raw.events.events, event: index(raw.events.events), themes: raw.events.themes,
     eras: raw.eras.eras, era: index(raw.eras.eras), acts: raw.eras.acts,
     endings: raw.titles.endings, lives: raw.titles.lives,
     propLabels: raw.assets.prop_labels, propValues: raw.assets.prop_values,

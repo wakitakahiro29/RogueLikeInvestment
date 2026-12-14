@@ -19,6 +19,12 @@
 - **選ぶ前に結果が想像できる**ようにする。確率と、当たり・外れの中身は `describe.ts` が札にする。なぜ起きたかは `why.ts` が文にする
 - **二択には、どちらにも得と損**をつける。一方的に得な選択肢を作らない。年齢に合わない event を作らない（昇進は `common.py` の `promo_ok` を使う）
 
+## 試作：Claude が作る event（ブランチ `ai-event` だけ）
+
+- 道の event の 3 回に 1 回を、公開したページから Claude を呼んで作る。社内の試作で、`main` と今の公開ページには入れない。仕組みと決まりは `docs/schema.md` 14 章
+- 頼む文と検査は `src/engine/made.ts`、Claude を呼ぶのは `src/ui/ai.ts`、待つ画面は `src/ui/making.ts`、話題は `tools/data-src/ev_made.py`
+- Claude が使えないときも、いつもの event で最後まで遊べるようにする。手元の開発サーバーでは Claude は呼べない
+
 ## データの直し方
 
 - json は手で直さない。`tools/data-src/*.py` を直して作り直す：

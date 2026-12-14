@@ -1,6 +1,6 @@
 // ゲームの進行。画面も sim も、この class だけを使う。
 // 状態（state）はただの JSON なので、保存して続きから遊べる。
-import type { Chip, Ctx, CurrentEvent, Db, State } from './types.ts';
+import type { Chip, Ctx, CurrentEvent, Db, EventDef, State } from './types.ts';
 import {
   ACT_YEARS, END_AGE, FOREVER, LOAN_YEARS, MANAGED, PENSION_AGE, REST_STRESS, AUTO_CHANCE_MAX, SKILL_AGES, SKILL_CHOICES, START_AGE, START_CASH,
 } from './rules.ts';
@@ -12,6 +12,7 @@ import { createHolding, removeHolding } from './holdings.ts';
 import { assetTotal, defOf, isLocked, isSalaried, workMode } from './derive.ts';
 import { setting } from './stats.ts';
 import { describe } from './describe.ts';
+import { eventOf, MADE_EVERY } from './made.ts';
 import * as market from './market.ts';
 import { settle } from './settlement.ts';
 import { makeEnding, watchTitles } from './titles.ts';
@@ -58,12 +59,20 @@ export class Game {
     return this.s.map.rows[this.row - 1][this.s.path[this.row - 1]].next;
   }
 
-  chooseNode(col: number) {
+  /** この node の event は、その場で作る番か。作るなら山の名前を返す */
+  madePile(col: number): string | null {
+    const type = this.s.map.rows[this.row][col].type;
+    return type in this.db.themes && ((this.s.roads ?? 0) + 1) % MADE_EVERY === 0 ? type : null;
+  }
+
+  /** made：その場で作った event（made.ts の readMade を通したもの）。なければ、いつも通り山から引く */
+  chooseNode(col: number, made?: EventDef) {
     this.expect('map');
     if (!this.reachable().includes(col)) throw new Error('その node には進めない');
     const { s, c } = this;
     s.path[this.row] = col;
     const type = s.map.rows[this.row][col].type;
+    const own = made && this.madePile(col) === made.pile ? made : null;
 
     this.startYear();
     if (type === 'milestone') {
@@ -76,7 +85,10 @@ export class Game {
       addStress(c, REST_STRESS);
       const chips: Chip[] = before > s.stress ? [{ text: `ストレス −${before - s.stress}`, tone: 'good' }] : [];
       this.enqueue(notice('休み', '何もしない 1 年。ゆっくり休んだ。', chips));
-    } else if (type !== 'rich') this.drawNode(type); // 富裕層の道は event がなく、Market の品ぞろえが変わる
+    } else if (type !== 'rich') { // 富裕層の道は event がなく、Market の品ぞろえが変わる
+      s.roads = (s.roads ?? 0) + 1;
+      if (own) { (s.made ??= {})[own.id] = own; this.enqueue(startEvent(c, own, null)); } else this.drawNode(type);
+    }
     this.advance();
   }
   private drawNode(pile: string) {
@@ -138,7 +150,7 @@ export class Game {
 
   chips(option: number): Chip[] {
     const cur = this.s.current!;
-    const list = describe(this.c, this.db.event.get(cur.eventId!)!.options![option].effects, byUid(this.c, cur.uid));
+    const list = describe(this.c, eventOf(this.c, cur.eventId!)!.options![option].effects, byUid(this.c, cur.uid));
     return list.length ? list : [{ text: '何も変わらない', tone: 'plain' }];
   }
   choose(option: number) {

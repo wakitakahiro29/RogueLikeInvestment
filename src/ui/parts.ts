@@ -16,6 +16,12 @@ export function badge(v: Screen, right: number, y: number, label: string, fill: 
   t.parentContainer!.bringToTop(t);
   return right - inkWidth(t) - 20;
 }
+/** 左端をそろえて置く印 */
+export function leftBadge(v: Screen, x: number, y: number, label: string, fill: number, color: string) {
+  const t = v.text(x + 10, y + 2, label, { size: 12, bold: true, color });
+  v.panel(x, y, inkWidth(t) + 20, t.height + 4, { fill, r: 99 });
+  t.parentContainer!.bringToTop(t);
+}
 export const BAR_H = 44;
 /** 今年の決算のキャッシュフロー。押すと内訳。足りないときだけ、足りない額を出す */
 export function pendingBar(v: Screen, y: number, move = 0) {

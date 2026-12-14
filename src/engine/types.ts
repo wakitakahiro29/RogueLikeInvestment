@@ -72,7 +72,7 @@ export interface LifeTitleDef { id: string; name: string; group: string; rarity:
 export interface Db {
   assets: AssetDef[]; asset: Map<string, AssetDef>;
   skills: SkillDef[]; skill: Map<string, SkillDef>;
-  events: EventDef[]; event: Map<string, EventDef>;
+  events: EventDef[]; event: Map<string, EventDef>; themes: Record<string, string[]>; // 山ごとの、その場で作る event の話題
   eras: EraDef[]; era: Map<string, EraDef>; acts: ActDef[];
   endings: EndingDef[]; lives: LifeTitleDef[];
   propLabels: Record<string, string>; propValues: Record<string, Record<string, string>>;
@@ -182,6 +182,8 @@ export interface State {
   seen: Record<string, number>;
   seenAge: Record<string, number>; // 最後に起きた年齢
   log: { age: number; event: string; option: string | null }[];
+  roads?: number; // 道の event を引いた回数。何回目をその場で作るかに使う
+  made?: Record<string, EventDef>; // その場で作った event（schema 14 章）
   shop?: string[]; // 今年の富裕層マーケットに並んでいるもの（スキルか資産の id）
   ledger: Entry[]; // 今年もう動いた cash
   current: CurrentEvent | null;

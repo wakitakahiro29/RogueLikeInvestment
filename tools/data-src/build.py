@@ -1,6 +1,7 @@
 import json, sys, collections
 import dsl
 import ev_milestone, ev_life, ev_era, ev_asset, ev_chance, ev_world, ev_rare, ev_trial  # noqa: 中で dsl.EVENTS に積む
+from ev_made import THEMES
 from assets import ASSETS, PROP_LABELS, PROP_VALUES
 from eras import ERAS as ERA_LIST, ACTS
 from titles import ENDINGS, LIVES
@@ -201,6 +202,11 @@ for a, l in trial_ages.items():
     if all(e.get("cond") for e in l): errs.append(f"{a} 歳の大きな出費に、条件なしで起きるものがない")
     if any(e["pile"] == "milestone" and e.get("age") == a for e in EVENTS): errs.append(f"{a} 歳に節目と大きな出費が重なっている")
 
+road = PILES - {"milestone", "followup", "auto", "world", "trial"}
+if set(THEMES) != road: errs.append(f"その場で作る event の話題は、道の山 {sorted(road)} に 1 つずつ要る")
+for p, l in THEMES.items():
+    if len(l) < 6 or len(set(l)) != len(l): errs.append(f"話題 {p}: 6 つ以上、重なりなしで書く")
+
 if len(ACTS) != 4: errs.append("期のひとこと（ACTS）は 4 つ")
 if len(ERA_LIST) < 4: errs.append("時代は 4 つ以上要る（1 つの人生で重ならない）")
 if sum(1 for e in ERA_LIST if e.get("first")) != 1: errs.append("first の時代は 1 つだけ")
@@ -249,7 +255,7 @@ if errs:
 
 out = sys.argv[1]
 meta = {"version": "v5", "money_scale": "数だけで書いた金額は 20 歳の物価。エンジンが物価指数を掛ける。式で書いた金額（salary や value から作ったもの）は掛けない"}
-json.dump({**meta, "events": EVENTS}, open(f"{out}/events.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+json.dump({**meta, "themes": THEMES, "events": EVENTS}, open(f"{out}/events.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 json.dump({**meta, "prop_labels": PROP_LABELS, "prop_values": PROP_VALUES, "assets": ASSETS}, open(f"{out}/assets.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 json.dump({**meta, "skills": SKILLS}, open(f"{out}/skills.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 json.dump({"version": "v5", "endings": ENDINGS, "lives": LIVES}, open(f"{out}/titles.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)

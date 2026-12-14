@@ -7,6 +7,7 @@ import { raw, readDb } from '../src/sim/load.ts';
 import { play } from '../src/sim/play.ts';
 import { shopOf, shopPrice } from '../src/engine/market.ts';
 import { POLICIES, randomPolicy } from '../src/sim/policies.ts';
+import { makePrompt, MADE_EVERY, readMade } from '../src/engine/made.ts';
 import { assetTotal, bankLimit, cardLimit, liquidTotal, livingCost, loanBalance, pendingItems, pendingTotal, salary } from '../src/engine/derive.ts';
 import { createHolding } from '../src/engine/holdings.ts';
 import { run, silent } from '../src/engine/effects.ts';
@@ -580,4 +581,84 @@ it('流動資産額はロック中を除き、総資産額はロック中も入�
   createHolding(g.c, 'private_fund', { value: 300 });
   expect(liquidTotal(g.c) - liquid).toBeCloseTo(100);
   expect(assetTotal(g.c) - total).toBeCloseTo(400);
+});
+
+describe('その場で作る event', () => {
+  const good = () => ({
+    name: '町内会の当番', text: '今年は当番が回ってきた。', options: [
+      { label: '引き受ける', effects: [{ stress: 1 }, { cash: 100 }], text: '謝礼が出た。' },
+      { label: '代わってもらう', effects: [{ chance: { p: 0.5, then: [{ stress: -1 }], then_text: '快く代わってくれた。', else: [{ cash: -100 }], else_text: 'お礼が高くついた。' } }], text: '隣の家に頼んだ。' }],
+  });
+  /** その場で作る番の Map まで進める */
+  const atTurn = (seed = 3) => {
+    const g = Game.start(db, seed);
+    for (let i = 0; i < 2000; i++) {
+      if (g.s.phase === 'map') {
+        const col = g.reachable().find((k) => g.madePile(k));
+        if (col !== undefined) return { g, col, pile: g.madePile(col)! };
+        g.chooseNode(g.reachable()[0]);
+      } else if (g.s.phase === 'event') { if (g.s.current!.stage === 'choose') g.choose(g.s.current!.options[0]); else g.next(); }
+      else if (g.s.phase === 'skill') g.chooseSkill(null);
+      else if (g.s.phase === 'market') { g.s.cash += 5000; g.settle(); } else g.nextYear();
+    }
+    throw new Error('番が来ない');
+  };
+  const read = (change: (x: any) => void) => { const { g, pile } = atTurn(); const x = good(); change(x); return readMade(g.c, pile, x); };
+
+  it('道の event を引いた回数の、3 回に 1 回だけ番が来る', () => {
+    const { g } = atTurn();
+    expect(g.s.roads).toBe(MADE_EVERY - 1);
+    for (const roads of [0, 1, 2, 3, 4, 5]) {
+      g.s.roads = roads;
+      expect(g.reachable().some((k) => g.madePile(k))).toBe(roads % 3 === 2);
+    }
+  });
+  it('作った event を選んで進み、保存して続けられる', () => {
+    const { g, col, pile } = atTurn();
+    const made = readMade(g.c, pile, good());
+    if ('error' in made) throw new Error(made.error);
+    g.chooseNode(col, made.event);
+    while (g.s.current?.title !== '町内会の当番') g.next();
+    const again = new Game(db, JSON.parse(JSON.stringify(g.s)));
+    expect(again.chips(1).map((x) => x.text).join()).toContain('50% で');
+    const { cash, price } = again.s;
+    again.choose(0);
+    expect(again.s.cash).toBeCloseTo(cash + 100 * price);
+    expect(again.s.current!.texts).toEqual(['謝礼が出た。']);
+    expect(again.s.roads).toBe(MADE_EVERY);
+  });
+  it('番でない node や、山の違う event は使わない', () => {
+    const { g, col, pile } = atTurn();
+    const made = readMade(g.c, pile, good()) as any;
+    g.chooseNode(col, { ...made.event, pile: 'trial' });
+    expect(g.s.made).toBeUndefined();
+  });
+  it('決まりに合わないものは、理由をつけて断る', () => {
+    expect(read(() => {})).toHaveProperty('event');
+    const bad: [(x: any) => void, string][] = [
+      [(x) => { x.options.pop(); }, '2 つ'],
+      [(x) => { x.options[0].effects = [{ stress: -1 }, { cash: 200 }]; }, '一方的'],
+      [(x) => { x.options[0].effects = [{ gain_skill: 'x' }]; }, '使えない'],
+      [(x) => { x.options[0].effects = [{ constructor: 1 }]; }, '使えない'],
+      [(x) => { x.options[0].effects = [{ cash: '100' }]; }, '数でない'],
+      [(x) => { x.options[0].effects = [{ cash: 300 }, { cash: 300 }, { stress: 1 }]; }, '重さ'],
+      [(x) => { x.text = '3 万円もらえる。'; }, '金額'],
+      [(x) => { x.text = 'あ'.repeat(200); }, '長い'],
+      [(x) => { delete x.options[1].text; }, 'ない'],
+    ];
+    for (const [change, why] of bad) expect((read(change) as any).error).toContain(why);
+    for (const x of [null, 'x', [], {}, { options: [null, null] }]) { const { g, pile } = atTurn(); expect(readMade(g.c, pile, x)).toHaveProperty('error'); }
+  });
+  it('大きすぎる数は、範囲の中に止める', () => {
+    const r = read((x) => { x.options[1].effects = [{ cash: -9999 }, { stress: -2 }]; }) as any;
+    expect(r.event.options[1].effects).toEqual([{ cash: -600 }, { stress: -2 }]);
+  });
+  it('頼む文に、今の人生の様子が入る', () => {
+    const { g, pile } = atTurn();
+    const text = makePrompt(g.c, pile);
+    expect(text).toContain(`${g.s.age} 歳`);
+    expect(text).toContain('高度成長');
+    expect(text).not.toMatch(/undefined|NaN|\[object/);
+    expect(makePrompt(g.c, pile)).toBe(text);
+  });
 });

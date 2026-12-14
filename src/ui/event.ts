@@ -1,8 +1,9 @@
 import { byUid } from '../engine/events.ts';
 import { defOf, holdingName } from '../engine/derive.ts';
+import { eventOf } from '../engine/made.ts';
 import { app } from './app.ts';
 import { HEAD, header } from './header.ts';
-import { badge, propLine } from './parts.ts';
+import { badge, leftBadge, propLine } from './parts.ts';
 import { Screen } from './screen.ts';
 import { C, H, PAD, PILE, T, W } from './theme.ts';
 
@@ -12,7 +13,7 @@ export class EventScreen extends Screen {
   draw() {
     const { game } = app;
     const cur = game.s.current!;
-    const ev = cur.eventId ? app.db.event.get(cur.eventId)! : null;
+    const ev = cur.eventId ? eventOf(game.c, cur.eventId)! : null;
     const look = PILE[ev?.pile ?? 'notice'];
     const self = byUid(game.c, cur.uid);
     const inner = W - PAD * 2;
@@ -31,6 +32,7 @@ export class EventScreen extends Screen {
     const mark = self ? defOf(game.c, self).name[0] : ev?.pile === 'milestone' ? cur.title[0] : look.mark;
     this.text(W / 2, y + 18, mark, { size: 34, bold: true, align: 'center', color: look.color });
     badge(this, W - PAD - 10, y + 10, look.name, C.deep, look.color);
+    if (cur.eventId && game.s.made?.[cur.eventId]) leftBadge(this, PAD + 10, y + 10, 'Claude が作成', C.deep, T.good);
     this.text(PAD + 18, y + 92, cur.title, { size: 22, bold: true });
     textH.setY(y + 128);
     this.body.bringToTop(textH);

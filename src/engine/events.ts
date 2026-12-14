@@ -2,6 +2,7 @@
 import type { Ctx, CurrentEvent, EventDef, Holding } from './types.ts';
 import { check } from './cond.ts';
 import { defOf } from './derive.ts';
+import { eventOf } from './made.ts';
 import { run, type Run } from './effects.ts';
 import { EVENT_COOLDOWN, FALLBACK_PILE } from './rules.ts';
 import { why } from './why.ts';
@@ -76,7 +77,7 @@ function pileOf(c: Ctx, e: EventDef, self: Holding | null) {
 }
 
 export function chooseOption(c: Ctx, cur: CurrentEvent, index: number) {
-  const e = c.db.event.get(cur.eventId!)!;
+  const e = eventOf(c, cur.eventId!)!;
   const o = e.options![index];
   const self = byUid(c, cur.uid);
   c.s.log[c.s.log.length - 1].option = o.label;
