@@ -2,7 +2,7 @@ import { num, signed } from '../engine/format.ts';
 import { app, newSeed } from './app.ts';
 import { band } from './header.ts';
 import { card } from './parts.ts';
-import { END_AGE, GOAL, HAPPY } from '../engine/rules.ts';
+import { END_AGE, GOAL } from '../engine/rules.ts';
 import { dashedLine, inkWidth, Screen } from './screen.ts';
 import { C, H, PAD, T, W } from './theme.ts';
 
@@ -43,9 +43,8 @@ export class EndScreen extends Screen {
     }) + 10;
     cy = card(this, cy, {}, (y) => {
       y = this.row(y, '総資産', num(r.goalAfter), T.text, { size: 19 });
-      y = this.row(y, '幸福度', `${s.happy} / ${HAPPY.max}`, T.happy, { size: 19 });
       y = this.row(y, 'こなした event', `${s.log.length}`, T.text, { size: 19 });
-      return y + this.text(x0, y, `称号：${e.titles.map((id) => app.db.lives.find((t) => t.id === id)!.name).join('、')}`, { size: 17, color: T.soft, wrap: w }).height;
+      return y + this.text(x0, y, `称号：${e.titles.flatMap((id) => app.db.lives.find((t) => t.id === id)?.name ?? []).join('、')}`, { size: 17, color: T.soft, wrap: w }).height;
     }) + 10;
     this.text(W / 2, cy, `世界の番号 ${s.seed}${s.retries ? `　やり直し ${s.retries} 回` : ''}`, { size: 15, align: 'center', color: T.mute });
 
@@ -56,7 +55,7 @@ export class EndScreen extends Screen {
     this.fit(W / 2, 128, e.lifeName, inner, { size: 38, bold: true, align: 'center', color: T.white });
     const pt = this.text(W / 2, 182, num(e.score), { size: 68, num: true, align: 'center', color: T.headGold });
     this.text(pt.x + inkWidth(pt) / 2 + 6, 222, '点', { size: 22, bold: true, color: T.headGold });
-    this.fit(W / 2, 270, e.reached ? `クリア 100 ＋ 残した ${END_AGE - e.age} 年 ＋ 幸福度 ${s.happy} × ${HAPPY.score}` : `1 億円の ${Math.floor((100 * e.best) / GOAL)}% まで近づいた${e.bankrupt ? '' : ` ＋ 幸福度 ${s.happy} × ${HAPPY.score}`}`, inner, { size: 16, align: 'center', color: T.head });
+    this.fit(W / 2, 270, e.reached ? `クリア 100 ＋ 残した ${END_AGE - e.age} 年` : `1 億円の ${Math.floor((100 * e.best) / GOAL)}% まで近づいた`, inner, { size: 16, align: 'center', color: T.head });
 
     const back = e.reached ? null : app.back();
     if (back) {

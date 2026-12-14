@@ -195,7 +195,6 @@ const HELP: [string, number, string][] = [
   ['chart', LOOK.work.fill, '道を 1 つ選ぶと 1 年進む。cash がたまったら「取引所」で投資しよう。'],
   ['swap', C.ink, '迷ったら「おまかせ」。今の時代に合う資産に入れ替える。'],
   ['clock', LOOK.era.fill, '15 年ごとに時代が変わる。「追い風」の資産が目じるし。'],
-  ['heart', LOOK.chance.fill, '幸福度 1 ごとに、最後のスコアが 3 増える。'],
   ['alert', LOOK.trial.fill, 'cash が足りない年は、流動資産を自動で売る。それでも足りなければ破産。'],
 ]; // 1 ＝ 1 万円
 export function openHelp(v: Screen) {

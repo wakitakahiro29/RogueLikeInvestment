@@ -55,7 +55,6 @@ function worth(g: Game, effects: Effect[], self: ReturnType<typeof byUid>, years
     if ('cash' in e) return a + n(e.cash);
     if ('cash_pct' in e) return a + (c.s.cash / c.s.price) * (e.cash_pct / 100);
     if ('stress' in e) return a - e.stress * stressCost;
-    if ('happy' in e) return a + e.happy * 60; // スコアで 3 点ずつ。少しのお金なら、幸福度を取る
     if ('living_cost' in e) return a - n(e.living_cost) * Math.min(years, e.years ?? 15);
     if ('living_cost_pct' in e) return a - ((livingCost(c) / c.s.price) * e.living_cost_pct / 100) * Math.min(years, 15);
     if ('flow' in e) return a + n(e.flow) * Math.min(years, e.years ?? 15);

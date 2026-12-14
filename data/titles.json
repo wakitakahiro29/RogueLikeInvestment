@@ -576,34 +576,6 @@
    }
   },
   {
-   "id": "happy",
-   "name": "幸せ者",
-   "group": "生き方",
-   "rarity": 47,
-   "timing": "end",
-   "text": "幸福度 9 以上で、破産せずに終わる",
-   "cond": {
-    "bankrupt": false,
-    "happy": {
-     "min": 9
-    }
-   }
-  },
-  {
-   "id": "miser",
-   "name": "さびしい大金持ち",
-   "group": "生き方",
-   "rarity": 49,
-   "timing": "end",
-   "text": "幸福度 2 以下で 1 億に届いた",
-   "cond": {
-    "reached": true,
-    "happy": {
-     "max": 2
-    }
-   }
-  },
-  {
    "id": "ordinary",
    "name": "平凡な会社員",
    "group": "—",

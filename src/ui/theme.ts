@@ -6,12 +6,12 @@ export const PAD = 16;
 export const C = {
   bg: 0xf4f0e6, head: 0x0f4f4a, headDeep: 0x0a3b37, headLine: 0x2c716a, panel: 0xffffff, well: 0xe9e3d4, line: 0xddd6c4, line2: 0xbfb6a0,
   gold: 0xffc72c, goldEdge: 0xd39a00, goldSoft: 0xfff0c2, ink: 0x1b2440, inkEdge: 0x0c1226,
-  goodBg: 0xdbf2e4, badBg: 0xfbe1df, factorBg: 0xfdeac6, lockBg: 0xdfecfb, plainBg: 0xece7da, happyBg: 0xfbe0ea,
-  red: 0xc8252f, redEdge: 0x8f141c, cash: 0x3fc98a, lock: 0x5ba3f0, happy: 0xff7ba6, orange: 0xff9d3c,
+  goodBg: 0xdbf2e4, badBg: 0xfbe1df, factorBg: 0xfdeac6, lockBg: 0xdfecfb, plainBg: 0xece7da,
+  red: 0xc8252f, redEdge: 0x8f141c, cash: 0x3fc98a, lock: 0x5ba3f0, orange: 0xff9d3c,
 };
 /** 文字の色。white・head* は、濃い面の上だけで使う */
 export const T = {
-  text: '#1B2440', soft: '#424B66', mute: '#666D82', faint: '#989DAC', gold: '#8A5A00', good: '#08703F', bad: '#B51E28', lock: '#1B5AA3', happy: '#B52560', factor: '#874E00',
+  text: '#1B2440', soft: '#424B66', mute: '#666D82', faint: '#989DAC', gold: '#8A5A00', good: '#08703F', bad: '#B51E28', lock: '#1B5AA3', factor: '#874E00',
   white: '#FFFFFF', head: '#BFE0DA', headGood: '#7CF0B5', headBad: '#FFB9B3', headGold: '#FFD65C',
 };
 export const FONT = '"Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif';
@@ -57,7 +57,6 @@ export const ICON: Record<string, string> = {
   flag: 'M6 21V4 M6 5h13l-3.5 4L19 13H6',
   bang: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M12 7.5v5.5 M12 16.5h.01',
   globe: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M3 12h18 M12 3c4.5 5 4.5 13 0 18 M12 3c-4.5 5-4.5 13 0 18',
-  heart: 'M12 20s-8-5-8-11a4.3 4.3 0 0 1 8-2.4A4.3 4.3 0 0 1 20 9c0 6-8 11-8 11z',
   bolt: 'M13 3L5 14h6l-1 7 8-11h-6z',
   swap: 'M4 8h14 M14 4l4 4-4 4 M20 16H6 M10 12l-4 4 4 4',
   check: 'M5 12.5l5 5L19.5 7',

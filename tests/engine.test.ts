@@ -14,7 +14,7 @@ import { describe as describeEffects } from '../src/engine/describe.ts';
 import { drawTrial, startEvent } from '../src/engine/events.ts';
 import { check } from '../src/engine/cond.ts';
 import { money } from '../src/engine/expr.ts';
-import { GOAL, HAPPY, MONEY, scoreOf } from '../src/engine/rules.ts';
+import { GOAL, MONEY, scoreOf } from '../src/engine/rules.ts';
 import { crashP, rollFactors } from '../src/engine/settlement.ts';
 import { exposureTotal, factorOutlook, outlookNow } from '../src/engine/outlook.ts';
 
@@ -256,11 +256,11 @@ describe('お金の rule', () => {
     expect(salary(g.c)).toBeCloseTo(360);
   });
 
-  it('スコア：届けば 100 ＋ 残した年数、届かなければ近づいた割合。幸福度 1 ごとに 3 点', () => {
-    expect(scoreOf(true, 45, GOAL, 4)).toBe(147);
-    expect(scoreOf(false, 80, GOAL * 0.724, 1)).toBe(75);
-    expect(scoreOf(false, 50, -100, 0)).toBe(0);
-    expect(scoreOf(false, 80, GOAL * 1.2, 10)).toBe(99);
+  it('スコア：届けば 100 ＋ 残した年数、届かなければ近づいた割合', () => {
+    expect(scoreOf(true, 45, GOAL)).toBe(135);
+    expect(scoreOf(false, 80, GOAL * 0.724)).toBe(72);
+    expect(scoreOf(false, 50, -100)).toBe(0);
+    expect(scoreOf(false, 80, GOAL * 1.2)).toBe(99);
   });
   it('cash・流動・非流動を足して借金を引いた額が、1 億に届いた年にクリア', () => {
     const at = (value: number, cash: number, loan: number) => {
@@ -272,7 +272,7 @@ describe('お金の rule', () => {
       g.settle();
       return g;
     };
-    expect(at(GOAL, 1000, 0).s.ending).toMatchObject({ reached: true, age: 20, score: 160 + HAPPY.start * HAPPY.score });
+    expect(at(GOAL, 1000, 0).s.ending).toMatchObject({ reached: true, age: 20, score: 160 });
     expect(at(GOAL - 5000, 5500, 0).s.ending).toMatchObject({ reached: true });
     expect(at(GOAL - 1500, 500, 0).s.ending).toBeNull();
     expect(at(GOAL - 300, 1000, 1500).s.ending).toBeNull();
@@ -512,15 +512,6 @@ describe('player に見せる', () => {
     expect(text).toContain('6%');
     expect(text).toContain('94%');
     expect(text).toContain('4,000');
-  });
-  it('幸福度は 0〜10 で動き、選ぶ前に札で見える。高いと毎年ストレスが下がり、低いと上がる', () => {
-    const g = atMarket(), trip = db.event.get('life_world_trip')!.options![0].effects;
-    expect(describeEffects(g.c, trip, null).map((x) => x.text)).toContain('幸福度 ＋3');
-    g.s.happy = 9;
-    fx(g, { happy: 3 });
-    expect(g.s.happy).toBe(HAPPY.max);
-    const year = (happy: number) => { const x = atMarket(); x.s.happy = happy; x.s.stress = 3; x.settle(); return x.s.stress; };
-    expect([year(HAPPY.high), year(HAPPY.start), year(HAPPY.low)]).toEqual([2, 3, 4]);
   });
   it('20 代前半や入社 3 年以内には昇進しない', () => {
     for (let seed = 1; seed <= 80; seed++) for (const l of play(db, seed, POLICIES[2]).s.log) {
