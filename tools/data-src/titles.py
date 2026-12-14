@@ -7,18 +7,19 @@ ENDINGS, LIVES = [], []
 def END(id, name, cond): ENDINGS.append({"id": id, "name": name, "cond": cond})
 def L(id, name, group, rarity, text, cond, timing="end"):
     LIVES.append({"id": id, "name": name, "group": group, "rarity": rarity, "timing": timing, "text": text, "cond": cond})
-def survived(v=True): return {"survived": v}
-def yoyu(lo=None, hi=None): return {"yoyu": rng(lo, hi)}
+def reached(v=True): return {"reached": v}
+def bankrupt(v=True): return {"bankrupt": v}
 def share(asset, lo): return {"asset_share": {"asset": asset, "range": rng(lo)}}
 
-END("young", "若気の至りの", allc(survived(False), age(None, 29)))
-END("halfway", "志半ばの", allc(survived(False), age(30, 49)))
-END("almost", "あと一歩の", allc(survived(False), age(50, 64)))
-END("old", "老後に力尽きた", survived(False))
-END("legend", "伝説の", yoyu(200))
-END("rich", "豊かに生きた", yoyu(60))
-END("calm", "穏やかに暮らした", yoyu(20))
-END("narrow", "ぎりぎり逃げ切った", survived())
+END("flash", "あっという間の", allc(reached(), age(None, 44)))
+END("prime", "働き盛りの", allc(reached(), age(45, 54)))
+END("steady", "こつこつ型の", allc(reached(), age(55, 64)))
+END("late", "大器晩成の", reached())
+END("young", "若気の至りの", allc(bankrupt(), age(None, 29)))
+END("halfway", "志半ばの", allc(bankrupt(), age(30, 49)))
+END("almost", "あと一歩の", allc(bankrupt(), age(50, 64)))
+END("old", "老後に力尽きた", bankrupt())
+END("calm", "穏やかに暮らした", bankrupt(False))
 
 L("founder", "上場企業の創業者", "event", 90, "起業した会社が上場した", counter("ipo", 1))
 L("redevelop", "再開発成金", "event", 80, "再開発か地上げで家か土地を売った", counter("redevelop", 1))
@@ -41,14 +42,14 @@ L("crypto", "暗号資産の夢追い人", "資産", 85, "暗号資産の value 
 L("knockin", "仕組債の被害者", "資産", 62, "ノックインを 2 回", counter("knock_in", 2))
 L("bankbest", "窓口のお得意様", "資産", 25, "仕組債を 3 回以上買った", counter("buy.structured", 3))
 L("company", "会社と一蓮托生", "資産", 58, "社員持株会を 30 年持った", has("espp", held_years=rng(30)), "ever")
-L("fire", "FIRE 達成者", "スキル", 52, "FIRE 宣言を取って 80 歳まで生きた", allc(survived(), skill("fire")))
+L("fire", "FIRE 達成者", "スキル", 52, "FIRE 宣言を取って 1 億に届いた", allc(reached(), skill("fire")))
 L("debt", "借金王", "スキル", 44, "銀行ローンを枠いっぱい借りた年が 10 年以上", counter("loan_max_years", 10))
-L("allin", "一点突破の勇者", "スキル", 54, "一点集中を取って 80 歳まで生きた", allc(survived(), skill("all_in")))
+L("allin", "一点突破の勇者", "スキル", 54, "一点集中を取って 1 億に届いた", allc(reached(), skill("all_in")))
 L("frugal", "節約の鬼", "スキル", 75, "節約家・ミニマリスト・自炊派を全部取った", {"all": [skill("frugal"), skill("minimalist"), skill("home_cook")]})
 L("club_owner", "球団オーナー", "大金", 82, "プロ野球の球団を買った", counter("gain.ball_club", 1))
 L("giver_big", "名前を残した人", "大金", 81, "自分の財団を作った", skill("foundation"))
 L("island", "島の主", "大金", 92, "自分の島を買った", counter("gain.island", 1))
 L("moon", "月へ行った人", "大金", 98, "月へ行くロケットを買った", counter("gain.rocket", 1))
-L("alone", "孤高の投資家", "生き方", 28, "結婚も子供もなく 80 歳まで生きた",
-  allc(survived(), {"not": {"any": [counter("gain.spouse", 1), counter("gain.child", 1)]}}))
+L("alone", "孤高の投資家", "生き方", 28, "結婚も子供もなく 1 億に届いた",
+  allc(reached(), {"not": {"any": [counter("gain.spouse", 1), counter("gain.child", 1)]}}))
 L("ordinary", "平凡な会社員", "—", 0, "どれにも当てはまらない", {})

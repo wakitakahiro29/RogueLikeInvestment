@@ -11,7 +11,7 @@ PILES = {"milestone", "followup", "work", "family", "life", "money", "era", "cha
 COND_KEYS = {"age", "era", "stress", "cash", "self", "has", "not", "any", "all", "has_skill", "last_factor",
              "factor_this_year", "counter", "flag", "count_class",
              "passive_income_ratio", "tradable_kinds", "year_in_act", "good_times", "asset_worth", "stress_at_least_threshold",
-             "survived", "yoyu", "asset_share"}
+             "reached", "bankrupt", "asset_share"}
 RANGE_KEYS = {"min", "max", "eq", "mod"}
 EFFECTS = {"cash", "cash_pct", "stress", "stress_set", "living_cost", "living_cost_pct", "flow", "salary_pct",
            "salary_mult", "gain_asset", "lose_asset", "prop", "value_pct", "value_add", "lock", "unlock_chance",
@@ -74,7 +74,7 @@ def chk_cond(c, w):
     if not isinstance(c, dict): return err(w, f"条件が変 {c}")
     for k, v in c.items():
         if k not in COND_KEYS: err(w, f"知らない条件 {k}"); continue
-        if k in ("age", "stress", "cash", "passive_income_ratio", "tradable_kinds", "year_in_act", "yoyu"): chk_range(v, w)
+        if k in ("age", "stress", "cash", "passive_income_ratio", "tradable_kinds", "year_in_act"): chk_range(v, w)
         elif k == "era":
             for e in v:
                 if e not in ERAS: err(w, f"知らない時代 {e}")

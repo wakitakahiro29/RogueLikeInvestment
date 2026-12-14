@@ -5,6 +5,7 @@
   "any",
   "asset_share",
   "asset_worth",
+  "bankrupt",
   "cash",
   "count_class",
   "counter",
@@ -17,13 +18,12 @@
   "last_factor",
   "not",
   "passive_income_ratio",
+  "reached",
   "self",
   "stress",
   "stress_at_least_threshold",
-  "survived",
   "tradable_kinds",
-  "year_in_act",
-  "yoyu"
+  "year_in_act"
  ],
  "effects": [
   "buy",

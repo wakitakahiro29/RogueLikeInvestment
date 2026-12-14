@@ -3,6 +3,8 @@ import type { Factor, Factors } from './types.ts';
 
 export const START_AGE = 20;
 export const END_AGE = 80;
+/** ゴール：総資産（cash は入れず、借金を引いた分）がこの額に届いたら、その年の決算でクリア。1 ＝ 1 万円なので 1 億円。物価では動かさない */
+export const GOAL = 10000;
 export const ACT_YEARS = 15;
 export const START_CASH = 400;
 export const LIVING_COST = 320;
@@ -80,5 +82,6 @@ export const LOAN_YEARS = { bank: 10, card: 3 } as const;
 /** engine_managed の資産。中身（残高）をエンジンが持つ */
 export const MANAGED = { bank: 'bank_loan', card: 'card_loan' } as const;
 
-/** 余裕の点 */
-export const yoyuBonus = (years: number) => 10 * Math.log2(1 + Math.max(0, years));
+/** スコア：届けば 100 ＋ 残した年数。届かなければ、いちばん近づいたときの割合（99 まで） */
+export const scoreOf = (reached: boolean, age: number, best: number) =>
+  reached ? 100 + Math.max(0, END_AGE - age) : Math.min(99, Math.floor((100 * Math.max(0, best)) / GOAL));

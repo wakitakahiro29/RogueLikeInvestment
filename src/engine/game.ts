@@ -2,7 +2,7 @@
 // 状態（state）はただの JSON なので、保存して続きから遊べる。
 import type { Chip, Ctx, CurrentEvent, Db, State } from './types.ts';
 import {
-  ACT_YEARS, END_AGE, FOREVER, LOAN_YEARS, MANAGED, PENSION_AGE, REST_STRESS, AUTO_GAP, SKILL_AGES, SKILL_CHOICES, START_AGE, START_CASH, TRADE_NODES,
+  ACT_YEARS, END_AGE, FOREVER, GOAL, LOAN_YEARS, MANAGED, PENSION_AGE, REST_STRESS, AUTO_GAP, SKILL_AGES, SKILL_CHOICES, START_AGE, START_CASH, TRADE_NODES,
 } from './rules.ts';
 import { shuffle, stream } from './rng.ts';
 import { makeMap, milestoneAt } from './map.ts';
@@ -16,7 +16,7 @@ import * as market from './market.ts';
 import { settle } from './settlement.ts';
 import { makeEnding, watchTitles } from './titles.ts';
 
-export const STATE_VERSION = 5;
+export const STATE_VERSION = 6;
 
 export function newState(db: Db, seed: number): State {
   const r = stream(seed, 'eras');
@@ -276,8 +276,7 @@ export class Game {
     const report = settle(c);
     watchTitles(c);
     s.phase = 'settlement';
-    if (report.bankrupt) s.ending = makeEnding(c, false);
-    else if (s.age >= END_AGE) s.ending = makeEnding(c, true);
+    if (report.bankrupt || report.goalAfter >= GOAL || s.age >= END_AGE) s.ending = makeEnding(c);
     return report;
   }
   nextYear() {

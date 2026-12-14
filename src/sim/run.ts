@@ -11,11 +11,9 @@ const median = (a: number[]) => (a.length ? [...a].sort((x, y) => x - y)[a.lengt
 const pct = (x: number) => `${(100 * x).toFixed(1)}%`;
 
 console.log(`runs=${runs} seed=${seed}`);
-console.log(['player', '80歳まで', '破産の中央値', '20代', '30代', '40代', '50代', '60代', '70代', '余裕の中央値', 'スコアの中央値'].join('\t'));
+console.log(['player', '1 億に届く', '届いた年齢（早い 1/4・まん中・遅い 1/4）', '破産', '破産の年齢の中央値', 'スコアの中央値'].join('\t'));
 for (const p of POLICIES.filter((x) => !only || only.split(',').includes(x.name))) {
   const ends = Array.from({ length: runs }, (_, i) => play(db, seed + i, p).s.ending!);
-  const alive = ends.filter((e) => e.survived), dead = ends.filter((e) => !e.survived).map((e) => e.age);
-  const decade = (d: number) => pct(dead.filter((a) => Math.floor(a / 10) === d).length / runs);
-  console.log([p.name, pct(alive.length / runs), median(dead), ...[2, 3, 4, 5, 6, 7].map(decade),
-    `${median(alive.map((e) => e.yoyu)).toFixed(0)}年`, median(ends.map((e) => e.score)).toFixed(0)].join('\t'));
+  const won = ends.filter((e) => e.reached).map((e) => e.age).sort((a, b) => a - b), dead = ends.filter((e) => e.bankrupt).map((e) => e.age);
+  console.log([p.name, pct(won.length / runs), [0.25, 0.5, 0.75].map((q) => won[Math.floor(won.length * q)] ?? '—').join('・'), pct(dead.length / runs), median(dead), median(ends.map((e) => e.score))].join('\t'));
 }

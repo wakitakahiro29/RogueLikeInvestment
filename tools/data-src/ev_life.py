@@ -236,10 +236,10 @@ E("life_grandchild", "孫が生まれる", AU, cond=allc(age(52), has("child", a
   text="子供から、赤ちゃんが生まれたと連絡があった。", eff=[gain("grandchild"), st(-2)],
   after="孫を抱いた。小さな手が指を握った。")
 E("life_forties", "四十代の暮らし", AU, cond=age(40, 40), once=True,
-  text="40 歳。付き合いも、住まいも、体の手入れも、若いころのようにはいかない。", eff=[lc(220)],
+  text="40 歳。付き合いも、住まいも、体の手入れも、若いころのようにはいかない。", eff=[lc(60)],
   after="これから毎年の生活費が重くなる。")
 E("life_fifties", "五十代の暮らし", AU, cond=age(50, 50), once=True,
-  text="50 歳。冠婚葬祭、家電の買い替え、健康のための出費。暮らしがまた少し重くなる。", eff=[lc(480)],
+  text="50 歳。冠婚葬祭、家電の買い替え、健康のための出費。暮らしがまた少し重くなる。", eff=[lc(120)],
   after="これから毎年の生活費が重くなる。")
 E("life_accident_payout", "もらい事故", AU, p=0.01,
   text="信号待ちで後ろから追突された。", eff=[cash(450), st(1)], after="けがは軽かった。示談金が入った。")

@@ -6,7 +6,7 @@ import {
 } from './rules.ts';
 import { d6, gauss, stream } from './rng.ts';
 import {
-  assetTotal, autoInvest, bankLimit, debtTotal, defOf, eraNow, eraPhase, exposures, isLocked, isSalaried, liquidTotal, livingCost, loanBalance, mtmOf, pendingItems, workMode, yearInAct,
+  assetTotal, autoInvest, bankLimit, debtTotal, defOf, eraNow, eraPhase, exposures, goalTotal, isLocked, isSalaried, liquidTotal, livingCost, loanBalance, mtmOf, pendingItems, workMode, yearInAct,
 } from './derive.ts';
 import { check } from './cond.ts';
 import { forAsset, sources, stat } from './stats.ts';
@@ -71,7 +71,7 @@ export function settle(c: Ctx): Report {
   const items = pendingItems(c); // value が動く前に決まっている
   const living = livingCost(c);
   const cashBefore = s.cash;
-  const assetBefore = assetTotal(c), liquidBefore = liquidTotal(c), stressBefore = s.stress;
+  const goalBefore = goalTotal(c), assetBefore = assetTotal(c), liquidBefore = liquidTotal(c), stressBefore = s.stress;
 
   const { factors, crash } = rollFactors(c);
   s.thisFactors = factors;
@@ -142,7 +142,7 @@ export function settle(c: Ctx): Report {
 
   const report: Report = {
     age: s.age, factors, crash, cashBefore, cashAfter: s.cash, items, rows, news, sold,
-    assetBefore, assetAfter: assetTotal(c), liquidBefore, liquidAfter: liquidTotal(c), lockedBefore: assetBefore - liquidBefore, lockedAfter: assetTotal(c) - liquidTotal(c), unlocked: [], stressBefore, stressAfter: s.stress, livingCost: living, bankrupt: s.cash < -1e-6,
+    assetBefore, assetAfter: assetTotal(c), liquidBefore, liquidAfter: liquidTotal(c), lockedBefore: assetBefore - liquidBefore, lockedAfter: assetTotal(c) - liquidTotal(c), unlocked: [], stressBefore, stressAfter: s.stress, livingCost: living, bankrupt: s.cash < -1e-6, goalBefore, goalAfter: goalTotal(c),
   };
   s.history.push({ age: s.age, cash: s.cash, assets: report.assetAfter, debt: debtTotal(c) });
   s.report = report;
@@ -161,6 +161,7 @@ export function settle(c: Ctx): Report {
   report.liquidAfter = liquidTotal(c);
   report.lockedAfter = assetTotal(c) - report.liquidAfter;
   merge(c);
+  report.goalAfter = goalTotal(c); // 年の終わりの値。画面のゲージと、届いたかの判定に使う
   return report;
 }
 

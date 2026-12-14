@@ -1,11 +1,11 @@
 // どの画面にも同じ形で置く見出し：左に題、右上に「時代・資産・スキル」、その下に cash・流動資産・ストレス
-import { assetTotal, liquidTotal, livingCost, stressLiving } from '../engine/derive.ts';
+import { livingCost, stressLiving } from '../engine/derive.ts';
 import { num, short, signed } from '../engine/format.ts';
 import { stressPerYear } from '../engine/ongoing.ts';
 import { HEALTH_BREAK, STRESS_MAX } from '../engine/rules.ts';
 import { stat } from '../engine/stats.ts';
 import { app } from './app.ts';
-import { BAR_H, pendingBar } from './parts.ts';
+import { BAR_H, GAUGE_H, gauge, pendingBar } from './parts.ts';
 import type { Screen } from './screen.ts';
 import { C, PAD, T, W } from './theme.ts';
 
@@ -34,7 +34,6 @@ export function stressBar(v: Screen, x: number, y: number, w: number, h: number,
 
 type Cell = [label: string, value: string, color: string];
 const cashCell = (): Cell => ['cash', short(app.game.s.cash), app.game.s.cash < 0 ? T.bad : T.gold];
-const liquidCell = (): Cell => ['流動資産', short(liquidTotal(app.game.c)), T.text];
 function cell(v: Screen, x: number, y: number, w: number, [label, n, color]: Cell) {
   v.panel(x, y, w, 44, { r: 10 });
   v.text(x + 8, y + 2, label, { size: 10, color: T.mute });
@@ -52,17 +51,16 @@ function stressCell(v: Screen, x: number, y: number, w: number) {
 export function titleBar(v: Screen, title: string) {
   v.fit(PAD, 14, title, nav(v) - PAD - 8, { size: 25, bold: true });
 }
-/** Map・event・取引所 などの見出し。上の段に cash・ストレス、次の段に流動資産・非流動資産、その下に今年の決算のキャッシュフロー予定 */
-export const HEAD = 162 + BAR_H + 6;
+/** Map・event・取引所 などの見出し。上から、総資産のゲージ（中に cash・流動資産・非流動資産・借金）、cash・ストレス、今年の決算のキャッシュフロー予定 */
+export const HEAD = 62 + GAUGE_H + 6 + 50 + BAR_H + 6;
 /** move：取引所で選んでいる額の分、今年動く cash。shift：そのとき動く流動資産 */
 export function header(v: Screen, title: string, move = 0, shift = 0) {
   titleBar(v, title);
-  const { c } = app.game, w = (W - PAD * 2 - 6) / 2, right = PAD + w + 6;
-  cell(v, PAD, 62, w, cashCell());
-  stressCell(v, right, 62, w);
-  cell(v, PAD, 112, w, liquidCell());
-  cell(v, right, 112, w, ['非流動資産', short(assetTotal(c) - liquidTotal(c)), T.mute]);
-  pendingBar(v, 162, move, shift);
+  const w = (W - PAD * 2 - 6) / 2, y = 62 + GAUGE_H + 6;
+  gauge(v, 62);
+  cell(v, PAD, y, w, cashCell());
+  stressCell(v, PAD + w + 6, y, w);
+  pendingBar(v, y + 50, move, shift);
 }
 
 /** ストレスの説明：今いくら損をしているか、毎年どう動くか、上がると何が起きるか */

@@ -2,10 +2,49 @@
  "version": "v5",
  "endings": [
   {
+   "id": "flash",
+   "name": "あっという間の",
+   "cond": {
+    "reached": true,
+    "age": {
+     "max": 44
+    }
+   }
+  },
+  {
+   "id": "prime",
+   "name": "働き盛りの",
+   "cond": {
+    "reached": true,
+    "age": {
+     "min": 45,
+     "max": 54
+    }
+   }
+  },
+  {
+   "id": "steady",
+   "name": "こつこつ型の",
+   "cond": {
+    "reached": true,
+    "age": {
+     "min": 55,
+     "max": 64
+    }
+   }
+  },
+  {
+   "id": "late",
+   "name": "大器晩成の",
+   "cond": {
+    "reached": true
+   }
+  },
+  {
    "id": "young",
    "name": "若気の至りの",
    "cond": {
-    "survived": false,
+    "bankrupt": true,
     "age": {
      "max": 29
     }
@@ -15,7 +54,7 @@
    "id": "halfway",
    "name": "志半ばの",
    "cond": {
-    "survived": false,
+    "bankrupt": true,
     "age": {
      "min": 30,
      "max": 49
@@ -26,7 +65,7 @@
    "id": "almost",
    "name": "あと一歩の",
    "cond": {
-    "survived": false,
+    "bankrupt": true,
     "age": {
      "min": 50,
      "max": 64
@@ -37,41 +76,14 @@
    "id": "old",
    "name": "老後に力尽きた",
    "cond": {
-    "survived": false
-   }
-  },
-  {
-   "id": "legend",
-   "name": "伝説の",
-   "cond": {
-    "yoyu": {
-     "min": 200
-    }
-   }
-  },
-  {
-   "id": "rich",
-   "name": "豊かに生きた",
-   "cond": {
-    "yoyu": {
-     "min": 60
-    }
+    "bankrupt": true
    }
   },
   {
    "id": "calm",
    "name": "穏やかに暮らした",
    "cond": {
-    "yoyu": {
-     "min": 20
-    }
-   }
-  },
-  {
-   "id": "narrow",
-   "name": "ぎりぎり逃げ切った",
-   "cond": {
-    "survived": true
+    "bankrupt": false
    }
   }
  ],
@@ -424,9 +436,9 @@
    "group": "スキル",
    "rarity": 52,
    "timing": "end",
-   "text": "FIRE 宣言を取って 80 歳まで生きた",
+   "text": "FIRE 宣言を取って 1 億に届いた",
    "cond": {
-    "survived": true,
+    "reached": true,
     "has_skill": "fire"
    }
   },
@@ -451,9 +463,9 @@
    "group": "スキル",
    "rarity": 54,
    "timing": "end",
-   "text": "一点集中を取って 80 歳まで生きた",
+   "text": "一点集中を取って 1 億に届いた",
    "cond": {
-    "survived": true,
+    "reached": true,
     "has_skill": "all_in"
    }
   },
@@ -540,9 +552,9 @@
    "group": "生き方",
    "rarity": 28,
    "timing": "end",
-   "text": "結婚も子供もなく 80 歳まで生きた",
+   "text": "結婚も子供もなく 1 億に届いた",
    "cond": {
-    "survived": true,
+    "reached": true,
     "not": {
      "any": [
       {

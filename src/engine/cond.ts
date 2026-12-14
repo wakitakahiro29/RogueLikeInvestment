@@ -1,7 +1,7 @@
 // 条件（schema 4 章）
 import type { Cond, Ctx, Holding, PropValue, Range } from './types.ts';
-import { actOf, assetTotal, debtTotal, defOf, eraNow, eraPhase, livingCost, passiveIncome } from './derive.ts';
-import { ACT_YEARS, END_AGE, HEALTH_BREAK, START_AGE } from './rules.ts';
+import { actOf, assetTotal, defOf, eraNow, eraPhase, goalTotal, livingCost, passiveIncome } from './derive.ts';
+import { ACT_YEARS, GOAL, HEALTH_BREAK, START_AGE } from './rules.ts';
 import { stat } from './stats.ts';
 
 export function inRange(v: PropValue | undefined, r: Range): boolean {
@@ -22,11 +22,6 @@ export function readProp(h: Holding, key: string): PropValue | undefined {
 }
 export const matches = (h: Holding, where: Record<string, Range> | undefined) =>
   Object.entries(where ?? {}).every(([k, r]) => inRange(readProp(h, k), r));
-
-/** 残ったお金（cash ＋ 資産額 − 借金） */
-export const netWorth = (c: Ctx) => c.s.cash + assetTotal(c) - debtTotal(c);
-/** 余裕の年数。終わった年の生活費で割る */
-export const yoyuYears = (c: Ctx) => Math.max(0, netWorth(c) / (c.s.report?.livingCost ?? livingCost(c)));
 
 let inPassive = false;
 
@@ -64,8 +59,8 @@ export const CONDITIONS: Record<string, (c: Ctx, v: any, self: H) => boolean> = 
   asset_worth: (c, v) => inRange(c.s.holdings.filter((h) => h.id === v.asset).reduce((a, h) => a + h.value, 0) / c.s.price, v.range),
   stress_at_least_threshold: (c, v) => c.s.stress >= stat(c, v, HEALTH_BREAK),
   // 称号で使う
-  survived: (c, v) => (c.s.age >= END_AGE) === v,
-  yoyu: (c, v) => c.s.cash >= 0 && inRange(yoyuYears(c), v),
+  reached: (c, v) => ((c.s.report?.goalAfter ?? goalTotal(c)) >= GOAL) === v,
+  bankrupt: (c, v) => (c.s.cash < -1e-6) === v,
   asset_share: (c, v) => {
     const total = assetTotal(c);
     return total > 0 && inRange(c.s.holdings.filter((h) => h.id === v.asset).reduce((a, h) => a + h.value, 0) / total, v.range);

@@ -3,7 +3,7 @@ import { num, pct, short, signed } from '../engine/format.ts';
 import { CRASH_KEIKI, FACTOR_NAMES, FACTORS } from '../engine/rules.ts';
 import type { Factor, Report } from '../engine/types.ts';
 import { app } from './app.ts';
-import { merged, newsList } from './parts.ts';
+import { GAUGE_H, gauge, merged, newsList } from './parts.ts';
 import { nav } from './header.ts';
 import { Screen } from './screen.ts';
 import { C, H, PAD, signColor, T, W } from './theme.ts';
@@ -55,7 +55,7 @@ export class SettlementScreen extends Screen {
     y += 48;
     if (detail) y = this.detail(y, r);
 
-    const foot = H - 170;
+    const foot = H - 170 - GAUGE_H - 4;
     this.frame(118, foot, y);
     this.fit(PAD, 14, `${r.age}歳の決算`, nav(this) - PAD - 8, { size: 25, bold: true });
     const w = (inner - 18) / 4;
@@ -66,17 +66,19 @@ export class SettlementScreen extends Screen {
       this.text(x + w / 2, 65, FACTOR_NAMES[f], { size: 11, align: 'center', color });
       this.text(x + w / 2, 83, pct(r.factors[f] / 100), { size: 16, num: true, align: 'center', color });
     });
+    gauge(this, foot + 4, old.goalBefore);
+    const cells = foot + GAUGE_H + 4;
     const half = (inner - 16) / 3;
     const big = (x: number, label: string, v: number, d: number, color: string) => {
-      this.panel(x, foot + 6, half, 88, { fill: C.well, r: 16 });
-      this.text(x + half / 2, foot + 10, label, { size: 12, align: 'center', color: T.mute });
-      this.fit(x + half / 2, foot + 26, short(v), half - 12, { size: 26, num: true, align: 'center', color });
-      this.text(x + half / 2, foot + 68, signed(d), { size: 13, num: true, align: 'center', color: signColor(d) });
+      this.panel(x, cells + 6, half, 88, { fill: C.well, r: 16 });
+      this.text(x + half / 2, cells + 10, label, { size: 12, align: 'center', color: T.mute });
+      this.fit(x + half / 2, cells + 26, short(v), half - 12, { size: 26, num: true, align: 'center', color });
+      this.text(x + half / 2, cells + 68, signed(d), { size: 13, num: true, align: 'center', color: signColor(d) });
     };
     big(PAD, 'cash', r.cashAfter, r.cashAfter - r.cashBefore, r.bankrupt ? T.bad : T.text);
     big(PAD + half + 8, '流動資産', r.liquidAfter, r.liquidAfter - r.liquidBefore, T.gold);
     big(PAD + (half + 8) * 2, '非流動資産', r.lockedAfter, r.lockedAfter - r.lockedBefore, T.mute);
-    this.primary(PAD, H - 64, inner, 52, r.bankrupt ? '人生を振り返る' : game.s.ending ? '80 歳になった' : `${r.age + 1}歳へ`, () => { game.nextYear(); app.go(this); });
+    this.primary(PAD, H - 64, inner, 52, r.bankrupt ? '人生を振り返る' : game.s.ending?.reached ? '1 億円に届いた！' : game.s.ending ? '80 歳になった' : `${r.age + 1}歳へ`, () => { game.nextYear(); app.go(this); });
   }
   /** くわしい内訳。下端の y を返す */
   private detail(y: number, r: Report): number {

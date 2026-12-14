@@ -6,7 +6,7 @@ import { loadDb, missingVocab } from '../src/engine/data.ts';
 import { raw, readDb } from '../src/sim/load.ts';
 import { play } from '../src/sim/play.ts';
 import { shopOf, shopPrice, wind } from '../src/engine/market.ts';
-import { POLICIES, randomPolicy } from '../src/sim/policies.ts';
+import { POLICIES } from '../src/sim/policies.ts';
 import { assetTotal, bankLimit, cardLimit, liquidTotal, livingCost, loanBalance, pendingItems, pendingTotal, salary, shortage } from '../src/engine/derive.ts';
 import { createHolding } from '../src/engine/holdings.ts';
 import { run, silent } from '../src/engine/effects.ts';
@@ -14,7 +14,7 @@ import { describe as describeEffects } from '../src/engine/describe.ts';
 import { drawTrial, startEvent } from '../src/engine/events.ts';
 import { check } from '../src/engine/cond.ts';
 import { money } from '../src/engine/expr.ts';
-import { yoyuBonus } from '../src/engine/rules.ts';
+import { GOAL, scoreOf } from '../src/engine/rules.ts';
 import { crashP, rollFactors } from '../src/engine/settlement.ts';
 import { exposureTotal, factorOutlook, outlookNow } from '../src/engine/outlook.ts';
 
@@ -50,7 +50,7 @@ describe('エンジンとデータの約束', () => {
 });
 
 describe('通しで遊ぶ', () => {
-  it('どの player でも、破産か 80 歳で必ず終わり、数がおかしくならない', () => {
+  it('どの player でも、1 億・破産・80 歳のどれかで必ず終わり、数がおかしくならない', () => {
     for (const p of POLICIES) for (let seed = 1; seed <= 25; seed++) {
       const g = play(db, seed, p, (x) => {
         const { s } = x;
@@ -60,10 +60,12 @@ describe('通しで遊ぶ', () => {
         if (s.stress < 0 || s.stress > 10 || s.holdings.some((h) => h.value < -1e-6)) throw new Error('範囲の外');
       });
       const e = g.s.ending!;
-      expect(e.survived ? e.age : e.age < 80).toBe(e.survived ? 80 : true);
+      expect(e.reached && e.bankrupt).toBe(false);
+      expect(e.reached).toBe(g.s.report!.goalAfter >= GOAL && !e.bankrupt);
+      if (!e.reached && !e.bankrupt) expect(e.age).toBe(80);
       expect(e.endingName).not.toBe('');
       expect(e.lifeName).not.toBe('');
-      if (!e.survived) expect(e.score).toBe(e.age);
+      if (e.reached) expect(e.score).toBeGreaterThanOrEqual(100); else expect(e.score).toBeLessThan(100);
     }
   });
 
@@ -133,7 +135,7 @@ describe('お金の rule', () => {
     expect(h.settle().bankrupt).toBe(true);
     h.nextYear();
     expect(h.s.phase).toBe('end');
-    expect(h.s.ending!.score).toBe(20);
+    expect(h.s.ending!.score).toBe(0);
   });
 
   it('cash より多くは買えない。借りられるのは枠まで', () => {
@@ -254,10 +256,25 @@ describe('お金の rule', () => {
     expect(salary(g.c)).toBeCloseTo(360);
   });
 
-  it('余裕の点は、余裕の年数が 2 倍になるごとに約 +10', () => {
-    expect(yoyuBonus(0)).toBe(0);
-    expect(yoyuBonus(1)).toBe(10);
-    expect(yoyuBonus(500)).toBeCloseTo(89.7, 1);
+  it('スコア：届けば 100 ＋ 残した年数、届かなければ近づいた割合', () => {
+    expect(scoreOf(true, 45, GOAL)).toBe(135);
+    expect(scoreOf(false, 80, GOAL * 0.724)).toBe(72);
+    expect(scoreOf(false, 50, -100)).toBe(0);
+    expect(scoreOf(false, 80, GOAL * 1.2)).toBe(99);
+  });
+  it('総資産から借金を引いた額が 1 億に届いた年にクリア。cash は買うまで数えない', () => {
+    const at = (value: number, cash: number, loan: number) => {
+      const g = atMarket();
+      g.s.holdings = g.s.holdings.filter((h) => h.id === 'job');
+      createHolding(g.c, 'time_deposit', { value });
+      if (loan) createHolding(g.c, 'bank_loan', { props: { balance: loan, years_left: 10 } });
+      g.s.cash = cash;
+      g.settle();
+      return g;
+    };
+    expect(at(GOAL, 1000, 0).s.ending).toMatchObject({ reached: true, age: 20, score: 160 });
+    expect(at(GOAL - 500, 5000, 0).s.ending).toBeNull();
+    expect(at(GOAL + 300, 1000, 500).s.ending).toBeNull();
   });
 });
 
@@ -466,20 +483,16 @@ describe('スキルの効果', () => {
   it('スキルは 25・30・40・45・55 歳、boss は期の終わりにもらう', () => {
     const ages: string[] = [];
     let g: Game | null = null;
-    for (let seed = 1; !g; seed++) { const x = play(db, seed, POLICIES[2]); if (x.s.ending!.survived) g = play(db, seed, POLICIES[2], (y) => { if (y.s.phase === 'skill') ages.push(`${y.s.age}${db.skill.get(y.s.candidates[0])!.boss ? 'b' : ''}`); }); }
+    for (let seed = 1; !g; seed++) { const x = play(db, seed, POLICIES[2]); if (!x.s.ending!.reached && !x.s.ending!.bankrupt) g = play(db, seed, POLICIES[2], (y) => { if (y.s.phase === 'skill') ages.push(`${y.s.age}${db.skill.get(y.s.candidates[0])!.boss ? 'b' : ''}`); }); }
     expect(ages).toEqual(['25', '30', '35b', '40', '45', '50b', '55', '65b']);
   });
 });
 
-it('適当に遊ぶと、考えて遊ぶより早く破産する', () => {
-  const years = (p: typeof randomPolicy) => Array.from({ length: 80 }, (_, i) => play(db, i, p).s.ending!.age).reduce((a, x) => a + x, 0) / 80;
-  expect(years(randomPolicy) + 10).toBeLessThan(years(POLICIES[2]));
-});
-
-it('時代を読んで入れ替える方が、同じ資産を持ち続けるより生き残る', () => {
-  const alive = (name: string) => Array.from({ length: 80 }, (_, i) => play(db, i, POLICIES.find((p) => p.name === name)!).s.ending!.survived).filter(Boolean).length;
-  expect(alive('時代を読む')).toBeGreaterThan(alive('インデックス') * 2);
-}, 30000);
+const average = (name: string, n = 100) => Array.from({ length: n }, (_, i) => play(db, i, POLICIES.find((p) => p.name === name)!).s.ending!.score).reduce((a, x) => a + x, 0) / n;
+it('考えて遊ぶほど点が高い：適当 ＜ 預金だけ ＜ 持ち続ける ＜ おまかせ ＜ 時代を読む', () => {
+  const list = ['適当', '預金だけ', 'インデックス', 'おまかせ', '時代を読む'].map((n) => average(n));
+  expect(list).toEqual([...list].sort((a, b) => a - b));
+}, 60000);
 
 describe('player に見せる', () => {
   const start = (id: string, set: (g: Game) => void) => {
@@ -564,12 +577,8 @@ it('前の版の保存に、なくなった資産があっても続けられる'
   next.settle();
 });
 
-it('スキルと限定の資産の両方を使わないと、勝ちにくい', () => {
-  const alive = (name: string) => Array.from({ length: 120 }, (_, i) => play(db, i, POLICIES.find((p) => p.name === name)!).s.ending!.survived).filter(Boolean).length;
-  const both = alive('時代を読む・上級');
-  expect(alive('上級・スキルなし')).toBeLessThan(both * 0.85);
-  expect(alive('上級・限定の資産なし')).toBeLessThan(both);
-  expect(alive('上級・どちらもなし')).toBeLessThan(both * 0.7);
+it('スキルも限定の資産も使わないと、点が下がる', () => {
+  expect(average('上級・どちらもなし')).toBeLessThan(average('時代を読む・上級') - 1);
 }, 60000);
 
 it('流動資産額はロック中を除き、総資産額はロック中も入れる', () => {

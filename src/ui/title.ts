@@ -18,8 +18,9 @@ export class TitleScreen extends Screen {
     this.text(40, 350, '20歳', { size: 13, align: 'center', color: T.mute });
     this.text(40 + 13 * 24, 350, '80歳', { size: 13, align: 'center', color: T.mute });
 
+    this.text(40 + 13 * 24, 156, '1 億円', { size: 14, bold: true, align: 'center', color: T.gold });
     this.text(PAD, 72, '資産運用\n人生ゲーム', { size: 40, bold: true, line: 2 });
-    this.text(PAD, 400, 'salary と資産運用で、80 歳まで\n破産せずに生きのびる。', { size: 16, color: T.soft });
+    this.text(PAD, 400, 'salary と資産運用で、80 歳までに\n総資産 1 億円をめざす。', { size: 16, color: T.soft });
 
     const save = app.saved();
     let y = 490;

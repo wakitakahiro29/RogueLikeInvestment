@@ -93,8 +93,8 @@
 | `year_in_act` | 期の中で何年目か（0〜14） |
 | `good_times` | 今が景気のよい段階か（`eras.json` の `phases[].good`）。`false` を付けた event は、よい時代には起きない |
 | `asset_worth` | その資産の value の合計（20 歳の物価に直した額）の範囲。`{"asset": id, "range": 範囲}` |
-| `survived` | 80 歳まで生きたか（称号で使う） |
-| `yoyu` | 余裕の年数の範囲。cash < 0 なら当てはまらない（称号で使う） |
+| `reached` | 総資産 − 借金 が 1 億（`GOAL`）に届いているか（称号で使う） |
+| `bankrupt` | cash < 0 か（称号で使う） |
 | `asset_share` | 総資産のうち、その資産が占める割合。`{"asset": id, "range": 範囲}` |
 | `stress_at_least_threshold` | ストレスが、その stat（例：`health_break_threshold`、既定 7）以上 |
 

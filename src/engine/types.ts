@@ -140,10 +140,12 @@ export interface Report {
   stressAfter: number;
   livingCost: number;
   bankrupt: boolean;
+  goalBefore: number; // ゴールに数える額（総資産 − 借金）
+  goalAfter: number;
 }
 
 export interface Ending {
-  age: number; survived: boolean; net: number; livingCost: number; yoyu: number; bonus: number; score: number;
+  age: number; reached: boolean; bankrupt: boolean; best: number; score: number; // best：いちばん多かったときの、ゴールに数える額
   endingName: string; lifeName: string; titles: string[];
 }
 

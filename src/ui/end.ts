@@ -1,7 +1,8 @@
 import { num, short, signed } from '../engine/format.ts';
 import { app, newSeed } from './app.ts';
 import { nav } from './header.ts';
-import { Screen } from './screen.ts';
+import { END_AGE, GOAL } from '../engine/rules.ts';
+import { dashedLine, Screen } from './screen.ts';
 import { C, H, PAD, T, W } from './theme.ts';
 
 export class EndScreen extends Screen {
@@ -13,38 +14,39 @@ export class EndScreen extends Screen {
     const inner = W - PAD * 2;
     nav(this);
 
-    this.fit(PAD, 20, e.survived ? '80 歳まで生き残った' : `${e.age}歳で破産した`, 140, { size: 15, bold: true, color: e.survived ? T.good : T.bad });
+    this.fit(PAD, 20, e.reached ? `${e.age}歳で 1 億円に届いた` : e.bankrupt ? `${e.age}歳で破産した` : '80 歳になった', 140, { size: 15, bold: true, color: e.reached ? T.good : T.bad });
     this.fit(W / 2, 60, e.endingName, inner, { size: 24, bold: true, align: 'center' });
     this.fit(W / 2, 94, e.lifeName, inner, { size: 32, bold: true, align: 'center', color: T.gold });
 
     this.panel(PAD, 146, inner, 104, { fill: C.panel, r: 16 });
     this.text(W / 2, 152, 'スコア', { size: 12, align: 'center', color: T.mute });
     this.text(W / 2, 166, num(e.score), { size: 44, num: true, align: 'center' });
-    const years = e.yoyu >= 10000 ? short(e.yoyu) : num(e.yoyu);
-    this.fit(W / 2, 222, e.survived ? `人生 ${e.age} 年 ＋ 余裕 ${years} 年（＋${num(e.bonus)}）＝ ${num(e.score)}` : `人生 ${e.age} 年 ＋ 余裕 0 年 ＝ ${num(e.score)}`, inner - 20, { size: 13, align: 'center', color: T.soft });
+    this.fit(W / 2, 222, e.reached ? `クリア 100 点 ＋ 80 歳までに残した ${END_AGE - e.age} 年 ＝ ${num(e.score)} 点` : `いちばん多いときで総資産 ${num(e.best)} ＝ 1 億円の ${e.score}%`, inner - 20, { size: 13, align: 'center', color: T.soft });
 
     // 一生の総資産と cash
     this.panel(PAD, 262, inner, 168, { fill: C.panel, r: 16 });
-    this.text(PAD + 14, 270, '一生の 総資産 ＋ cash − 借金', { size: 12, color: T.mute });
-    const pts = s.history.map((h) => ({ age: h.age, v: Math.max(0, h.assets + h.cash - h.debt) }));
-    const max = Math.max(1, ...pts.map((p) => p.v));
+    this.text(PAD + 14, 270, '一生の総資産（借金を引いた額）', { size: 12, color: T.mute });
+    const pts = s.history.map((h) => ({ age: h.age, v: Math.max(0, h.assets - h.debt) }));
+    const max = Math.max(GOAL, ...pts.map((p) => p.v));
     const x = (age: number) => PAD + 18 + ((age - 20) / 60) * (inner - 36), y = (v: number) => 404 - (v / max) * 100;
     const g = this.add.graphics();
     this.layer.add(g);
     g.lineStyle(1, C.line, 1).lineBetween(x(20), 404, x(80), 404);
+    dashedLine(g, x(20), y(GOAL), x(80), y(GOAL));
+    this.text(x(20), y(GOAL) + 2, '1 億円', { size: 11, color: T.gold });
     g.lineStyle(2.5, C.gold, 1).beginPath();
     pts.forEach((p, i) => (i ? g.lineTo(x(p.age), y(p.v)) : g.moveTo(x(p.age), y(p.v))));
     g.strokePath();
     const last = pts[pts.length - 1];
-    g.fillStyle(e.survived ? C.gold : C.red, 1).fillCircle(x(last.age), y(last.v), 5);
+    g.fillStyle(!e.bankrupt ? C.gold : C.red, 1).fillCircle(x(last.age), y(last.v), 5);
     for (const a of [20, 40, 60, 80]) this.text(x(a), 406, `${a}`, { size: 11, num: true, align: 'center', color: T.faint });
-    this.text(W - PAD - 14, 270, `いちばん多い年 ${short(max)}`, { size: 12, align: 'right', color: T.mute });
+    this.text(W - PAD - 14, 270, `いちばん多い年 ${short(e.best)}`, { size: 12, align: 'right', color: T.mute });
 
     let cy = 442;
-    if (e.survived) {
+    if (!e.bankrupt) {
       this.panel(PAD, cy, inner, 92, { fill: C.panel, r: 16 });
-      this.row(cy + 12, '残ったお金（cash ＋ 総資産 − 借金）', num(e.net), T.gold);
-      this.row(cy + 38, '最後の年の生活費', num(e.livingCost), T.text);
+      this.row(cy + 12, '総資産（借金を引いた額）', num(r.goalAfter), T.gold);
+      this.row(cy + 38, '残った cash', num(r.cashAfter), T.text);
       this.row(cy + 64, 'こなした event', `${s.log.length}`, T.text);
       cy += 102;
     } else {
@@ -60,7 +62,7 @@ export class EndScreen extends Screen {
     this.text(PAD, cy + 2, `取った称号：${names.join('、')}`, { size: 13, color: T.soft, wrap: inner, max: 3 });
 
     this.text(W / 2, H - 152, `世界の番号 ${s.seed}${s.retries ? `　やり直し ${s.retries} 回` : ''}`, { size: 12, align: 'center', color: T.faint });
-    const back = e.survived ? null : app.back();
+    const back = e.reached ? null : app.back();
     if (back) {
       this.primary(PAD, H - 130, inner, 54, `${back.age}歳の取引所からやり直す`, () => app.retry(this));
       const third = (inner - 16) / 3;
