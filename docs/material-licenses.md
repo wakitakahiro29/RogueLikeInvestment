@@ -1,6 +1,6 @@
 # フリー素材（シルエット系）の利用規約まとめ
 
-2026-12-14 に各サイトのページを読んでまとめた。素材はまだゲームに入れていない。規約は変わることがあるので、**素材を入れるときと公開する前に、元のページをもう一度読む**。
+2026-12-14 に各サイトのページを読んでまとめた。規約は変わることがあるので、**素材を入れるときと公開する前に、元のページをもう一度読む**。
 
 ## 一覧
 
@@ -57,6 +57,15 @@
 
 ## 使っている素材
 
+game-icons.net の 163 個。絵と作者の記録は `tools/art/icons.json`。クレジットはタイトル画面の「絵のクレジット」に出している。
+
 | 素材の名前 | サイト | 作者 | 使っている場所 |
 | --- | --- | --- | --- |
-| （まだない） | | | |
+| airplane-departure、alarm-clock、baby-face、backpack、bandit、bank、barn、bear-head、bed、bookshelf、briefcase、calendar、canned-fish、cardboard-box、cargo-ship、cavalry、champagne-cork、chart、chimney、church、city-car、clothes、coffee-cup、coins、cooking-pot、crane、cycling、desk、diamond-ring、diploma、discussion、earth-asia-oceania、exit-door、factory、family-house、film-strip、golf-flag、golf-tee、graduate-cap、greek-temple、heart-beats、hiking、histogram、hospital、house、house-keys、island、ladder、laptop、love-letter、lovers、mailbox、megaphone、microphone、modern-city、mona-lisa、money-stack、mountain-road、musical-notes、newspaper、notebook、pagoda、paint-roller、palm-tree、pencil、person、phone、photo-camera、piggy-bank、podium、present、public-speaker、robber、rocking-chair、sailboat、school-bag、shaking-hands、shinto-shrine、shop、shopping-bag、shopping-cart、sitting-dog、soccer-ball、sofa、spy、stairs、stethoscope、strongbox、suitcase、teacher、team-idea、telescope、theater-curtains、ticket、tie、trash-can、tv、village、walk、washing-machine、weight-lifting-up、wooden-crate | game-icons.net | Delapouite | event の帯の場面 |
+| auto-repair、back-pain、beer-stein、broken-bone、broken-heart、bull、cash、crown、crystal-ball、cut-diamond、earth-crack、envelope、field、gavel、globe、guitar、handcuffs、horse-head、hourglass、knife-fork、light-bulb、lightning-storm、locked-chest、lotus、martini、medal、meditation、moon、open-book、pine-tree、poker-hand、prayer、quill-ink、rocket、rocket-flight、rose、run、scales、scalpel、scroll-unfurled、sunrise、swap-bag、tooth、trophy、umbrella、wheat、wine-glass、world | game-icons.net | Lorc | event の帯の場面 |
+| rice-cooker、rolling-suitcase、slot-machine、subway-train | game-icons.net | Caro Asercion | event の帯の場面 |
+| jeep、pocket-watch、smartphone | game-icons.net | Skoll | event の帯の場面 |
+| key、syringe、tombstone | game-icons.net | Sbed | event の帯の場面 |
+| flame | game-icons.net | Carl Olsen | event の帯の場面 |
+| gold-bar | game-icons.net | Willdabeast | event の帯の場面 |
+| milk-carton | game-icons.net | Rihlsul | event の帯の場面 |
