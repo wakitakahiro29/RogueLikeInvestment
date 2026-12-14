@@ -11,8 +11,8 @@ const LIMIT: Record<string, [number, number]> = {
   cash: [-200, 300], grow: [-40, 40], stress: [-2, 2], living: [-25, 15], salary: [-20, 20], gain: [-20, 20], loss: [-20, 20], tough: [-2, 2],
   years: [2, 25], end: [-600, 1500],
   x: [-3, 3], fixed: [-20, 15], swing: [0, 35], yield: [0, 8], lock: [0, 20],
-  p: [0.03, 0.5], luck_cash: [-500, 1500], luck_stress: [-3, 3], luck_happy: [-3, 3], luck_value: [-60, 100],
-  o_cash: [-1500, 600], o_bet: [-1500, 2500], o_stress: [-3, 3], o_happy: [-3, 3], o_living: [-100, 100], o_living_years: [1, 10], o_salary: [-15, 15], o_p: [0.05, 0.95], o_change: [-150, 200], wait: [1, 10],
+  p: [0.03, 0.5], luck_cash: [-500, 1500], luck_stress: [-3, 3], luck_value: [-60, 100],
+  o_cash: [-1500, 600], o_bet: [-1500, 2500], o_stress: [-3, 3], o_living: [-100, 100], o_living_years: [1, 10], o_salary: [-15, 15], o_p: [0.05, 0.95], o_change: [-150, 200], wait: [1, 10],
 };
 const STEP10 = new Set(['cash', 'grow', 'end', 'luck_cash', 'o_cash', 'o_bet', 'o_living', 'o_change']);
 const LENGTH = { name: 18, text: 140, label: 18 };
@@ -53,7 +53,7 @@ function cond(w: Work, raw: Raw): Cond | undefined {
   const f: Cond = {};
   for (const k of FACTORS) { const r = range(raw.last_factor?.[k]); if (r) f[k] = r; }
   if (Object.keys(f).length) out.last_factor = f;
-  for (const k of ['age', 'stress', 'happy']) { const r = range(raw[k]); if (r) out[k] = r; }
+  for (const k of ['age', 'stress']) { const r = range(raw[k]); if (r) out[k] = r; }
   const asset = (k: Raw) => (w.skills.has(k) ? null : w.ids.get(k)) ?? (db.asset.has(k) && k !== MANAGED.bank && k !== MANAGED.card ? k : null);
   const has = asset(raw.has), lacks = asset(raw.lacks);
   if (has) out.has = { asset: has };
@@ -68,8 +68,8 @@ function part(w: Work, raw: Raw, kind: Thing['kind']): Part | null {
   if (kind !== 'stock') for (const k of ['stress', 'living', 'salary', 'gain', 'loss', 'tough'] as const) set(k);
   if (raw?.luck && kind !== 'skill') {
     const l = raw.luck, x: NonNullable<Part['luck']> = { p: num(w, l.p, 'p') || LIMIT.p[0], text: str(l.text, LENGTH.text, '運だめしの文') };
-    for (const k of ['cash', 'stress', 'happy', ...(kind === 'stock' ? ['value'] : [])] as const) { const n = num(w, l[k as 'cash'], `luck_${k}`); if (n) x[k as 'cash'] = n; }
-    if (x.cash || x.stress || x.happy || x.value) p.luck = x;
+    for (const k of ['cash', 'stress', ...(kind === 'stock' ? ['value'] : [])] as const) { const n = num(w, l[k as 'cash'], `luck_${k}`); if (n) x[k as 'cash'] = n; }
+    if (x.cash || x.stress || x.value) p.luck = x;
   }
   if (!Object.keys(p).length) return null;
   const when = raw.when && cond(w, raw.when);
@@ -112,10 +112,10 @@ function fixWeak(w: Work, look: Ctx, t: Thing) {
 
 // ---------- 選択肢 ----------
 /** もののやりとりのほかの得（平均）と、手に入るものの値打ち */
-interface Sum { cash: number; calm: number; happy: number; rest: number; things: number }
-const zero = (): Sum => ({ cash: 0, calm: 0, happy: 0, rest: 0, things: 0 });
+interface Sum { cash: number; calm: number; rest: number; things: number }
+const zero = (): Sum => ({ cash: 0, calm: 0, rest: 0, things: 0 });
 const mix = (a: Sum, b: Sum, p = 1) => { for (const k in a) a[k as keyof Sum] += b[k as keyof Sum] * p; return a; };
-const others = (s: Sum) => s.cash + s.calm + s.happy + s.rest;
+const others = (s: Sum) => s.cash + s.calm + s.rest;
 
 /** 効果。source は、この event を連れてくる資産（なくす・変える の相手）。sum に、おおよその得を足していく */
 function effects(w: Work, raw: Raw, source: Thing | null, sum: Sum, deep = false): Effect[] {
@@ -125,7 +125,6 @@ function effects(w: Work, raw: Raw, source: Thing | null, sum: Sum, deep = false
     const got = (k: Raw) => { const t = w.things.get(k); if (!t) throw new Bad(`知らないもの「${k}」`); return t; };
     if (e?.cash) { const v = n('cash', deep ? 'o_bet' : 'o_cash'); sum.cash += v; return [{ cash: v }]; }
     if (e?.stress) { const v = n('stress', 'o_stress'); sum.calm -= v * WEIGHT.stress; return [{ stress: v }]; }
-    if (e?.happy) { const v = n('happy', 'o_happy'); sum.happy += v * WEIGHT.happy; return [{ happy: v }]; }
     if (e?.living) { const v = n('living', 'o_living'), years = num(w, e.years ?? 3, 'o_living_years'); sum.rest -= v * years; return v ? [{ living_cost: v, years }] : []; }
     if (e?.salary) { const v = n('salary', 'o_salary'); sum.rest += (v / 100) * (salary(c) / c.s.price) * 12; return v ? [{ salary_pct: v }] : []; }
     if (e?.gain) {

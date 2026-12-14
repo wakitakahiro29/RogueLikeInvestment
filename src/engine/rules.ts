@@ -60,8 +60,6 @@ export const AUTO_GAP = 3;
 /** 同じ event は、この年数がたつまで出さない（必ず起きるものは別） */
 export const EVENT_COOLDOWN = 6;
 
-/** 幸福度。high 以上なら毎年ストレス −1、low 以下なら ＋1。score：幸福度 1 ごとにスコアに足す数 */
-export const HAPPY = { start: 5, max: 10, high: 8, low: 2, score: 3 };
 export const STRESS_MAX = 10;
 /** 体を壊すストレスの値。スキルなどで変わる */
 export const HEALTH_BREAK = 7;
@@ -86,7 +84,6 @@ export const LOAN_YEARS = { bank: 10, card: 3 } as const;
 /** engine_managed の資産。中身（残高）をエンジンが持つ */
 export const MANAGED = { bank: 'bank_loan', card: 'card_loan' } as const;
 
-/** スコア：届けば 100 ＋ 残した年数、届かなければ、いちばん近づいたときの割合。どちらも幸福度 × 3 を足す（届かなければ 99 まで。破産したら足さない） */
-export const scoreOf = (reached: boolean, age: number, best: number, happy: number) =>
-  reached ? 100 + Math.max(0, END_AGE - age) + happy * HAPPY.score
-    : Math.min(99, Math.floor((100 * Math.max(0, best)) / GOAL) + happy * HAPPY.score);
+/** スコア：届けば 100 ＋ 残した年数、届かなければ、いちばん近づいたときの割合（99 まで） */
+export const scoreOf = (reached: boolean, age: number, best: number) =>
+  reached ? 100 + Math.max(0, END_AGE - age) : Math.min(99, Math.floor((100 * Math.max(0, best)) / GOAL));

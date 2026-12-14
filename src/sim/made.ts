@@ -13,7 +13,7 @@ const when = (db: Db, r: Rng) => pick(r, [
 const part = (db: Db, r: Rng, kind: string) => {
   const p: any = pick(r, [
     () => ({ cash: int(r, -250, 400) }), () => ({ cash: int(r, -100, 300), grow: int(r, -50, 50) }), () => ({ stress: int(r, -3, 3) }), () => ({ living: int(r, -35, 20) }),
-    () => ({ salary: int(r, -30, 30) }), () => ({ luck: { p: r() * 0.7, text: 'くじを引いた。', cash: int(r, -700, 2000), stress: int(r, -2, 2), happy: int(r, -2, 2), value: int(r, -80, 120) } }),
+    () => ({ salary: int(r, -30, 30) }), () => ({ luck: { p: r() * 0.7, text: 'くじを引いた。', cash: int(r, -700, 2000), stress: int(r, -2, 2), value: int(r, -80, 120) } }),
     ...(kind === 'skill' ? [() => ({ gain: int(r, -30, 30) }), () => ({ loss: int(r, -30, 30) }), () => ({ tough: int(r, -3, 3) })] : []),
   ])();
   return r() < 0.45 ? { ...p, when: when(db, r) } : p;
@@ -29,13 +29,13 @@ export const randomDraft = (db: Db, r: Rng) => ({
   events: [
     { key: 'e1', name: '始まり', text: '誘いが来た。', options: [
       { label: 'A を選ぶ', text: '始めた。', effects: [{ cash: int(r, -600, 300) }, { gain: 'A' }, { next: 'e2', in: int(r, 2, 6) }] },
-      { label: 'B を選ぶ', text: '身につけた。', effects: [{ stress: int(r, -1, 2) }, { happy: int(r, -2, 2) }, { gain: 'B' }] },
-      { label: '断る', text: '何も変わらない。', effects: [{ happy: int(r, -2, 1) }] },
+      { label: 'B を選ぶ', text: '身につけた。', effects: [{ stress: int(r, -1, 2) }, { gain: 'B' }] },
+      { label: '断る', text: '何も変わらない。', effects: [] },
     ] },
     { key: 'e2', needs: 'A', name: '続き', text: '節目が来た。', options: [
       { label: '賭けに出る', text: 'やってみた。', effects: [{ chance: { p: r(), then: [{ cash: int(r, 0, 3000) }], then_text: '当たった。', else: [{ stress: 2 }], else_text: '外れた。' } }, { change: int(r, -50, 250) }] },
       { label: '手放す', text: '別れを告げた。', effects: [{ lose: true }, { cash: int(r, 0, 1200) }, { gain: 'C' }] },
-      { label: '続ける', text: '今まで通り。', effects: [{ stress: 1 }, { happy: 1 }] },
+      { label: '続ける', text: '今まで通り。', effects: [{ stress: 1 }] },
     ] },
   ],
 });

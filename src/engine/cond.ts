@@ -29,7 +29,6 @@ type H = Holding | null;
 export const CONDITIONS: Record<string, (c: Ctx, v: any, self: H) => boolean> = {
   age: (c, v) => inRange(c.s.age, v),
   stress: (c, v) => inRange(c.s.stress, v),
-  happy: (c, v) => inRange(c.s.happy, v),
   cash: (c, v) => inRange(c.s.cash / c.s.price, v),
   era: (c, v) => v.includes(eraNow(c)),
   self: (_c, v, self) => !!self && matches(self, v),

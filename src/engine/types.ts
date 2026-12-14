@@ -169,7 +169,6 @@ export interface State {
   age: number;
   cash: number;
   stress: number;
-  happy: number; // 幸福度
   price: number;
   eras: string[];
   map: GameMap;

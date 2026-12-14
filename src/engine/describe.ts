@@ -40,7 +40,6 @@ const DESCRIBE: Record<string, D> = {
   cash: (c, e, s) => { const v = cashAmount(c, e, s); return one(`cash ${signed(v)}`, tone(v)); },
   cash_pct: (c, e) => { const v = (Math.max(0, c.s.cash) * e.cash_pct) / 100; return one(`cash ${signed(v)}`, tone(v)); },
   stress: (c, e) => { const v = stressChange(c, e.stress, e.src); return v ? one(`ストレス ${signed(v)}`, tone(-v)) : []; },
-  happy: (_c, e) => one(`幸福度 ${signed(e.happy)}`, tone(e.happy)),
   stress_set: (_c, e) => one(`ストレスが ${e.stress_set} になる`, 'plain'),
   living_cost: (c, e, s) => { const v = downMult(c, number(c, e.living_cost, s)) * c.s.price; return one(`${years(e.years)}生活費 ${signed(v)}`, tone(-v)); },
   living_cost_pct: (c, e) => { const v = downMult(c, e.living_cost_pct); return one(`生活費 ${pct(v / 100)}`, tone(-v)); },

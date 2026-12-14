@@ -16,7 +16,7 @@ export function makeEnding(c: Ctx): Ending {
   const real = won.filter((t) => t.rarity > 0);
   const titles = (real.length ? real : won).sort((a, b) => b.rarity - a.rarity);
   return {
-    age: reached ? s.report!.age : s.age, reached, bankrupt, best, score: scoreOf(reached, s.report!.age, best, bankrupt ? 0 : s.happy),
+    age: reached ? s.report!.age : s.age, reached, bankrupt, best, score: scoreOf(reached, s.report!.age, best),
     endingName: db.endings.find((t) => check(c, t.cond, null))?.name ?? '', lifeName: titles[0]?.name ?? '', titles: titles.map((t) => t.id),
   };
 }

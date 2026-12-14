@@ -41,7 +41,7 @@ export class TitleScreen extends Screen {
     y += 72;
     const half = (W - PAD * 2 - 10) / 2;
     this.button(PAD, y, half, 52, '遊び方', () => openHelp(this));
-    this.button(PAD + half + 10, y, half, 52, `称号 ${app.book().length}/${app.db.lives.length}`, () => this.openBook());
+    this.button(PAD + half + 10, y, half, 52, `称号 ${app.db.lives.filter((t) => app.book().includes(t.id)).length}/${app.db.lives.length}`, () => this.openBook());
     this.button(PAD, y + 62, W - PAD * 2, 48, '同じ世界で遊ぶ（番号を入れる）', () => this.askSeed(), { size: 16, color: T.soft, stroke: undefined, fill: C.bg });
     this.text(W - PAD, 446, '絵のクレジット', { size: 14, bold: true, align: 'right', color: T.white }).setAlpha(0.9);
     this.tap(W - PAD - 130, 428, 146, 44, () => this.openCredits());

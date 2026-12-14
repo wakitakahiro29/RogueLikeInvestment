@@ -10,7 +10,7 @@ export interface Part {
   cash?: number; grow?: number; // 毎年の cash と、その 1 年ごとの増え方
   stress?: number; living?: number; salary?: number; // 毎年のストレス、生活費と salary の %
   gain?: number; loss?: number; tough?: number; // value の上がり幅・下がり幅の %、体を壊すストレスの値
-  luck?: { p: number; text: string; cash?: number; stress?: number; happy?: number; value?: number }; // 毎年 p で起きること
+  luck?: { p: number; text: string; cash?: number; stress?: number; value?: number }; // 毎年 p で起きること
   when?: Cond;
 }
 export interface Market { x: Partial<Record<Factor, number>>; fixed: number; swing: number; yield: number; lock: number } // 値動きする資産の性質
@@ -21,9 +21,9 @@ export interface Thing {
 
 /** 伸びが止まるまでの年数 */
 const GROW_YEARS = 10;
-/** 値打ちを数える年数と、ストレス・幸福度 1 の重さ（20 歳の物価） */
+/** 値打ちを数える年数と、ストレス 1 の重さ（20 歳の物価） */
 const COUNT_YEARS = 12;
-export const WEIGHT = { stress: 110, stressYear: 80, happy: 60, tough: 250, value: 2000 };
+export const WEIGHT = { stress: 110, stressYear: 80, tough: 250, value: 2000 };
 
 // ---------- 条件 ----------
 const span = (r: Range, unit: string) => r.min !== undefined && r.max !== undefined ? `${r.min}〜${r.max}${unit}` : r.min !== undefined ? `${r.min}${unit}以上` : `${r.max}${unit}以下`;
@@ -32,7 +32,6 @@ const LIVES: Record<string, (c: Ctx, v: any) => string[]> = {
   last_factor: (_c, v) => Object.entries(v).map(([f, r]) => `去年の${FACTOR_NAMES[f as Factor]}が ${span(r as Range, '%').replaceAll('-', '−')}`),
   age: (_c, v) => [span(v, ' 歳')],
   stress: (_c, v) => [`ストレス ${span(v, '')}`],
-  happy: (_c, v) => [`幸福度 ${span(v, '')}`],
   has: (c, v) => [`「${c.db.asset.get(v.asset)!.name}」がある`],
   not: (c, v) => [`「${c.db.asset.get(v.has.asset)!.name}」がない`],
 };
@@ -54,9 +53,9 @@ function often(c: Ctx, w: Cond | undefined): number {
 // ---------- 札 ----------
 type Put = (group: ChipGroup, text: string, n: number) => void;
 const luckText = (x: NonNullable<Part['luck']>, price: number) => [
-  x.cash && `cash ${signed(x.cash * price)}`, x.value && `value ${pct(x.value / 100)}`, x.stress && `ストレス ${signed(x.stress)}`, x.happy && `幸福度 ${signed(x.happy)}`,
+  x.cash && `cash ${signed(x.cash * price)}`, x.value && `value ${pct(x.value / 100)}`, x.stress && `ストレス ${signed(x.stress)}`,
 ].filter(Boolean).join('、');
-const luckWorth = (x: NonNullable<Part['luck']>) => (x.cash ?? 0) - (x.stress ?? 0) * WEIGHT.stress + (x.happy ?? 0) * WEIGHT.happy + (x.value ?? 0) * 10;
+const luckWorth = (x: NonNullable<Part['luck']>) => (x.cash ?? 0) - (x.stress ?? 0) * WEIGHT.stress + (x.value ?? 0) * 10;
 
 /** 部品の札。条件つきのものも、運しだいのものも、全部出す。grown は、もう何年育ったか */
 export function partChips(c: Ctx, t: { parts: Part[]; end?: number }, grown = 0, years?: number): Chip[] {
@@ -98,7 +97,7 @@ export function toSkill(c: Ctx, t: Thing, id: string): SkillDef {
 export function toAsset(t: Thing, id: string): AssetDef {
   const luck: Luck[] = t.parts.flatMap(({ luck: x, when }) => (x ? [{
     p: x.p, text: x.text, ...(when && { when }),
-    effects: [...(x.cash ? [{ cash: x.cash }] : []), ...(x.stress ? [{ stress: x.stress }] : []), ...(x.happy ? [{ happy: x.happy }] : []), ...(x.value ? [{ value_pct: { target: 'self', pct: x.value } }] : [])],
+    effects: [...(x.cash ? [{ cash: x.cash }] : []), ...(x.stress ? [{ stress: x.stress }] : []), ...(x.value ? [{ value_pct: { target: 'self', pct: x.value } }] : [])],
   }] : []));
   const base = { id, name: t.name, tags: ['made'], text: t.text, modifiers: modifiers(t.parts), luck, parts: t.parts };
   if (t.kind === 'stock') {

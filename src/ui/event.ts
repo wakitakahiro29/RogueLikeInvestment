@@ -76,9 +76,9 @@ export class EventScreen extends Screen {
     const twist = [...skill, ...list.filter((k) => !k.text.startsWith('スキル') && /なら　|% で　/.test(k.text))].slice(0, 1), rest = list.filter((k) => !/^(資産|スキル|次の取引所)/.test(k.text) && !twist.includes(k));
     return named.length ? [...this.oneLine(named, width), ...twist, ...this.oneLine(rest, twist.length ? width : width * 0.9)] : this.oneLine(list, width);
   }
-  /** 1 行に入るだけの札。お金・幸福度・ストレスを先に選ぶ */
+  /** 1 行に入るだけの札。お金・ストレスを先に選ぶ */
   private oneLine(list: Chip[], width: number): Chip[] {
-    const rank = (k: Chip) => { const i = [/破産/, /cash|salary/, /幸福度/, /ストレス/, /生活費/, /🔒/].findIndex((x) => x.test(k.text)); return i < 0 ? 9 : i; };
+    const rank = (k: Chip) => { const i = [/破産/, /cash|salary/, /ストレス/, /生活費/, /🔒/].findIndex((x) => x.test(k.text)); return i < 0 ? 9 : i; };
     const out: Chip[] = [];
     let left = width;
     for (const k of [...list].sort((a, b) => rank(a) - rank(b))) {

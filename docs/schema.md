@@ -6,7 +6,7 @@
 - `assets.json`：資産 73（売れる 38、売れない 28、負 7）
 - `skills.json`：スキル 57（boss 4、event でだけもらえるもの 21 を含む）
 - `events.json`：event 292（節目 10、大きな出費 12、続き 4、仕事 24、家族 20、暮らし 28、お金 19、時代 56、チャンス 17、世界 14、自動 88）
-- `titles.json`：称号（前半 8、後半 26）
+- `titles.json`：称号（前半 9、後半 31）
 - `vocab.json`：下の語彙の一覧（機械向け）。エンジンは起動時にこれと自分の実装を照らし合わせ、知らない語彙があれば止まる
 
 ゲームの rule そのものは rule v5 の doc に従う。この文書は「データをどう読むか」だけを書く。
@@ -67,7 +67,7 @@
 
 **選ぶ前に見えるもの**：エンジンが `effects` から札を作る（`src/engine/describe.ts`）。確率と、当たり・外れの中身も全部出る。
 
-**二択には得と損**：どの選択肢も、ほかより一方的に得にしない。見返りは、札で見えるもの（cash・資産・スキル・ストレス・幸福度）で渡す。選択肢でスキルを渡す event は、もう持っている人に起きないよう `cond` に `not has_skill` を付ける（`build.py` が検査する）。
+**二択には得と損**：どの選択肢も、ほかより一方的に得にしない。見返りは、札で見えるもの（cash・資産・スキル・ストレス）で渡す。選択肢でスキルを渡す event は、もう持っている人に起きないよう `cond` に `not has_skill` を付ける（`build.py` が検査する）。
 
 `chance` 効果（5 章）には、結果ごとのテキスト `then_text` / `else_text` がある。選んだあとの画面では、option の `text` のあとに、起きた側のテキストを続けて出す。
 
@@ -77,7 +77,7 @@
 
 | key | 意味 |
 | --- | --- |
-| `age` `stress` `happy` `cash` | 自分の年齢・ストレス・幸福度・cash の範囲 |
+| `age` `stress` `cash` | 自分の年齢・ストレス・cash の範囲 |
 | `era` | 今の時代がこのどれか |
 | `self` | `source_asset` のプロパティの範囲。`held_years`（持った年数）、`down_streak`（value が続けて下がった年数）、`balance`（借金の残高）、`value_ratio`（value ÷ 買った値段）はエンジンが持つ |
 | `has` | 資産を持っている。`{"asset": id, "where": {プロパティの範囲}, "count": 範囲}` |
@@ -107,7 +107,6 @@
 | `cash` | cash をその場で増減（決算までは負でもよい）。`src` はタグ（`repair` `care` など。スキルの効果の倍率が掛かる） |
 | `cash_pct` | cash を % で増減 |
 | `stress` | ストレスを増減（0〜10）。`src`：`crash` `relationship` `travel` など |
-| `happy` | 幸福度を増減（0〜10、整数で −3〜3）。event には直接書かず、`tools/data-src/happy.py` の表に書く。build が選択肢の効果に足す |
 | `stress_set` | ストレスをこの値にする |
 | `living_cost` / `living_cost_pct` | 生活費を足す / % で変える。`years` があればその年数だけ |
 | `flow` | 毎年の cash の出入りを足す（`years` がなければずっと）。`tag` は名前 |
@@ -288,10 +287,10 @@ AI に event・資産・スキルを 1 つの話としてまとめて作らせ�
 | 場所 | 書けるもの |
 | --- | --- |
 | `kind` | `asset`（売れないもの）、`stock`（値動きして、取引所で売り買いするもの）、`skill` |
-| `parts` | `cash`・`grow`（cash の 1 年ごとの増減）・`stress`・`living`（%）・`salary`（%）・`gain` / `loss`（value の上がり幅・下がり幅 %）・`tough`（体を壊すストレスの値）・`luck`（`p`・`text` と `cash`・`stress`・`happy`・`value`）。`when` で条件をつける |
-| `when` | `era`・`last_factor`・`age`・`stress`・`happy`・`has`・`lacks`（資産の id か、いっしょに作る資産の key） |
+| `parts` | `cash`・`grow`（cash の 1 年ごとの増減）・`stress`・`living`（%）・`salary`（%）・`gain` / `loss`（value の上がり幅・下がり幅 %）・`tough`（体を壊すストレスの値）・`luck`（`p`・`text` と `cash`・`stress`・`value`）。`when` で条件をつける |
+| `when` | `era`・`last_factor`・`age`・`stress`・`has`・`lacks`（資産の id か、いっしょに作る資産の key） |
 | `market` | `stock` の `x`（ファクターの倍率）・`fixed`・`swing`（ぶれ）・`yield`・`lock` |
-| 選択肢の `effects` | `cash`・`stress`・`happy`・`living`（`years`）・`salary`・`gain`（key）・`lose`・`change`（毎年の cash を変える）・`chance`・`next`（続きの event と `in` 年後） |
+| 選択肢の `effects` | `cash`・`stress`・`living`（`years`）・`salary`・`gain`（key）・`lose`・`change`（毎年の cash を変える）・`chance`・`next`（続きの event と `in` 年後） |
 | event の `needs` | この資産・スキルを持っているときだけ出る。`lose` と `change` の相手にもなる |
 
 直し方（捨てるより、直して通す）：
