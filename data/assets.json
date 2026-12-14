@@ -1,0 +1,2791 @@
+{
+ "version": "v5",
+ "money_scale": "数だけで書いた金額は 20 歳の物価。エンジンが物価指数を掛ける。式で書いた金額（salary や value から作ったもの）は掛けない",
+ "prop_labels": {
+  "rank": "役職",
+  "industry": "業界",
+  "maturity": "熟成",
+  "stage": "ステージ",
+  "share": "持分",
+  "dual": "働き方",
+  "age": "年齢",
+  "gakuryoku": "学力",
+  "pay_rate": "仕送り（学力 1 ごと）",
+  "parent_age": "親の年齢",
+  "gifted": "生前贈与",
+  "skill": "腕前",
+  "years_left": "残り年数",
+  "payment": "毎年の返済",
+  "rate_type": "金利",
+  "location": "立地",
+  "chiku": "築年数",
+  "occupancy": "入居率",
+  "hedged": "為替ヘッジ",
+  "storage": "置き場所",
+  "allocation": "運用先",
+  "balance": "残高",
+  "invested": "出資した額",
+  "salary": "salary",
+  "edu_cost": "教育費",
+  "half_years": "仕送りが半分になる年数"
+ },
+ "prop_values": {
+  "rank": {
+   "1": "一般",
+   "2": "主任",
+   "3": "課長",
+   "4": "部長",
+   "5": "役員"
+  },
+  "gifted": {
+   "true": "受け取った",
+   "false": "まだ"
+  },
+  "industry": {
+   "sogo": "総合職",
+   "export": "輸出",
+   "domestic": "内需",
+   "it": "IT"
+  },
+  "stage": {
+   "seed": "創業",
+   "growth": "成長",
+   "pre_ipo": "上場前"
+  },
+  "dual": {
+   "true": "共働き",
+   "false": "片方が家を守る"
+  },
+  "rate_type": {
+   "fixed": "固定",
+   "variable": "変動"
+  },
+  "location": {
+   "station": "駅近",
+   "suburb": "郊外",
+   "river": "川沿い"
+  },
+  "hedged": {
+   "true": "あり",
+   "false": "なし"
+  },
+  "storage": {
+   "home": "家",
+   "bank": "貸金庫"
+  },
+  "allocation": {
+   "index": "インデックス",
+   "bond": "国債"
+  }
+ },
+ "assets": [
+  {
+   "id": "index_fund",
+   "name": "インデックス投信",
+   "tags": [
+    "stock",
+    "fund"
+   ],
+   "appear": {
+    "acts": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "text": "国内の株をまるごと少しずつ。景気がよければ増え、悪ければ減る。",
+   "mtm": {
+    "mu": -0.04,
+    "x": {
+     "keiki": 1
+    },
+    "vol": 0.04
+   },
+   "yield": 0.015,
+   "class": "tradable"
+  },
+  {
+   "id": "high_div",
+   "name": "高配当株",
+   "tags": [
+    "stock",
+    "dividend"
+   ],
+   "appear": {
+    "acts": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "text": "配当の多い成熟した会社。金利が上がると見向きもされなくなる。",
+   "mtm": {
+    "mu": -0.075,
+    "x": {
+     "keiki": 1,
+     "kinri": -1
+    },
+    "vol": 0.04
+   },
+   "yield": 0.03,
+   "class": "tradable"
+  },
+  {
+   "id": "growth",
+   "name": "成長株",
+   "tags": [
+    "stock"
+   ],
+   "appear": {
+    "acts": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "text": "夢を買う株。景気の波を 2 倍で受ける。",
+   "mtm": {
+    "mu": -0.08,
+    "x": {
+     "keiki": 2,
+     "kinri": -1
+    },
+    "vol": 0.075
+   },
+   "yield": 0.0,
+   "class": "tradable"
+  },
+  {
+   "id": "foreign_stock",
+   "name": "外国株",
+   "tags": [
+    "stock",
+    "foreign"
+   ],
+   "appear": {
+    "acts": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "text": "海外の大企業。円が安くなるほど、円で見た値段は上がる。",
+   "mtm": {
+    "mu": -0.045,
+    "x": {
+     "keiki": 1,
+     "enyasu": 1
+    },
+    "vol": 0.05
+   },
+   "props": {
+    "hedged": false
+   },
+   "mtm_by_prop": {
+    "prop": "hedged",
+    "cases": {
+     "true": {
+      "mu": -0.03,
+      "x": {
+       "keiki": 1
+      },
+      "vol": 0.05
+     }
+    }
+   },
+   "yield": 0.01,
+   "class": "tradable"
+  },
+  {
+   "id": "jgb10",
+   "name": "国債（10 年）",
+   "tags": [
+    "bond"
+   ],
+   "appear": {
+    "acts": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "text": "国が返す約束。途中の値段は金利と物価で動くが、10 年待てば買った値段が戻る。",
+   "mtm": {
+    "mu": -0.055,
+    "x": {
+     "kinri": -1,
+     "inflation": -1
+    },
+    "vol": 0.005
+   },
+   "maturity_years": 10,
+   "on_maturity": [
+    {
+     "sell": {
+      "target": "self",
+      "mult": 1.0,
+      "of": "bought"
+     }
+    }
+   ],
+   "yield": 0.01,
+   "class": "tradable"
+  },
+  {
+   "id": "tips",
+   "name": "物価連動債",
+   "tags": [
+    "bond",
+    "inflation_hedge"
+   ],
+   "appear": {
+    "acts": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "text": "物価が上がった分だけ増える国債。物価が下がると減る。",
+   "mtm": {
+    "mu": -0.025,
+    "x": {
+     "inflation": 1
+    },
+    "vol": 0.01
+   },
+   "maturity_years": 10,
+   "on_maturity": [
+    {
+     "sell": {
+      "target": "self",
+      "mult": 1.0,
+      "of": "value"
+     }
+    }
+   ],
+   "yield": 0.005,
+   "class": "tradable"
+  },
+  {
+   "id": "gold",
+   "name": "金",
+   "tags": [
+    "commodity",
+    "inflation_hedge"
+   ],
+   "appear": {
+    "acts": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "text": "何も生まないが、なくならない。物価が上がる時代と、みんなが怖がる年に光る。",
+   "mtm": {
+    "mu": -0.085,
+    "x": {
+     "inflation": 2
+    },
+    "vol": 0.05
+   },
+   "props": {
+    "storage": "home"
+   },
+   "yield": 0.0,
+   "class": "tradable"
+  },
+  {
+   "id": "espp",
+   "name": "社員持株会",
+   "tags": [
+    "stock",
+    "own_company"
+   ],
+   "appear": {
+    "acts": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "requires": {
+    "has": {
+     "asset": "job"
+    }
+   },
+   "text": "勤め先の株。買うと会社が 10% 上乗せしてくれる。会社が傾くと salary と一緒に落ちる。",
+   "mtm": {
+    "mu": -0.11,
+    "x": {
+     "keiki": 2
+    },
+    "vol": 0.075
+   },
+   "add_job_exposure": true,
+   "buy_bonus": 0.1,
+   "lock_on_acquire": {
+    "years": 3
+   },
+   "yield": 0.02,
+   "class": "tradable"
+  },
+  {
+   "id": "car",
+   "name": "車",
+   "tags": [
+    "durable"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "どこへでも行けて、気が晴れる。値段は毎年下がり、維持費と車検代がかかる。",
+   "mtm": {
+    "mu": -0.15,
+    "x": {},
+    "vol": 0
+   },
+   "props": {
+    "used": false,
+    "age": 0
+   },
+   "cashflow": [
+    {
+     "amount": -80
+    }
+   ],
+   "tick": [
+    {
+     "prop": {
+      "target": "self",
+      "key": "age",
+      "add": 1
+     }
+    }
+   ],
+   "modifiers": [
+    {
+     "stat": "stress_per_year",
+     "op": "add",
+     "value": -1
+    }
+   ],
+   "yield": 0.0,
+   "class": "tradable"
+  },
+  {
+   "id": "reit",
+   "name": "REIT",
+   "tags": [
+    "real_estate",
+    "dividend"
+   ],
+   "appear": {
+    "acts": [
+     2,
+     3,
+     4
+    ]
+   },
+   "text": "ビルの家賃を分けてもらう。借金で建てているので、金利にとても弱い。",
+   "mtm": {
+    "mu": -0.11,
+    "x": {
+     "keiki": 1,
+     "kinri": -2,
+     "inflation": 1
+    },
+    "vol": 0.05
+   },
+   "lock_on_acquire": {
+    "years": 1
+   },
+   "yield": 0.035,
+   "class": "tradable"
+  },
+  {
+   "id": "rental",
+   "name": "投資物件",
+   "tags": [
+    "real_estate"
+   ],
+   "appear": {
+    "acts": [
+     2,
+     3,
+     4
+    ]
+   },
+   "text": "部屋を貸して家賃をもらう。4 年は売れない。",
+   "mtm": {
+    "mu": -0.05,
+    "x": {
+     "keiki": 1,
+     "inflation": 1
+    },
+    "vol": 0.03
+   },
+   "lock_on_acquire": {
+    "years": 4
+   },
+   "props": {
+    "occupancy": 1.0,
+    "chiku": 0,
+    "sublease": false
+   },
+   "tick": [
+    {
+     "prop": {
+      "target": "self",
+      "key": "chiku",
+      "add": 1
+     }
+    }
+   ],
+   "yield": {
+    "mul": [
+     0.055,
+     {
+      "prop": "occupancy"
+     }
+    ]
+   },
+   "class": "tradable"
+  },
+  {
+   "id": "em_stock",
+   "name": "新興国株",
+   "tags": [
+    "stock",
+    "foreign"
+   ],
+   "appear": {
+    "acts": [
+     2,
+     3,
+     4
+    ]
+   },
+   "text": "伸び盛りの国の株。よく増え、よく減り、ときどき売れなくなる。",
+   "mtm": {
+    "mu": -0.07,
+    "x": {
+     "keiki": 2,
+     "enyasu": 1
+    },
+    "vol": 0.1
+   },
+   "lock_on_acquire": {
+    "years": 2
+   },
+   "yield": 0.01,
+   "class": "tradable"
+  },
+  {
+   "id": "high_yield",
+   "name": "ハイイールド債",
+   "tags": [
+    "bond",
+    "credit"
+   ],
+   "appear": {
+    "acts": [
+     2,
+     3,
+     4
+    ]
+   },
+   "text": "危ない会社への貸し付け。利子は高いが、景気が悪い年は、返ってこないことがある。",
+   "mtm": {
+    "mu": -0.045,
+    "x": {
+     "keiki": 1
+    },
+    "vol": 0.025
+   },
+   "lock_on_acquire": {
+    "years": 2
+   },
+   "yield": 0.035,
+   "class": "tradable"
+  },
+  {
+   "id": "fx_deposit",
+   "name": "外貨預金",
+   "tags": [
+    "foreign",
+    "cash_like"
+   ],
+   "appear": {
+    "acts": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "text": "ドルで預ける。円が安くなれば増え、円高になれば減る。",
+   "mtm": {
+    "mu": -0.06,
+    "x": {
+     "enyasu": 1
+    },
+    "vol": 0
+   },
+   "yield": {
+    "era_map": {
+     "高度成長": 0.03,
+     "デフレ": 0.01,
+     "インフレ": 0.02,
+     "バブル": 0.03,
+     "金融緩和": 0.01,
+     "円安": 0.02
+    }
+   },
+   "class": "tradable"
+  },
+  {
+   "id": "structured",
+   "name": "仕組債",
+   "tags": [
+    "bond",
+    "bank_product"
+   ],
+   "appear": {
+    "acts": [
+     2,
+     3,
+     4
+    ]
+   },
+   "text": "ふだんは高い利子。景気が −15% まで落ちた年はノックインして、value が半分になり 5 年ロックされる。",
+   "mtm": {
+    "mu": 0.0,
+    "x": {},
+    "vol": 0
+   },
+   "lock_on_acquire": {
+    "years": 5
+   },
+   "maturity_years": 5,
+   "on_maturity": [
+    {
+     "sell": {
+      "target": "self",
+      "mult": 1.0,
+      "of": "value"
+     }
+    }
+   ],
+   "yield": 0.035,
+   "class": "tradable"
+  },
+  {
+   "id": "jgb_floating",
+   "name": "個人向け国債（変動）",
+   "tags": [
+    "bond",
+    "cash_like"
+   ],
+   "appear": {
+    "acts": [
+     3,
+     4
+    ]
+   },
+   "text": "値段が動かない国債。利子は金利と一緒に上がる。",
+   "mtm": {
+    "mu": 0.0,
+    "x": {},
+    "vol": 0
+   },
+   "lock_on_acquire": {
+    "years": 1
+   },
+   "yield": {
+    "max": [
+     0.003,
+     {
+      "var": "factor_last.kinri"
+     }
+    ]
+   },
+   "class": "tradable"
+  },
+  {
+   "id": "variable_annuity",
+   "name": "変額年金保険",
+   "tags": [
+    "insurance",
+    "bank_product"
+   ],
+   "appear": {
+    "acts": [
+     3,
+     4
+    ]
+   },
+   "text": "65 歳から毎年、value の 7% を受け取る。手数料が高く、それまで売れない。",
+   "mtm": {
+    "mu": -0.01,
+    "x": {
+     "keiki": 1
+    },
+    "vol": 0.05
+   },
+   "fee": 0.015,
+   "lock_on_acquire": {
+    "until_age": 65
+   },
+   "cashflow": [
+    {
+     "when": {
+      "age": {
+       "min": 65
+      }
+     },
+     "amount": {
+      "mul": [
+       {
+        "value": "self"
+       },
+       0.07
+      ]
+     },
+     "reduces_value": true
+    }
+   ],
+   "surrender": 0.7,
+   "yield": 0.0,
+   "class": "tradable"
+  },
+  {
+   "id": "listed_own",
+   "name": "上場した会社の株",
+   "tags": [
+    "stock",
+    "own_company"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "育てた会社の株。値動きはとても荒い。",
+   "mtm": {
+    "mu": -0.015,
+    "x": {
+     "keiki": 3
+    },
+    "vol": 0.15
+   },
+   "lock_on_acquire": {
+    "years": 2
+   },
+   "yield": 0.0,
+   "class": "tradable"
+  },
+  {
+   "id": "golf",
+   "name": "ゴルフ会員権",
+   "tags": [
+    "luxury"
+   ],
+   "appear": {
+    "eras": [
+     "バブル"
+    ]
+   },
+   "text": "値上がりしかしないと言われる会員権。バブルの期が終わる年に 60% 下がる。",
+   "mtm": {
+    "mu": -0.05,
+    "x": {
+     "keiki": 3
+    },
+    "vol": 0.075
+   },
+   "lock_on_acquire": {
+    "years": 3
+   },
+   "on_era_end": {
+    "era": "バブル",
+    "effects": [
+     {
+      "value_pct": {
+       "target": "self",
+       "pct": -60
+      }
+     }
+    ]
+   },
+   "yield": 0.0,
+   "class": "tradable"
+  },
+  {
+   "id": "crypto",
+   "name": "暗号資産",
+   "tags": [
+    "speculative"
+   ],
+   "appear": {
+    "eras": [
+     "金融緩和",
+     "バブル"
+    ]
+   },
+   "text": "明日 2 倍になるかもしれないし、半分になるかもしれない。",
+   "mtm": {
+    "mu": -0.055,
+    "x": {
+     "keiki": 1
+    },
+    "vol": 0.35
+   },
+   "yield": 0.0,
+   "class": "tradable"
+  },
+  {
+   "id": "land",
+   "name": "土地",
+   "tags": [
+    "real_estate"
+   ],
+   "appear": {
+    "eras": [
+     "高度成長",
+     "バブル"
+    ]
+   },
+   "text": "もう増えないもの。景気と物価で大きく上がるが、4 年は売れない。",
+   "mtm": {
+    "mu": -0.07,
+    "x": {
+     "keiki": 2,
+     "inflation": 1
+    },
+    "vol": 0.05
+   },
+   "lock_on_acquire": {
+    "years": 4
+   },
+   "props": {
+    "location": "suburb"
+   },
+   "yield": 0.0,
+   "class": "tradable"
+  },
+  {
+   "id": "home",
+   "name": "持ち家",
+   "tags": [
+    "real_estate",
+    "home"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "家賃がいらなくなる。死ぬまで売れず、value は買った値段のまま。",
+   "value_fixed": true,
+   "lock_on_acquire": "forever",
+   "props": {
+    "chiku": 0,
+    "location": "suburb",
+    "bank_owned": false
+   },
+   "tick": [
+    {
+     "prop": {
+      "target": "self",
+      "key": "chiku",
+      "add": 1
+     }
+    }
+   ],
+   "modifiers": [
+    {
+     "stat": "living_cost_add",
+     "op": "add",
+     "value": -150
+    }
+   ],
+   "yield": 0.0,
+   "class": "tradable"
+  },
+  {
+   "id": "dc",
+   "name": "企業型 DC",
+   "tags": [
+    "fund",
+    "pension"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "会社が毎年 salary の 5% を積んでくれる。中身はインデックスか国債。60 歳まで売れない。",
+   "mtm": {
+    "mu": -0.005,
+    "x": {
+     "keiki": 1
+    },
+    "vol": 0.04
+   },
+   "lock_on_acquire": {
+    "until_age": 60
+   },
+   "props": {
+    "allocation": "index"
+   },
+   "mtm_by_prop": {
+    "prop": "allocation",
+    "cases": {
+     "bond": {
+      "mu": 0.01,
+      "x": {},
+      "vol": 0.005
+     }
+    }
+   },
+   "tick": [
+    {
+     "if": {
+      "cond": {
+       "age": {
+        "max": 59
+       }
+      },
+      "then": [
+       {
+        "value_add": {
+         "target": "self",
+         "amount": {
+          "mul": [
+           {
+            "var": "salary"
+           },
+           0.05
+          ]
+         }
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "yield": 0.0,
+   "class": "tradable"
+  },
+  {
+   "id": "edu_insurance",
+   "name": "学資保険",
+   "tags": [
+    "insurance"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "毎年積み立て、18 年目に {1150} を受け取る。",
+   "value_fixed": true,
+   "lock_on_acquire": {
+    "years": 18
+   },
+   "cashflow": [
+    {
+     "amount": -60,
+     "adds_value": true
+    }
+   ],
+   "maturity_years": 18,
+   "on_maturity": [
+    {
+     "cash": 1150
+    },
+    {
+     "lose_asset": "self"
+    }
+   ],
+   "surrender": 0.7,
+   "yield": 0.0,
+   "class": "tradable"
+  },
+  {
+   "id": "inverse",
+   "name": "インバース投信",
+   "tags": [
+    "fund",
+    "speculative"
+   ],
+   "appear": {
+    "acts": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "text": "景気が悪いほど増える投信。よい時代に持つと、じりじり減っていく。",
+   "mtm": {
+    "mu": -0.075,
+    "x": {
+     "keiki": -1
+    },
+    "vol": 0.04
+   },
+   "yield": 0.0,
+   "class": "tradable"
+  },
+  {
+   "id": "jgb30",
+   "name": "超長期国債（30 年）",
+   "tags": [
+    "bond"
+   ],
+   "appear": {
+    "acts": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "text": "金利に 2 倍で揺れる国債。金利が下がる時代の主役で、上がる時代は地獄。",
+   "mtm": {
+    "mu": -0.115,
+    "x": {
+     "kinri": -2,
+     "inflation": -1
+    },
+    "vol": 0.02
+   },
+   "yield": 0.015,
+   "class": "tradable"
+  },
+  {
+   "id": "time_deposit",
+   "name": "定期預金",
+   "tags": [
+    "cash_like"
+   ],
+   "appear": {
+    "acts": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "text": "3 年預けると、値段は動かず利子だけもらえる。",
+   "mtm": {
+    "mu": 0.0,
+    "x": {},
+    "vol": 0
+   },
+   "lock_on_acquire": {
+    "years": 3
+   },
+   "yield": 0.01,
+   "class": "tradable"
+  },
+  {
+   "id": "private_fund",
+   "name": "未上場株ファンド",
+   "tags": [
+    "stock",
+    "fund",
+    "illiquid"
+   ],
+   "appear": {
+    "acts": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "text": "上場前の会社に投資する。よく増えるが、7 年は何があっても引き出せない。",
+   "mtm": {
+    "mu": -0.03,
+    "x": {
+     "keiki": 1
+    },
+    "vol": 0.05
+   },
+   "lock_on_acquire": {
+    "years": 7
+   },
+   "yield": 0.0,
+   "class": "tradable"
+  },
+  {
+   "id": "private_reit",
+   "name": "私募リート",
+   "tags": [
+    "real_estate",
+    "dividend",
+    "illiquid"
+   ],
+   "appear": {
+    "acts": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "text": "値動きが小さく配当の高い不動産。5 年は解約できない。",
+   "mtm": {
+    "mu": -0.025,
+    "x": {
+     "kinri": -1
+    },
+    "vol": 0.015
+   },
+   "lock_on_acquire": {
+    "years": 5
+   },
+   "yield": 0.035,
+   "class": "tradable"
+  },
+  {
+   "id": "solar",
+   "name": "太陽光発電",
+   "tags": [
+    "real_estate",
+    "dividend",
+    "illiquid"
+   ],
+   "appear": {
+    "acts": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "text": "10 年かけて売電で元を取る。設備は年々古くなる。",
+   "mtm": {
+    "mu": -0.065,
+    "x": {},
+    "vol": 0
+   },
+   "lock_on_acquire": {
+    "years": 10
+   },
+   "yield": 0.07,
+   "class": "tradable"
+  },
+  {
+   "id": "forest",
+   "name": "森林ファンド",
+   "tags": [
+    "commodity",
+    "inflation_hedge",
+    "illiquid"
+   ],
+   "appear": {
+    "acts": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "text": "木が育つのを待つ。物価と一緒に上がるが、8 年は伐れない。",
+   "mtm": {
+    "mu": -0.02,
+    "x": {
+     "inflation": 1
+    },
+    "vol": 0.015
+   },
+   "lock_on_acquire": {
+    "years": 8
+   },
+   "yield": 0.0,
+   "class": "tradable"
+  },
+  {
+   "id": "prime_land",
+   "name": "都心の一等地",
+   "tags": [
+    "real_estate",
+    "rare"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "景気に 3 倍で動く土地。8 年たつと、そのときの値段で元の地主に買い戻される。",
+   "mtm": {
+    "mu": -0.16,
+    "x": {
+     "keiki": 3,
+     "inflation": 1
+    },
+    "vol": 0.04
+   },
+   "lock_on_acquire": {
+    "years": 2
+   },
+   "shop": {
+    "price": 500,
+    "tier": 0
+   },
+   "maturity_years": 8,
+   "on_maturity": [
+    {
+     "sell": {
+      "target": "self",
+      "mult": 1.0,
+      "of": "value"
+     }
+    }
+   ],
+   "yield": 0.0,
+   "class": "tradable"
+  },
+  {
+   "id": "short_fund",
+   "name": "空売りファンド",
+   "tags": [
+    "fund",
+    "speculative",
+    "rare"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "不景気に賭ける、会員だけのファンド。景気がよくなると、あっという間に溶ける。8 年で解散する。",
+   "mtm": {
+    "mu": -0.19,
+    "x": {
+     "keiki": -3
+    },
+    "vol": 0.05
+   },
+   "shop": {
+    "price": 500,
+    "tier": 0
+   },
+   "maturity_years": 8,
+   "on_maturity": [
+    {
+     "sell": {
+      "target": "self",
+      "mult": 1.0,
+      "of": "value"
+     }
+    }
+   ],
+   "yield": 0.0,
+   "class": "tradable"
+  },
+  {
+   "id": "gold_bar",
+   "name": "金塊",
+   "tags": [
+    "commodity",
+    "inflation_hedge",
+    "rare"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "物価に 4 倍で動く、ずっしり重いかたまり。物価が動かない時代は、ただの重し。8 年後に業者が引き取る。",
+   "mtm": {
+    "mu": -0.11,
+    "x": {
+     "inflation": 4
+    },
+    "vol": 0.04
+   },
+   "shop": {
+    "price": 500,
+    "tier": 0
+   },
+   "maturity_years": 8,
+   "on_maturity": [
+    {
+     "sell": {
+      "target": "self",
+      "mult": 1.0,
+      "of": "value"
+     }
+    }
+   ],
+   "yield": 0.0,
+   "class": "tradable"
+  },
+  {
+   "id": "perpetual",
+   "name": "永久国債",
+   "tags": [
+    "bond",
+    "rare"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "満期のない国債。8 年後に国が買い取る。金利が下がるほど高くなり、上がれば紙くずに近づく。",
+   "mtm": {
+    "mu": -0.18,
+    "x": {
+     "kinri": -3
+    },
+    "vol": 0.03
+   },
+   "shop": {
+    "price": 500,
+    "tier": 0
+   },
+   "maturity_years": 8,
+   "on_maturity": [
+    {
+     "sell": {
+      "target": "self",
+      "mult": 1.0,
+      "of": "value"
+     }
+    }
+   ],
+   "yield": 0.0,
+   "class": "tradable"
+  },
+  {
+   "id": "hawaii",
+   "name": "ハワイの別荘",
+   "tags": [
+    "real_estate",
+    "foreign",
+    "rare"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "ドルで値段がつく、8 年契約の別荘の持分。円安で大きく上がる。年に一度の休暇で、心も軽い。",
+   "mtm": {
+    "mu": -0.14,
+    "x": {
+     "enyasu": 3
+    },
+    "vol": 0.04
+   },
+   "lock_on_acquire": {
+    "years": 2
+   },
+   "modifiers": [
+    {
+     "stat": "stress_per_year",
+     "op": "add",
+     "value": -1
+    }
+   ],
+   "shop": {
+    "price": 500,
+    "tier": 0
+   },
+   "maturity_years": 8,
+   "on_maturity": [
+    {
+     "sell": {
+      "target": "self",
+      "mult": 1.0,
+      "of": "value"
+     }
+    }
+   ],
+   "yield": 0.0,
+   "class": "tradable"
+  },
+  {
+   "id": "painting",
+   "name": "名画",
+   "tags": [
+    "luxury",
+    "rare"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "壁に掛けるだけで部屋が変わる。景気と物価の両方で上がるが、買い手は気まぐれだ。",
+   "mtm": {
+    "mu": -0.05,
+    "x": {
+     "keiki": 1,
+     "inflation": 2
+    },
+    "vol": 0.2
+   },
+   "modifiers": [
+    {
+     "stat": "stress_per_year",
+     "op": "add",
+     "value": -1
+    }
+   ],
+   "yield": 0.0,
+   "class": "tradable"
+  },
+  {
+   "id": "job",
+   "name": "仕事",
+   "tags": [
+    "work"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "毎年の salary。業界によって、景気や円安で増えたり減ったりする。",
+   "props": {
+    "industry": "sogo",
+    "rank": 1,
+    "salary": 430
+   },
+   "prop_range": {
+    "rank": [
+     1,
+     5
+    ]
+   },
+   "industries": {
+    "sogo": {
+     "name": "総合職",
+     "salary": 430,
+     "x": {
+      "keiki": 1
+     },
+     "dc": true
+    },
+    "export": {
+     "name": "輸出メーカー",
+     "salary": 410,
+     "x": {
+      "keiki": 1,
+      "enyasu": 1
+     },
+     "dc": true
+    },
+    "domestic": {
+     "name": "内需",
+     "salary": 380,
+     "x": {},
+     "dc": false
+    },
+    "it": {
+     "name": "IT ベンチャー",
+     "salary": 355,
+     "x": {
+      "keiki": 2
+     },
+     "dc": false,
+     "promotion_mult": 1.5
+    }
+   },
+   "cashflow": [
+    {
+     "amount": {
+      "var": "salary"
+     },
+     "kind": "salary"
+    }
+   ],
+   "tick": [
+    {
+     "if": {
+      "cond": {
+       "age": {
+        "max": 49
+       }
+      },
+      "then": [
+       {
+        "salary_pct": 1,
+        "target": "self"
+       }
+      ]
+     }
+    },
+    {
+     "salary_pct": {
+      "mul": [
+       80,
+       {
+        "var": "factor_last.inflation"
+       }
+      ]
+     },
+     "target": "self"
+    }
+   ],
+   "class": "non_tradable"
+  },
+  {
+   "id": "side_job",
+   "name": "副業",
+   "tags": [
+    "work"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "小さな自分の仕事。毎年 1 ずつ熟成し、稼ぎが {20} ずつ増える。",
+   "props": {
+    "maturity": 0
+   },
+   "prop_range": {
+    "maturity": [
+     0,
+     5
+    ]
+   },
+   "cashflow": [
+    {
+     "amount": {
+      "mul": [
+       {
+        "add": [
+         40,
+         {
+          "mul": [
+           {
+            "prop": "maturity"
+           },
+           20
+          ]
+         }
+        ]
+       },
+       {
+        "var": "price_index"
+       }
+      ]
+     }
+    }
+   ],
+   "tick": [
+    {
+     "prop": {
+      "target": "self",
+      "key": "maturity",
+      "add": 1
+     }
+    }
+   ],
+   "quit": true,
+   "class": "non_tradable"
+  },
+  {
+   "id": "startup",
+   "name": "起業した会社",
+   "tags": [
+    "work",
+    "business"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "創業のうちは出ていくばかり。3 年ごとに育ち、上場できれば大きい。",
+   "props": {
+    "stage": "seed",
+    "share": 1.0,
+    "years_in_stage": 0
+   },
+   "cashflow": [
+    {
+     "when": {
+      "self": {
+       "stage": {
+        "eq": "seed"
+       }
+      }
+     },
+     "amount": -150
+    },
+    {
+     "when": {
+      "self": {
+       "stage": {
+        "eq": "growth"
+       }
+      }
+     },
+     "amount": {
+      "mul": [
+       200,
+       {
+        "prop": "share"
+       },
+       {
+        "var": "price_index"
+       }
+      ]
+     }
+    },
+    {
+     "when": {
+      "self": {
+       "stage": {
+        "eq": "pre_ipo"
+       }
+      }
+     },
+     "amount": {
+      "mul": [
+       500,
+       {
+        "prop": "share"
+       },
+       {
+        "var": "price_index"
+       }
+      ]
+     }
+    }
+   ],
+   "tick": [
+    {
+     "prop": {
+      "target": "self",
+      "key": "years_in_stage",
+      "add": 1
+     }
+    }
+   ],
+   "stages": {
+    "order": [
+     "seed",
+     "growth",
+     "pre_ipo"
+    ],
+    "years": 3
+   },
+   "class": "non_tradable"
+  },
+  {
+   "id": "friend_co",
+   "name": "友人の会社",
+   "tags": [
+    "business"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "毎年 12% で倒産して 0 になる。5 年たつと、毎年 12% で上場して出資の 6 倍になる。",
+   "props": {
+    "invested": 100,
+    "years": 0
+   },
+   "tick": [
+    {
+     "prop": {
+      "target": "self",
+      "key": "years",
+      "add": 1
+     }
+    }
+   ],
+   "class": "non_tradable"
+  },
+  {
+   "id": "self_invest",
+   "name": "自分への投資",
+   "tags": [
+    "work",
+    "study"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "3 年間お金を払って勉強する。終わると試験があり、67% で受かって資格になる。",
+   "props": {
+    "years_left": 3
+   },
+   "cashflow": [
+    {
+     "amount": -100
+    }
+   ],
+   "tick": [
+    {
+     "prop": {
+      "target": "self",
+      "key": "years_left",
+      "add": -1
+     }
+    }
+   ],
+   "class": "non_tradable"
+  },
+  {
+   "id": "license",
+   "name": "資格",
+   "tags": [
+    "work"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "持っている間、salary が 8% 高い。",
+   "props": {
+    "kind": "general"
+   },
+   "modifiers": [
+    {
+     "stat": "salary_mult",
+     "op": "mul",
+     "value": 1.08
+    }
+   ],
+   "class": "non_tradable"
+  },
+  {
+   "id": "spouse",
+   "name": "配偶者",
+   "tags": [
+    "family"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "二人ぶんの生活費がかかり、65 歳から年金が入る。共働きなら 64 歳まで収入がある。片方が家を守るなら、家の中が落ち着いて毎年ストレスが下がる。",
+   "props": {
+    "dual": true,
+    "salary": 200
+   },
+   "cashflow": [
+    {
+     "when": {
+      "self": {
+       "dual": {
+        "eq": true
+       }
+      },
+      "age": {
+       "max": 64
+      }
+     },
+     "amount": {
+      "prop": "salary"
+     }
+    },
+    {
+     "when": {
+      "age": {
+       "min": 65
+      }
+     },
+     "amount": 80,
+     "kind": "pension"
+    }
+   ],
+   "modifiers": [
+    {
+     "stat": "living_cost_add",
+     "op": "add",
+     "value": 80,
+     "when": {
+      "self": {
+       "dual": {
+        "eq": false
+       }
+      }
+     }
+    },
+    {
+     "stat": "stress_per_year",
+     "op": "add",
+     "value": -1,
+     "when": {
+      "self": {
+       "dual": {
+        "eq": false
+       }
+      }
+     }
+    },
+    {
+     "stat": "living_cost_add",
+     "op": "add",
+     "value": 110,
+     "when": {
+      "self": {
+       "dual": {
+        "eq": true
+       }
+      }
+     }
+    }
+   ],
+   "class": "non_tradable"
+  },
+  {
+   "id": "child",
+   "name": "子供",
+   "tags": [
+    "family"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "21 歳まで毎年お金がかかり、18 歳で教育費。22 歳からは学力が高いほど仕送りが増える。",
+   "props": {
+    "age": 0,
+    "gakuryoku": 2,
+    "pay_rate": 25,
+    "edu_cost": 1000,
+    "half_years": 0
+   },
+   "prop_range": {
+    "gakuryoku": [
+     0,
+     5
+    ]
+   },
+   "cashflow": [
+    {
+     "when": {
+      "self": {
+       "age": {
+        "max": 21
+       }
+      }
+     },
+     "amount": -100
+    },
+    {
+     "when": {
+      "self": {
+       "age": {
+        "eq": 18
+       }
+      }
+     },
+     "amount": {
+      "mul": [
+       -1,
+       {
+        "prop": "edu_cost"
+       },
+       {
+        "var": "price_index"
+       }
+      ]
+     }
+    },
+    {
+     "when": {
+      "self": {
+       "age": {
+        "min": 22
+       },
+       "half_years": {
+        "eq": 0
+       }
+      }
+     },
+     "amount": {
+      "mul": [
+       {
+        "prop": "gakuryoku"
+       },
+       {
+        "prop": "pay_rate"
+       },
+       {
+        "var": "price_index"
+       }
+      ]
+     }
+    },
+    {
+     "when": {
+      "self": {
+       "age": {
+        "min": 22
+       },
+       "half_years": {
+        "min": 1
+       }
+      }
+     },
+     "amount": {
+      "mul": [
+       {
+        "prop": "gakuryoku"
+       },
+       {
+        "prop": "pay_rate"
+       },
+       0.5,
+       {
+        "var": "price_index"
+       }
+      ]
+     }
+    }
+   ],
+   "tick": [
+    {
+     "if": {
+      "cond": {
+       "self": {
+        "age": {
+         "min": 22
+        }
+       }
+      },
+      "then": [
+       {
+        "prop": {
+         "target": "self",
+         "key": "half_years",
+         "add": -1
+        }
+       }
+      ]
+     }
+    },
+    {
+     "prop": {
+      "target": "self",
+      "key": "age",
+      "add": 1
+     }
+    }
+   ],
+   "class": "non_tradable"
+  },
+  {
+   "id": "parents",
+   "name": "実家",
+   "tags": [
+    "family"
+   ],
+   "appear": {
+    "source": "start"
+   },
+   "text": "親が暮らしている。57 歳ごろに介護、66 歳で相続が来る。",
+   "props": {
+    "parent_age": 48,
+    "gifted": false
+   },
+   "tick": [
+    {
+     "prop": {
+      "target": "self",
+      "key": "parent_age",
+      "add": 1
+     }
+    }
+   ],
+   "class": "non_tradable"
+  },
+  {
+   "id": "pet",
+   "name": "ペット",
+   "tags": [
+    "family",
+    "comfort"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "毎日の癒やし。えさ代と病院代がかかり、別れはつらい。",
+   "props": {
+    "age": 0
+   },
+   "cashflow": [
+    {
+     "amount": -60
+    }
+   ],
+   "tick": [
+    {
+     "prop": {
+      "target": "self",
+      "key": "age",
+      "add": 1
+     }
+    }
+   ],
+   "modifiers": [
+    {
+     "stat": "stress_per_year",
+     "op": "add",
+     "value": -1
+    }
+   ],
+   "class": "non_tradable"
+  },
+  {
+   "id": "hobby",
+   "name": "趣味",
+   "tags": [
+    "comfort"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "没頭できる時間。道具と会費がかかる。腕前 5 になると、仕事になることもある。",
+   "props": {
+    "skill": 0
+   },
+   "prop_range": {
+    "skill": [
+     0,
+     5
+    ]
+   },
+   "cashflow": [
+    {
+     "amount": -45
+    }
+   ],
+   "quit": true,
+   "tick": [
+    {
+     "chance": {
+      "p": 0.4,
+      "then": [
+       {
+        "prop": {
+         "target": "self",
+         "key": "skill",
+         "add": 1
+        }
+       }
+      ],
+      "then_text": "腕が上がった"
+     }
+    }
+   ],
+   "modifiers": [
+    {
+     "stat": "stress_per_year",
+     "op": "add",
+     "value": -1
+    }
+   ],
+   "class": "non_tradable"
+  },
+  {
+   "id": "medical_ins",
+   "name": "医療保険",
+   "tags": [
+    "insurance"
+   ],
+   "appear": {
+    "source": "event",
+    "acts": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "text": "体を壊したとき、cash が減らない。医療費も 3 分の 1 ですむ。",
+   "cashflow": [
+    {
+     "amount": -40
+    }
+   ],
+   "quit": true,
+   "class": "non_tradable"
+  },
+  {
+   "id": "fire_ins",
+   "name": "火災保険",
+   "tags": [
+    "insurance"
+   ],
+   "appear": {
+    "source": "event",
+    "acts": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "text": "水害と地震の修繕費がかからなくなる。",
+   "cashflow": [
+    {
+     "amount": -30
+    }
+   ],
+   "quit": true,
+   "class": "non_tradable"
+  },
+  {
+   "id": "recommend",
+   "name": "上司の推薦",
+   "tags": [
+    "work",
+    "ticket"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "昇進試験に必ず受かる。1 回使うとなくなる。",
+   "class": "non_tradable"
+  },
+  {
+   "id": "care_home_ticket",
+   "name": "老人ホームの予約",
+   "tags": [
+    "ticket"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "施設に入るとき、毎年の費用が {50} 安くなる。",
+   "class": "non_tradable"
+  },
+  {
+   "id": "ending_note",
+   "name": "エンディングノート",
+   "tags": [
+    "comfort"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "書類も持ち物も片づいて、心が軽い。",
+   "modifiers": [
+    {
+     "stat": "stress_per_year",
+     "op": "add",
+     "value": -1
+    }
+   ],
+   "class": "non_tradable"
+  },
+  {
+   "id": "gym",
+   "name": "ジムの会員",
+   "tags": [
+    "comfort"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "汗を流すと頭がすっきりする。会費がかかる。",
+   "cashflow": [
+    {
+     "amount": -50
+    }
+   ],
+   "modifiers": [
+    {
+     "stat": "stress_per_year",
+     "op": "add",
+     "value": -1
+    }
+   ],
+   "quit": true,
+   "class": "non_tradable"
+  },
+  {
+   "id": "subsc",
+   "name": "見放題のサブスク",
+   "tags": [
+    "comfort"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "映画も音楽も見放題。気は晴れるが、毎年の払いは続く。",
+   "cashflow": [
+    {
+     "amount": -35
+    }
+   ],
+   "modifiers": [
+    {
+     "stat": "stress_per_year",
+     "op": "add",
+     "value": -1
+    }
+   ],
+   "quit": true,
+   "class": "non_tradable"
+  },
+  {
+   "id": "shataku",
+   "name": "社宅",
+   "tags": [
+    "work"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "家賃はほとんどかからない。となりに上司が住んでいて、休日も気が抜けない。",
+   "modifiers": [
+    {
+     "stat": "living_cost_add",
+     "op": "add",
+     "value": -100
+    },
+    {
+     "stat": "stress_per_year",
+     "op": "add",
+     "value": 1
+    }
+   ],
+   "quit": true,
+   "class": "non_tradable"
+  },
+  {
+   "id": "parents_room",
+   "name": "実家暮らし",
+   "tags": [
+    "family"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "家賃がかからない。小言が多く、気をつかう。",
+   "modifiers": [
+    {
+     "stat": "living_cost_add",
+     "op": "add",
+     "value": -80
+    },
+    {
+     "stat": "stress_per_year",
+     "op": "add",
+     "value": 1
+    }
+   ],
+   "quit": true,
+   "class": "non_tradable"
+  },
+  {
+   "id": "grandchild",
+   "name": "孫",
+   "tags": [
+    "family"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "顔を見るだけで元気が出る。おこづかいとお祝いがかかる。",
+   "cashflow": [
+    {
+     "amount": -30
+    }
+   ],
+   "modifiers": [
+    {
+     "stat": "stress_per_year",
+     "op": "add",
+     "value": -1
+    }
+   ],
+   "class": "non_tradable"
+  },
+  {
+   "id": "free_life",
+   "name": "仕事をしない暮らし",
+   "tags": [
+    "comfort"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "salary はないが、毎日が自分の時間。やめると、次の年に求人が来る。",
+   "modifiers": [
+    {
+     "stat": "stress_per_year",
+     "op": "add",
+     "value": -1
+    }
+   ],
+   "quit": true,
+   "class": "non_tradable"
+  },
+  {
+   "id": "allowance",
+   "name": "親への仕送り",
+   "tags": [
+    "family"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "年金だけでは暮らせない親に、毎年送る。",
+   "cashflow": [
+    {
+     "amount": -50
+    }
+   ],
+   "class": "non_tradable"
+  },
+  {
+   "id": "minpaku",
+   "name": "民泊",
+   "tags": [
+    "business"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "空いた部屋に旅行者を泊める。知らない人の出入りに気をつかう。",
+   "cashflow": [
+    {
+     "amount": 180
+    }
+   ],
+   "modifiers": [
+    {
+     "stat": "stress_per_year",
+     "op": "add",
+     "value": 1
+    }
+   ],
+   "quit": true,
+   "class": "non_tradable"
+  },
+  {
+   "id": "restaurant",
+   "name": "飲食店の持分",
+   "tags": [
+    "business"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "繁盛している店の利益を、毎年分けてもらう。",
+   "cashflow": [
+    {
+     "amount": 220
+    }
+   ],
+   "props": {
+    "years_left": 12
+   },
+   "tick": [
+    {
+     "prop": {
+      "target": "self",
+      "key": "years_left",
+      "add": -1
+     }
+    }
+   ],
+   "expire_when": {
+    "self": {
+     "years_left": {
+      "max": 0
+     }
+    }
+   },
+   "class": "non_tradable"
+  },
+  {
+   "id": "racehorse",
+   "name": "競走馬",
+   "tags": [
+    "comfort",
+    "rare"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "えさ代は高いが、毎年 15% で大きなレースに勝つ。走れるのは 6 年。",
+   "cashflow": [
+    {
+     "amount": -100
+    }
+   ],
+   "quit": true,
+   "props": {
+    "years_left": 6
+   },
+   "tick": [
+    {
+     "prop": {
+      "target": "self",
+      "key": "years_left",
+      "add": -1
+     }
+    }
+   ],
+   "expire_when": {
+    "self": {
+     "years_left": {
+      "max": 0
+     }
+    }
+   },
+   "class": "non_tradable"
+  },
+  {
+   "id": "patent",
+   "name": "特許",
+   "tags": [
+    "business",
+    "rare"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "あなたの発明を使う会社が、毎年使用料を払う。10 年で切れる。",
+   "cashflow": [
+    {
+     "amount": 260
+    }
+   ],
+   "props": {
+    "years_left": 10
+   },
+   "tick": [
+    {
+     "prop": {
+      "target": "self",
+      "key": "years_left",
+      "add": -1
+     }
+    }
+   ],
+   "expire_when": {
+    "self": {
+     "years_left": {
+      "max": 0
+     }
+    }
+   },
+   "class": "non_tradable"
+  },
+  {
+   "id": "royalty",
+   "name": "ベストセラーの印税",
+   "tags": [
+    "business",
+    "rare"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "書いた本が売れ続けている。15 年は入ってくる。",
+   "cashflow": [
+    {
+     "amount": 150
+    }
+   ],
+   "props": {
+    "years_left": 15
+   },
+   "tick": [
+    {
+     "prop": {
+      "target": "self",
+      "key": "years_left",
+      "add": -1
+     }
+    }
+   ],
+   "expire_when": {
+    "self": {
+     "years_left": {
+      "max": 0
+     }
+    }
+   },
+   "class": "non_tradable"
+  },
+  {
+   "id": "office_tower",
+   "appear": {
+    "source": "shop"
+   },
+   "shop": {
+    "price": 4000,
+    "tier": 2
+   },
+   "name": "自分のビル",
+   "tags": [
+    "real_estate",
+    "dividend",
+    "rare"
+   ],
+   "text": "一等地に建つ、自分の名前のビル。家賃が毎年たっぷり入る。",
+   "mtm": {
+    "mu": -0.03,
+    "x": {
+     "keiki": 1,
+     "inflation": 1
+    },
+    "vol": 0.03
+   },
+   "lock_on_acquire": {
+    "years": 4
+   },
+   "yield": 0.06,
+   "class": "tradable"
+  },
+  {
+   "id": "oil_field",
+   "appear": {
+    "source": "shop"
+   },
+   "shop": {
+    "price": 15000,
+    "tier": 3
+   },
+   "name": "油田",
+   "tags": [
+    "commodity",
+    "inflation_hedge",
+    "rare"
+   ],
+   "text": "海の底から石油をくみ上げる権利。物価が上がるほど、もうかる。",
+   "mtm": {
+    "mu": -0.07,
+    "x": {
+     "inflation": 3,
+     "enyasu": 1
+    },
+    "vol": 0.06
+   },
+   "lock_on_acquire": {
+    "years": 3
+   },
+   "yield": 0.05,
+   "class": "tradable"
+  },
+  {
+   "id": "ball_club",
+   "appear": {
+    "source": "shop"
+   },
+   "shop": {
+    "price": 20000,
+    "tier": 3
+   },
+   "name": "プロ野球の球団",
+   "tags": [
+    "business",
+    "rare"
+   ],
+   "text": "勝っても負けても、毎日が楽しい。入場料とグッズの売り上げも入る。",
+   "cashflow": [
+    {
+     "amount": 2000
+    }
+   ],
+   "modifiers": [
+    {
+     "stat": "stress_per_year",
+     "op": "add",
+     "value": -1
+    }
+   ],
+   "class": "non_tradable"
+  },
+  {
+   "id": "island",
+   "appear": {
+    "source": "shop"
+   },
+   "shop": {
+    "price": 100000,
+    "tier": 4
+   },
+   "name": "自分の島",
+   "tags": [
+    "comfort",
+    "rare"
+   ],
+   "text": "地図に名前がのる、自分だけの島。畑と海があり、お金を使う場所がない。",
+   "modifiers": [
+    {
+     "stat": "stress_per_year",
+     "op": "add",
+     "value": -3
+    },
+    {
+     "stat": "living_cost_add",
+     "op": "add",
+     "value": -400
+    }
+   ],
+   "class": "non_tradable"
+  },
+  {
+   "id": "rocket",
+   "appear": {
+    "source": "shop"
+   },
+   "shop": {
+    "price": 300000,
+    "tier": 4
+   },
+   "name": "月へ行くロケット",
+   "tags": [
+    "comfort",
+    "rare"
+   ],
+   "text": "窓から、丸い地球が見える。もう、小さなことでは悩まない。",
+   "modifiers": [
+    {
+     "stat": "stress_per_year",
+     "op": "add",
+     "value": -5
+    }
+   ],
+   "class": "non_tradable"
+  },
+  {
+   "id": "vacant_house",
+   "name": "客の来ない古民家",
+   "tags": [
+    "burden"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "管理費だけがかかる。5 年たつと、町が引き取ってくれる。",
+   "cashflow": [
+    {
+     "amount": -40
+    }
+   ],
+   "props": {
+    "years_left": 5
+   },
+   "tick": [
+    {
+     "prop": {
+      "target": "self",
+      "key": "years_left",
+      "add": -1
+     }
+    }
+   ],
+   "expire_when": {
+    "self": {
+     "years_left": {
+      "max": 0
+     }
+    }
+   },
+   "class": "liability"
+  },
+  {
+   "id": "bad_mark",
+   "name": "始末書",
+   "tags": [
+    "burden"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "大きなミスの記録。持っている間は昇進できない。",
+   "props": {
+    "years_left": 2
+   },
+   "tick": [
+    {
+     "prop": {
+      "target": "self",
+      "key": "years_left",
+      "add": -1
+     }
+    }
+   ],
+   "expire_when": {
+    "self": {
+     "years_left": {
+      "max": 0
+     }
+    }
+   },
+   "class": "liability"
+  },
+  {
+   "id": "insomnia",
+   "name": "不眠",
+   "tags": [
+    "burden"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "夜、眠れない。しばらく続く。",
+   "modifiers": [
+    {
+     "stat": "stress_per_year",
+     "op": "add",
+     "value": 1
+    }
+   ],
+   "props": {
+    "years_left": 2
+   },
+   "tick": [
+    {
+     "prop": {
+      "target": "self",
+      "key": "years_left",
+      "add": -1
+     }
+    }
+   ],
+   "expire_when": {
+    "self": {
+     "years_left": {
+      "max": 0
+     }
+    }
+   },
+   "class": "liability"
+  },
+  {
+   "id": "scholarship",
+   "name": "奨学金",
+   "tags": [
+    "debt"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "35 歳まで毎年返す。",
+   "props": {
+    "years_left": 15
+   },
+   "cashflow": [
+    {
+     "amount": -40
+    }
+   ],
+   "tick": [
+    {
+     "prop": {
+      "target": "self",
+      "key": "years_left",
+      "add": -1
+     }
+    }
+   ],
+   "balance": {
+    "mul": [
+     40,
+     {
+      "prop": "years_left"
+     }
+    ]
+   },
+   "expire_when": {
+    "self": {
+     "years_left": {
+      "max": 0
+     }
+    }
+   },
+   "class": "liability"
+  },
+  {
+   "id": "mortgage",
+   "name": "住宅ローン",
+   "tags": [
+    "debt"
+   ],
+   "appear": {
+    "source": "event"
+   },
+   "text": "25 年かけて返す。はじめの 10 年は減税がある。",
+   "props": {
+    "years_left": 25,
+    "payment": 120,
+    "rate_type": "fixed",
+    "tax_credit_years": 10
+   },
+   "cashflow": [
+    {
+     "amount": {
+      "mul": [
+       -1,
+       {
+        "prop": "payment"
+       }
+      ]
+     }
+    },
+    {
+     "when": {
+      "self": {
+       "tax_credit_years": {
+        "min": 1
+       }
+      }
+     },
+     "amount": 40
+    }
+   ],
+   "tick": [
+    {
+     "prop": {
+      "target": "self",
+      "key": "years_left",
+      "add": -1
+     }
+    },
+    {
+     "prop": {
+      "target": "self",
+      "key": "tax_credit_years",
+      "add": -1
+     }
+    }
+   ],
+   "balance": {
+    "mul": [
+     {
+      "prop": "payment"
+     },
+     {
+      "prop": "years_left"
+     }
+    ]
+   },
+   "expire_when": {
+    "self": {
+     "years_left": {
+      "max": 0
+     }
+    }
+   },
+   "class": "liability"
+  },
+  {
+   "id": "bank_loan",
+   "name": "銀行ローン",
+   "tags": [
+    "debt"
+   ],
+   "engine_managed": true,
+   "appear": {
+    "source": "market"
+   },
+   "text": "次の年から 10 年、利子こみで毎年同じくらいの額を返す。金利は時代で変わる。",
+   "class": "liability"
+  },
+  {
+   "id": "card_loan",
+   "name": "カードローン",
+   "tags": [
+    "debt"
+   ],
+   "engine_managed": true,
+   "appear": {
+    "source": "market"
+   },
+   "text": "だれでも少しだけ借りられる。金利がとても高い。3 年後に一括で返す。それまでは毎年、利子だけ払う。",
+   "class": "liability"
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "asset-life-roguelike",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "data": "cd tools/data-src && python3 build.py ../../data && python3 catalog.py ../../data ../../docs/catalog-v5.md",
+    "sim": "node src/sim/run.ts"
+  },
+  "dependencies": {
+    "@fontsource/space-grotesk": "^5.3.1",
+    "@fontsource/zen-kaku-gothic-new": "^5.3.2",
+    "phaser": "^4.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "playwright": "^1.66.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

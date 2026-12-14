@@ -1,0 +1,37 @@
+// 分かれ道の map。1 段 ＝ 1 年。節目の段は必ず 1 つの node にまとまる。
+import type { Db, GameMap, MapNode } from './types.ts';
+import { ACT_YEARS, NODE_TYPES, START_AGE } from './rules.ts';
+import { stream, weighted } from './rng.ts';
+
+export const milestoneAt = (db: Db, age: number) => db.events.find((e) => e.pile === 'milestone' && e.age === age) ?? null;
+
+/** 大きな出費が来る年か。何が来るかは、着いてから決まる */
+export const isTrial = (db: Db, age: number) => db.events.some((e) => e.pile === 'trial' && e.age === age);
+
+export function makeMap(db: Db, seed: number, act: number): GameMap {
+  const r = stream(seed, 'map', act);
+  const rows: MapNode[][] = [];
+  let wide = true;
+  for (let i = 0; i < ACT_YEARS; i++) {
+    const age = START_AGE + (act - 1) * ACT_YEARS + i;
+    if (milestoneAt(db, age)) { rows.push([{ type: 'milestone', next: [] }]); wide = true; continue; }
+    if (isTrial(db, age)) { rows.push([{ type: 'trial', next: [] }]); wide = true; continue; }
+    const decade = Math.floor(age / 10) - 2;
+    const types = Object.keys(NODE_TYPES);
+    const row: MapNode[] = [];
+    for (let k = 0; k < (wide ? 3 : 2); k++) {
+      const type = weighted(r, types.filter((t) => !row.some((n) => n.type === t)), (t) => NODE_TYPES[t].weights[decade])!;
+      row.push({ type, next: [] });
+    }
+    rows.push(row);
+    wide = !wide;
+  }
+  for (let i = 0; i + 1 < rows.length; i++) {
+    const a = rows[i].length, b = rows[i + 1].length;
+    rows[i].forEach((n, k) => {
+      if (a === 1 || b === 1) n.next = rows[i + 1].map((_, j) => j);
+      else n.next = (a > b ? [k - 1, k] : [k, k + 1]).filter((j) => j >= 0 && j < b);
+    });
+  }
+  return { act, rows };
+}
