@@ -18,7 +18,7 @@ const LIMIT: Record<string, [number, number]> = {
 const STEP10 = new Set(['cash', 'grow', 'end', 'luck_cash', 'o_cash', 'o_bet', 'o_living', 'o_change', 'dream_cost', 'dream_amount', 'job_salary']);
 /** 金額。AI は今の物価の万円で書くので、20 歳の物価に直してから幅に寄せる */
 const MONEY_KEYS = new Set(['cash', 'grow', 'end', 'luck_cash', 'o_cash', 'o_bet', 'o_living', 'o_change', 'dream_cost', 'job_salary']);
-const LENGTH = { name: 18, text: 140, label: 18, scene: 80, because: 60 };
+const LENGTH = { name: 18, text: 140, story: 220, label: 18, scene: 80 };
 const MAX = { things: 6, events: 8, parts: 4, effects: 5, options: 3 };
 /** 1 期分の数の上限 */
 const ACT_MAX = { things: 14, events: 24 };
@@ -211,8 +211,7 @@ function event(w: Work, raw: Raw, id: string): EventDef {
   if (options.length < 2) throw new Bad('選ぶ意味のある選択肢が 2 つない');
   const scene = typeof raw.scene === 'string' ? raw.scene.slice(0, LENGTH.scene) : '';
   return {
-    id, name: str(raw.name, LENGTH.name, '題'), pile: 'made', text: str(raw.text, LENGTH.text, '選ぶ前の文'), options: options.map((x) => x.o), ...(scene && { scene }),
-    ...(typeof raw.because === 'string' && raw.because.trim() && { because: str(raw.because, LENGTH.because, '理由') }),
+    id, name: str(raw.name, LENGTH.name, '題'), pile: 'made', text: str(raw.text, LENGTH.story, '選ぶ前の文'), options: options.map((x) => x.o), ...(scene && { scene }),
     ...(source?.kind === 'asset' && { source_asset: w.ids.get(source.key) }), ...(source?.kind === 'skill' && { cond: { has_skill: w.ids.get(source.key) } }),
   };
 }

@@ -34,7 +34,7 @@ export function randomAct(db: Db, r: Rng, first: boolean) {
     ...(r() < 0.2 ? [{ chance: { p: r(), then_cash: int(r, 0, 2000), then_text: '当たった。', else_cash: -int(r, 0, 300), else_text: '外れた。' } }] : []),
   ] });
   const events = [...Array(int(r, 3, 9)).keys()].map((i) => ({
-    key: `e${i}`, name: `出来事${i}`, text: '何かが起きた。', scene: 'town person @envelope', ...(r() < 0.5 && { because: '前に選んだから' }),
+    key: `e${i}`, name: `出来事${i}`, text: '何かが起きた。', scene: 'town person @envelope',
     options: [opt('A'), opt('B'), ...(r() < 0.5 ? [opt('C')] : [])],
   }));
   return {

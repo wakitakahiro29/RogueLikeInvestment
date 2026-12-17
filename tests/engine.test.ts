@@ -95,12 +95,11 @@ describe('AI が作る 1 期分', () => {
     expect(ev.options!.some((o) => o.effects.some((e: any) => e.gain_asset?.asset === g.s.dream!.asset))).toBe(true);
   });
 
-  it('AI の簡単な書き方（荒さ・好きなファクター）を、値動きの数に直す。理由（because）は出来事に残る', () => {
+  it('AI の簡単な書き方（荒さ・好きなファクター）を、値動きの数に直す', () => {
     const g = begin(), d = (name: string) => g.db.assets.find((x) => x.name === name)!;
     expect(d('海運株').mtm!.x).toEqual({ keiki: 2 });
     expect(d('町の復興債').mtm!.x).toEqual({ inflation: 1, kinri: -1 });
     expect(d('町の復興債').mtm!.vol).toBeLessThan(d('海運株').mtm!.vol);
-    expect(g.db.events.find((e) => e.name === '屋台が雑誌に')!.because).toBe('屋台を引き受けたから');
     expect(g.db.skills.find((k) => k.name === '猫に好かれる')).toBeDefined();
   });
 

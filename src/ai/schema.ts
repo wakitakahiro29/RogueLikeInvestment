@@ -45,11 +45,10 @@ const effect = obj({
 });
 
 const event = obj({
-  key: str('英小文字の短い名前'), name: str('題', 16), text: str('選ぶ前の文', 120),
-  because: str('前の期のどの選択から来た話か。「28 歳で『○○』を選んだから」の形', 60),
+  key: str('英小文字の短い名前'), name: str('題', 16), text: str('選ぶ前の文（100〜160 字）', 200),
   scene: str('場面「場所 立つもの… @しるし」', 80),
   needs: str('この資産・スキル（key）を持っているときだけ起きる'),
-  options: arr(obj({ label: str('選択肢', 16), text: str('選んだあとの文', 100), effects: arr(effect, 4) }, ['label', 'text', 'effects']), 3),
+  options: arr(obj({ label: str('選択肢', 16), text: str('選んだあとの文（50〜100 字）', 130), effects: arr(effect, 4) }, ['label', 'text', 'effects']), 3),
 }, ['key', 'name', 'text', 'scene', 'options']);
 
 const era = obj({

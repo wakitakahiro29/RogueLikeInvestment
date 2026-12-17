@@ -50,7 +50,6 @@ AI の下書き（14 章）は、`made.ts` がこの形に直す。
 | `effects` | 選ぶ前に必ず起きる効果（あれば） |
 | `options` | 選択肢。`label`、`effects`、`text`（**選んだあとのテキスト**）、`cond`（出す条件。満たさない選択肢は出さない） |
 | `after` | 選択肢がない event の、**起きたあとのテキスト** |
-| `because` | 前のどの選択から来た話か（AI が書く）。あれば、起きた理由としてそのまま出す |
 
 **起きた理由**：エンジンが `cond`・`chance`・`source_asset` から「ストレスが 5 あるから（4 以上で起きる）」のような文を作り、event の画面に出す。event の側に理由を書かなくてよい。
 
@@ -261,7 +260,7 @@ AI が期ごとに 1 つ作る（14 章の `era`）。`eras.json` は、AI が�
 - 夢（`state.dream`）：`money` は総資産が `amount`（万円。物価で動かさない）に届けばかなう。`asset` は夢の資産（key `dream`）を手に入れ、`hold` 年持てばかなう。夢の資産を手に入れる選択肢は、値段も損得の直しも、AI が書いたまま。`dream_event` に夢の選択肢がなければ足す
 - map（`map.ts` の `makeActMap`）：期の 1 年目と 6 年目は取引所、9 年目は夢の event（pile `dream`）、ほかの 7 年に event を 1 本ずつ。余った 3 本は 2・4・7 年目の 2 本目になり、そこが分かれ道（次の年に合流する）。足りない年は休み
 - 取引所には、その期に作った投資先だけが並ぶ。前の期に作った資産は、`actContext` の `holdings[].key`（id）で名指しできる
-- 次の期を頼むとき、`actContext` の `story` に、前の 10 年で選んだこと（出来事・選択肢・選んだあとの文・手に入れたもの）を入れる。AI はこれを何より大事にし、出来事の `because` に「28 歳で『○○』を選んだから」と書く。画面は、これを起きた理由として出す
+- 次の期を頼むとき、`actContext` の `story` に、前の 10 年で選んだこと（出来事・選択肢・選んだあとの文・手に入れたもの）を入れる。AI は話の材料として使う（無理につながせない）
 - Gemini を呼ぶのは `src/ai/gemini.ts`。本番は Cloudflare Worker（`worker/index.ts`、キーは secret `GEMINI_API_KEY`）、手元は `vite.config.ts` の中継（キーは `.env.local`）。ブラウザはキーを持たない
 
 AI の答えの部品：
@@ -273,7 +272,7 @@ AI の答えの部品：
 | `skills[].parts` | `stress`・`living`（%）・`salary`（%）・`gain` / `loss`（value の上がり幅・下がり幅 %）・`tough`。`when` で条件：`factor` ＋ `dir`（去年 5% 以上 上がった・下がった）・`stress_min`・`has` |
 | `era` | `name`・`text`・`hint`・`bias`。預金の利子とローンの金利は、金利の偏りから決める |
 | 選択肢の `effects` | `cash`・`stress`・`gain`（key）・`chance`（`p`・当たり外れの cash と文） |
-| event | `because`（前のどの選択から来たか）・`needs`（この資産・スキルを持っているときだけ出る） |
+| event | `text`（選ぶ前の文。100〜160 字）・`needs`（この資産・スキルを持っているときだけ出る） |
 
 エンジンの中の形（`things`）は、ほかに 資産の `grow`・`luck`・`when`、選択肢の `living`・`salary`・`lose`・`change`・`next` も読める（AI には書かせていない）。
 

@@ -28,7 +28,7 @@ export const ACT_SAMPLE = {
     { key: 'e4', name: '観光客の財布', text: '観光客が財布を落とした。中に名刺が入っている。', scene: 'city person @cash', options: [
       { label: '届ける', text: 'お礼に、ホテルの株主優待券をもらった。', effects: [{ chance: { p: 0.4, then_cash: 80, then_text: '名刺の主は社長だった。', else_cash: 0, else_text: '気分がよかった。' } }] },
       { label: '交番に預ける', text: '手続きで半日つぶれた。', effects: [{ stress: 1 }, { cash: 10 }] }] },
-    { key: 'e5', name: '屋台が雑誌に', needs: 'yatai', because: '屋台を引き受けたから', text: '屋台が旅行雑誌に載った。行列ができる。', scene: 'town shop @newspaper', options: [
+    { key: 'e5', name: '屋台が雑誌に', needs: 'yatai', text: '屋台が旅行雑誌の「港町の隠れた名物」に載った。土曜の朝から、知らない人が 30 人も並んでいる。隣の干物屋のトメさんが「油が足りないなら、うちのを貸すよ」と笑った。今夜も開けるか、いつもどおり日が暮れたら閉めるか。', scene: 'town shop @newspaper', options: [
       { label: '夜も開ける', text: '鉄板を 2 枚にした。', effects: [{ cash: 80 }, { stress: 2 }] },
       { label: 'いつもどおり', text: '行列は 1 か月で消えた。', effects: [{ stress: -1 }] }] },
     { key: 'e6', name: '港の祭り', text: '祭りの実行委員に誘われた。', scene: 'sea person person @golf-flag', options: [
@@ -43,7 +43,7 @@ export const ACT_SAMPLE = {
     { key: 'e9', name: '昔の同級生', text: '同級生から「一緒に会社をやらないか」と電話が来た。', scene: 'city person person @phone', options: [
       { label: '話を聞く', text: '出資を頼まれた。', effects: [{ chance: { p: 0.5, then_cash: 200, then_text: '会社はうまくいった。', else_cash: -150, else_text: '半年でたたんだ。' } }] },
       { label: '断る', text: '少し気まずくなった。', effects: [{ stress: 1 }] }] },
-    { key: 'e10', name: '猫の病気', needs: 'cat', because: '子猫を連れて帰ったから', text: 'うちの猫が、ごはんを食べない。', scene: 'room sitting-dog @heart-beats', options: [
+    { key: 'e10', name: '猫の病気', needs: 'cat', text: 'うちの猫が、ごはんを食べない。', scene: 'room sitting-dog @heart-beats', options: [
       { label: '大きな病院へ', text: '元気になった。', effects: [{ cash: -80 }, { stress: -1 }] },
       { label: '様子を見る', text: '3 日後に食べはじめた。', effects: [{ stress: 2 }] }] },
   ],
