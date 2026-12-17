@@ -301,3 +301,17 @@ AI に event・資産・スキルを 1 つの話としてまとめて作らせ�
 - どの点でも負けている選択肢は外す。形がおかしいもの、選ぶ意味のある選択肢が 2 つ残らないものは、理由を返して使わない
 
 題材（金融商品・実在の名前・不適切な話など）の検査は、まだ入れていない。`npm run sim -- made=1` は、でたらめな下書き（`src/sim/made.ts`）を期ごとに混ぜて測る。
+
+### 14.1 中身を全部 AI が作る版（夢をかなえる）
+
+`Game.start(db, seed, wish)` で始めると、この版になる（`state.wish` にプレイヤーが書いた夢と世界）。20〜60 歳、10 年 × 4 期。
+
+- 期のはじめは map が空（`game.waiting`）。画面が `/api/act` に今のまとめ（`src/engine/act.ts` の `actContext`）を送り、Gemini の答えを `Game.addAct(下書き)` が読む（`made.ts` の `readAct`）。読めなければ `useClassic()` で、その期はふつうの中身で進む
+- 下書き：`dream`・`job`（最初の期だけ）、`era`、`things`、`dream_event`、`events`。形は `src/ai/schema.ts`（JSON Schema。Gemini の `responseJsonSchema` に渡す）。指示文は `src/ai/prompt.ts`
+- 金額は、AI が今の物価の万円で書き、`readAct` が 20 歳の物価に直してから幅に寄せる
+- 夢（`state.dream`）：`money` は総資産が `amount`（万円。物価で動かさない）に届けばかなう。`asset` は夢の資産（key `dream`）を手に入れ、`hold` 年持てばかなう。夢の資産を手に入れる選択肢は、値段も損得の直しも、AI が書いたまま
+- map（`map.ts` の `makeActMap`）：期の 1 年目と 6 年目は取引所、9 年目は夢の event（`pile: 'dream'`）、ほかの年は作った event を 2 つまで。足りない年は休み。続き（`next`）は、来た年にどのマスでも出る
+- 取引所には、その期に作った `stock` だけが並ぶ。前の期に作った資産は、`actContext` の `holdings[].key`（id）で名指しできる
+- 時代は期ごとに作り、`state.eras` の その期を置きかえる。自動の event・スキルの年・boss スキルは出さない
+- Gemini を呼ぶのは `src/ai/gemini.ts`。本番は Cloudflare Worker（`worker/index.ts`、キーは secret `GEMINI_API_KEY`）、手元は `vite.config.ts` の中継（キーは `.env.local`）。ブラウザはキーを持たない
+- `npm run sim -- ai=1` は、でたらめな 1 期分（`randomAct`）で止まらずに進むかを見る。URL に `?sample` をつけると、AI を呼ばずにお手本の 1 期分（`src/ui/samples.ts` の `ACT_SAMPLE`）で遊べる

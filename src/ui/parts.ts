@@ -2,7 +2,8 @@
 import type { AssetDef, Chip, ChipGroup, Holding, News } from '../engine/types.ts';
 import { assetTotal, debtOf, debtTotal, defOf, goalTotal, isLocked, liquidTotal, pendingItems, pendingTotal } from '../engine/derive.ts';
 import { num, short, signed } from '../engine/format.ts';
-import { FOREVER, GOAL } from '../engine/rules.ts';
+import { FOREVER } from '../engine/rules.ts';
+import { goalTarget, holdLeft, reached } from '../engine/dream.ts';
 import { sellRatio, wind } from '../engine/market.ts';
 import { propText } from '../engine/describe.ts';
 import { assetChips } from '../engine/outlook.ts';
@@ -17,7 +18,7 @@ export function badge(v: Screen, right: number, y: number, label: string, fill: 
   t.parentContainer!.bringToTop(t);
   return right - inkWidth(t) - 18;
 }
-/** 濃い面に置く、1 億円までのゲージ。cash ＝ 緑、流動資産 ＝ 黄、非流動資産 ＝ 青。from：前の額から伸ばす。broke：今年、破産するおそれがある */
+/** 濃い面に置く、ゴール（1 億円、または夢の額）までのゲージ。cash ＝ 緑、流動資産 ＝ 黄、非流動資産 ＝ 青。from：前の額から伸ばす。broke：今年、破産するおそれがある */
 export function gauge(v: Screen, y: number, from?: number, broke = false, size = 34) {
   const { c } = app.game, w = W - PAD * 2, net = goalTotal(c), cash = Math.max(0, c.s.cash), liquid = liquidTotal(c), all = cash + assetTotal(c);
   const top = y + size + 10, h = 18;
@@ -27,11 +28,11 @@ export function gauge(v: Screen, y: number, from?: number, broke = false, size =
   const place = () => { unit.setX(n.x + inkWidth(n) + 5); unit.setVisible(!broke || unit.x < 168); };
   place();
   if (broke) badge(v, W - PAD, y + 5, '今年、破産のおそれ', C.gold, T.text);
-  else if (from === undefined) v.text(W - PAD, y + size * 0.5 - 4, net >= GOAL ? '1 億円に届いた！' : 'めざせ 1 億円', { size: 16, bold: true, align: 'right', color: T.headGold });
+  else if (from === undefined) v.fit(W - PAD, y + size * 0.5 - 4, goalWord(), 176, { size: 16, bold: true, align: 'right', color: T.headGold });
   const g = v.add.graphics();
   v.put(g);
   const fill = (value: number) => {
-    const full = w * Math.min(1, Math.max(0, value / GOAL));
+    const full = w * Math.min(1, Math.max(0, value / goalTarget(c)));
     g.clear().fillStyle(0x000000, 0.28).fillRoundedRect(PAD, top, w, h, 9);
     let part = all;
     for (const [size, color] of [[assetTotal(c) - liquid, C.lock], [liquid, C.gold], [cash, C.cash]]) { // 長いほうから重ねる
@@ -46,6 +47,15 @@ export function gauge(v: Screen, y: number, from?: number, broke = false, size =
     const now = t.getValue() ?? net;
     fill(now); n.setText(num(now)); place();
   } });
+}
+
+/** ゲージの右に出す、めざすもの */
+function goalWord(): string {
+  const { c } = app.game, d = c.s.dream;
+  if (!d) return reached(c) ? '1 億円に届いた！' : 'めざせ 1 億円';
+  const left = holdLeft(c);
+  if (left !== null) return left ? `${d.name}　あと ${left} 年` : `${d.name}　かなった！`;
+  return reached(c) ? `${d.name}　かなった！` : `めざせ ${d.name}`;
 }
 
 /** 同じ名前の行を 1 つにまとめる（ロットが分かれた資産の配当など） */
@@ -191,10 +201,10 @@ export function newsList(v: Screen, y: number, list: News[], why = false): numbe
 }
 
 const HELP: [string, number, string][] = [
-  ['flag', LOOK.milestone.fill, '80 歳までに総資産 1 億円（10,000 万円）をめざす。早いほど高得点。'],
+  ['flag', LOOK.milestone.fill, '60 歳までに、自分で書いた夢をかなえる。早いほど高得点。'],
   ['chart', LOOK.work.fill, '道を 1 つ選ぶと 1 年進む。cash がたまったら「取引所」で投資しよう。'],
   ['swap', C.ink, '迷ったら「おまかせ」。今の時代に合う資産に入れ替える。'],
-  ['clock', LOOK.era.fill, '15 年ごとに時代が変わる。「追い風」の資産が目じるし。'],
+  ['clock', LOOK.era.fill, '10 年ごとに時代が変わる。「追い風」の資産が目じるし。'],
   ['alert', LOOK.trial.fill, 'cash が足りない年は、流動資産を自動で売る。それでも足りなければ破産。'],
 ]; // 1 ＝ 1 万円
 export function openHelp(v: Screen) {

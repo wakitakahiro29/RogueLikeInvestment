@@ -1,36 +1,39 @@
 // ゲームの進行。画面も sim も、この class だけを使う。
 // 状態（state）はただの JSON なので、保存して続きから遊べる。
-import type { Chip, Ctx, CurrentEvent, Db, State } from './types.ts';
+import type { Chip, Ctx, CurrentEvent, Db, State, Wish } from './types.ts';
 import {
-  ACT_YEARS, END_AGE, FOREVER, GOAL, LOAN_YEARS, MANAGED, MONEY, PENSION_AGE, REST_STRESS, AUTO_GAP, SKILL_AGES, SKILL_CHOICES, START_AGE, START_CASH, TRADE_NODES,
+  ACT_YEARS, END_AGE, FOREVER, LOAN_YEARS, MANAGED, MONEY, PENSION_AGE, REST_STRESS, AUTO_GAP, SKILL_AGES, SKILL_CHOICES, START_AGE, START_CASH, TRADE_NODES,
 } from './rules.ts';
 import { shuffle, stream } from './rng.ts';
-import { makeMap, milestoneAt } from './map.ts';
+import { makeActMap, makeMap, milestoneAt } from './map.ts';
 import { autoOrder, byUid, chooseOption, drawFromPile, drawTrial, possible, rested, rolls, startEvent } from './events.ts';
 import { acquireSkill, addStress, run, silent, worstCash } from './effects.ts';
 import { createHolding, removeHolding } from './holdings.ts';
-import { assetTotal, defOf, isLocked, isSalaried, shortage, workMode } from './derive.ts';
+import { actOf, assetTotal, defOf, isLocked, isSalaried, shortage, workMode } from './derive.ts';
 import { check } from './cond.ts';
 import { setting } from './stats.ts';
 import { describe } from './describe.ts';
-import { joinMade, readMade, withMade } from './made.ts';
+import { joinMade, readAct, readMade, withMade } from './made.ts';
+import { aiMode, progress, reached } from './dream.ts';
 import * as market from './market.ts';
 import { settle } from './settlement.ts';
 import { makeEnding, watchTitles } from './titles.ts';
 
 export const STATE_VERSION = 8;
 
-export function newState(db: Db, seed: number): State {
+/** wish があれば、中身を全部 AI が作る版。map は、期の中身を足すまで空 */
+export function newState(db: Db, seed: number, wish?: Wish): State {
   const r = stream(seed, 'eras');
   const s: State = {
     version: STATE_VERSION, seed, phase: 'map', age: START_AGE, cash: START_CASH * MONEY, stress: 0, price: MONEY,
     eras: [...db.eras.filter((e) => e.first), ...shuffle(r, db.eras.filter((e) => !e.first))].slice(0, 4).map((e) => e.id), // 第 1 期は決まっている。同じ時代は 2 度来ない
-    map: makeMap(db, seed, 1), path: [], lastFactors: null, thisFactors: null,
+    map: wish ? { act: 1, rows: [] } : makeMap(db, seed, 1), path: [], lastFactors: null, thisFactors: null,
     nextUid: 1, rngCount: 0, holdings: [], skills: [], livingAdds: [], livingMults: [], flows: [], salaryMults: [], modifiers: [],
     later: [], repeats: [], queuedEvents: [], shifts: [], offers: [], skillOffers: [], flags: {}, counters: {}, seen: {}, seenAge: {}, log: [], ledger: [],
     current: null, queue: [], autoList: null, lastAuto: -99, notes: [], retries: 0, candidates: [], bets: [], contests: [], lockedSells: 0,
     autoInvestTarget: null, pensionStart: null, pensionMult: 1, everTitles: [], assetTotalLast: 0, report: null, ending: null, history: [],
   };
+  if (wish) { s.wish = wish; return s; }
   const c = { db, s };
   for (const d of db.assets) if (d.appear.source === 'start') createHolding(c, d.id);
   return s;
@@ -48,7 +51,7 @@ export class Game {
     state.candidates = state.candidates.filter((id) => db.asset.has(id) || db.skill.has(id));
     if (!db.asset.has(state.autoInvestTarget ?? '')) state.autoInvestTarget = null;
   }
-  static start(db: Db, seed: number) { return new Game(db, newState(db, seed)); }
+  static start(db: Db, seed: number, wish?: Wish) { return new Game(db, newState(db, seed, wish)); }
   get s(): State { return this.c.s; }
   get db(): Db { return this.c.db; }
 
@@ -61,15 +64,39 @@ export class Game {
     return this.s.map.rows[this.row - 1][this.s.path[this.row - 1]].next;
   }
 
+  /** AI が中身を作る版で、この期の中身をまだ足していない */
+  get waiting() { return aiMode(this.c) && this.s.phase === 'map' && !this.s.map.rows.length; }
+  /** 期の 10 年分の下書きを足し、map を作る。読めなければ理由を返す */
+  addAct(raw: unknown): { error: string } | { fixes: string[] } {
+    const { s, c } = this;
+    const got = readAct(c, raw);
+    if ('error' in got) return got;
+    s.made = joinMade(s.made, got.made);
+    c.db = withMade(c.db, got.made);
+    if (got.dream) s.dream = got.dream;
+    if (got.job) createHolding(c, got.job);
+    const act = actOf(s.age);
+    s.eras[act - 1] = got.era;
+    s.map = makeActMap(act, got.road, s.dream && !reached(c) ? got.dreamEvent : null);
+    s.path = [];
+    return { fixes: got.fixes };
+  }
+  /** AI が使えないとき、この期は、ふつうの中身で進める */
+  useClassic() { this.s.map = makeMap(this.db, this.s.seed, actOf(this.s.age)); this.s.path = []; }
+
   chooseNode(col: number) {
     this.expect('map');
     if (!this.reachable().includes(col)) throw new Error('その node には進めない');
     const { s, c } = this;
     s.path[this.row] = col;
-    const type = s.map.rows[this.row][col].type;
+    const node = s.map.rows[this.row][col], type = node.type;
 
     this.startYear();
-    if (type === 'milestone') {
+    if (node.event) {
+      const e = c.db.event.get(node.event)!, self = e.source_asset ? s.holdings.find((h) => h.id === e.source_asset) ?? null : null;
+      if (possible(c, e, self)) this.enqueue(startEvent(c, e, self));
+      else this.enqueue(notice(e.name, `${e.source_asset ? `「${c.db.asset.get(e.source_asset)!.name}」がないので、` : ''}今年は、何も起きなかった。`, []));
+    } else if (type === 'milestone') {
       const e = milestoneAt(c.db, s.age)!;
       // 前の event で早く来ていた節目は、もう一度は出さない
       if (s.seen[e.id]) this.drawNode('life'); else this.enqueue(startEvent(c, e, null));
@@ -154,7 +181,8 @@ export class Game {
         this.enqueue(startEvent(c, e, self));
         continue;
       }
-      s.autoList ??= autoOrder(c);
+      if (aiMode(c) && this.drawMade()) continue; // 前の選択の続きは、来た年に出す
+      s.autoList ??= aiMode(c) ? [] : autoOrder(c);
       const next = s.autoList.shift();
       if (next) {
         const e = c.db.event.get(next.event)!;
@@ -230,7 +258,7 @@ export class Game {
 
   private offerSkills(boss: boolean): boolean {
     const { s, db } = this;
-    if (!boss && !SKILL_AGES.includes(s.age)) return false;
+    if (aiMode(this.c) || (!boss && !SKILL_AGES.includes(s.age))) return false;
     const pool = db.skills.filter((k) => k.boss === boss && !k.source && !s.skills.includes(k.id)).map((k) => k.id);
     const forced = boss ? [] : [...new Set(s.skillOffers)].filter((id) => pool.includes(id));
     const rest = shuffle(stream(s.seed, 'skill', s.age, String(boss)), pool.filter((id) => !forced.includes(id)));
@@ -308,7 +336,8 @@ export class Game {
     const report = settle(c);
     watchTitles(c);
     s.phase = 'settlement';
-    if (report.bankrupt || report.goalAfter >= GOAL || s.age >= END_AGE) s.ending = makeEnding(c);
+    if (s.dream) s.best = Math.max(s.best ?? 0, progress(c, report.goalAfter));
+    if (report.bankrupt || reached(c, report.goalAfter) || s.age >= END_AGE) s.ending = makeEnding(c);
     return report;
   }
   nextYear() {
@@ -320,7 +349,7 @@ export class Game {
     if (!workMode(c).works) for (const h of [...s.holdings]) if (isSalaried(defOf(c, h))) removeHolding(c, h);
     if (this.row === 0) {
       const act = (s.age - START_AGE) / ACT_YEARS + 1;
-      s.map = makeMap(this.db, s.seed, act);
+      s.map = aiMode(c) ? { act, rows: [] } : makeMap(this.db, s.seed, act);
       s.path = [];
       this.offerSkills(true);
     }

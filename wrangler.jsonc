@@ -1,0 +1,8 @@
+// Cloudflare Workers に、ビルドした dist と、AI を呼ぶ口（worker/index.ts）を置く（npm run deploy）
+// Gemini のキーは `npx wrangler secret put GEMINI_API_KEY` で入れる（ファイルには書かない）
+{
+  "name": "asset-life-game",
+  "compatibility_date": "2026-12-01",
+  "main": "worker/index.ts",
+  "assets": { "directory": "./dist", "binding": "ASSETS" }
+}

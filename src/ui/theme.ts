@@ -39,6 +39,7 @@ export const LOOK: Record<string, Look> = {
   auto: { icon: 'bang', name: '出来事', fill: 0x4a5270, edge: 0x2f3650 },
   world: { icon: 'globe', name: '世界の出来事', fill: 0x9c1f3f, edge: 0x6b1029 },
   made: { icon: 'flag', name: 'あなたの物語', fill: 0x6a3fa0, edge: 0x452670 },
+  dream: { icon: 'star', name: '夢', fill: 0xd4497a, edge: 0x962c55 },
   followup: { icon: 'bang', name: '続き', fill: 0x4a5270, edge: 0x2f3650 },
   notice: { icon: 'bang', name: '知らせ', fill: 0x4a5270, edge: 0x2f3650 },
 };
@@ -61,5 +62,6 @@ export const ICON: Record<string, string> = {
   bolt: 'M13 3L5 14h6l-1 7 8-11h-6z',
   swap: 'M4 8h14 M14 4l4 4-4 4 M20 16H6 M10 12l-4 4 4 4',
   check: 'M5 12.5l5 5L19.5 7',
+  star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
   close: 'M6 6l12 12 M18 6L6 18',
 };

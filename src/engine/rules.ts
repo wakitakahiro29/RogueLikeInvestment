@@ -2,10 +2,10 @@
 import type { Factor, Factors } from './types.ts';
 
 export const START_AGE = 20;
-export const END_AGE = 80;
+export const END_AGE = 60;
 /** ゴール：総資産（cash ＋ 流動資産 ＋ 非流動資産 − 借金）がこの額に届いたら、その年の決算でクリア。1 ＝ 1 万円なので 1 億円。物価では動かさない */
 export const GOAL = 10000;
-export const ACT_YEARS = 15;
+export const ACT_YEARS = 10;
 /** 金額の大きさ。数だけの金額（salary・生活費・event の額・値段）ぜんぶに掛かる。はじめの物価指数にする。小さいほど、貯金では届かない */
 export const MONEY = 0.4;
 export const START_CASH = 400;
@@ -52,7 +52,7 @@ export const TRIAL = { mark: '危', name: '大きな出費' };
 /** 取引所が開く node。ほかの年は、売り買いも借金もできない */
 export const TRADE_NODES = ['market', 'rich'];
 /** どの道でも必ず取引所を通る年（期の何年目か）。節目と重なったら、となりの年にずらす */
-export const MARKET_YEARS = [0, 10];
+export const MARKET_YEARS = [0, 5];
 export const FALLBACK_PILE = 'life';
 export const REST_STRESS = -2;
 /** 確率で起きる自動の event は、一度起きたら、この年数は起きない */
@@ -84,6 +84,6 @@ export const LOAN_YEARS = { bank: 10, card: 3 } as const;
 /** engine_managed の資産。中身（残高）をエンジンが持つ */
 export const MANAGED = { bank: 'bank_loan', card: 'card_loan' } as const;
 
-/** スコア：届けば 100 ＋ 残した年数、届かなければ、いちばん近づいたときの割合（99 まで） */
-export const scoreOf = (reached: boolean, age: number, best: number) =>
-  reached ? 100 + Math.max(0, END_AGE - age) : Math.min(99, Math.floor((100 * Math.max(0, best)) / GOAL));
+/** スコア：届けば 100 ＋ 残した年数、届かなければ、いちばん近づいたときの割合（0〜1。99 点まで） */
+export const scoreOf = (reached: boolean, age: number, ratio: number) =>
+  reached ? 100 + Math.max(0, END_AGE - age) : Math.min(99, Math.floor(100 * Math.max(0, ratio)));

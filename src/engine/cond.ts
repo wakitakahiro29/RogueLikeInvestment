@@ -1,7 +1,8 @@
 // 条件（schema 4 章）
 import type { Cond, Ctx, Holding, PropValue, Range } from './types.ts';
 import { actOf, assetTotal, defOf, eraNow, eraPhase, goalTotal, livingCost, passiveIncome } from './derive.ts';
-import { ACT_YEARS, GOAL, HEALTH_BREAK, START_AGE } from './rules.ts';
+import { ACT_YEARS, HEALTH_BREAK, START_AGE } from './rules.ts';
+import { reached as goalReached } from './dream.ts';
 import { stat } from './stats.ts';
 
 export function inRange(v: PropValue | undefined, r: Range): boolean {
@@ -59,7 +60,7 @@ export const CONDITIONS: Record<string, (c: Ctx, v: any, self: H) => boolean> = 
   asset_worth: (c, v) => inRange(c.s.holdings.filter((h) => h.id === v.asset).reduce((a, h) => a + h.value, 0) / c.s.price, v.range),
   stress_at_least_threshold: (c, v) => c.s.stress >= stat(c, v, HEALTH_BREAK),
   // 称号で使う
-  reached: (c, v) => ((c.s.report?.goalAfter ?? goalTotal(c)) >= GOAL) === v,
+  reached: (c, v) => goalReached(c, c.s.report?.goalAfter ?? goalTotal(c)) === v,
   bankrupt: (c, v) => (c.s.cash < -1e-6) === v,
   asset_share: (c, v) => {
     const total = assetTotal(c);

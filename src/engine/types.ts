@@ -59,7 +59,11 @@ export interface AssetDef {
 }
 export interface Luck { p: number; effects: Effect[]; text: string; when?: Cond }
 /** この人生のために、その場で作ったもの（made.ts）。count は、何回作ったか */
-export interface Made { count: number; assets: AssetDef[]; skills: SkillDef[]; events: EventDef[] }
+export interface Made { count: number; assets: AssetDef[]; skills: SkillDef[]; events: EventDef[]; eras?: EraDef[] }
+/** プレイヤーが書いた夢と世界（AI が中身を作る版）。dream は、AI がゴールに直したもの */
+export interface Wish { dream: string; world: string }
+/** money：総資産が amount に届けばかなう。asset：資産 asset を hold 年持てばかなう。price はその値段（20 歳の物価。ゲージに使う） */
+export interface Dream { name: string; text: string; kind: 'money' | 'asset'; amount: number; asset?: string; hold: number; price?: number }
 export interface EraPhase { from: number; name: string; bias: Factors; crash?: number; good?: boolean } // good：景気のよい段階
 export interface ActDef { title: string; text: string }
 export interface EraDef { id: string; text: string; hint: string; deposit: number; loan: number; phases: EraPhase[]; first?: boolean } // first：第 1 期はいつもこの時代
@@ -72,6 +76,7 @@ export interface EventDef {
   id: string; name: string; pile: string; source_asset?: string; age?: number; cond?: Cond;
   chance?: number; timing?: string; weight?: number; once?: boolean;
   text: string; effects?: Effect[]; options?: OptionDef[]; after?: string;
+  scene?: string; // その場で作った event の場面（data/scenes.json と同じ書き方）
 }
 export interface EndingDef { id: string; name: string; cond: Cond }
 export interface LifeTitleDef { id: string; name: string; group: string; rarity: number; timing: 'end' | 'ever'; text: string; cond: Cond }
@@ -159,7 +164,7 @@ export interface Ending {
 
 export type Phase = 'map' | 'event' | 'skill' | 'pension' | 'market' | 'settlement' | 'end';
 
-export interface MapNode { type: string; next: number[] }
+export interface MapNode { type: string; next: number[]; event?: string } // event：このマスで出る、その場で作った event
 export interface GameMap { act: number; rows: MapNode[][] }
 
 export interface State {
@@ -196,6 +201,9 @@ export interface State {
   seenAge: Record<string, number>; // 最後に起きた年齢
   log: { age: number; event: string; option: string | null }[];
   made?: Made;
+  wish?: Wish; // あれば、中身を全部 AI が作る版
+  dream?: Dream;
+  best?: number; // 夢にいちばん近づいた割合（0〜1）
   shop?: string[]; // 今年の富裕層マーケットに並んでいるもの（スキルか資産の id）
   ledger: Entry[]; // 今年もう動いた cash
   current: CurrentEvent | null;

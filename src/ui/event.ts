@@ -41,7 +41,7 @@ export class EventScreen extends Screen {
         const list = all(i), at = this.body.length, start = oy, label = ev!.options![i].label;
         this.fit(PAD + 16, oy + (short ? 7 : 11), label, inner - 50, { size: 21, bold: true });
         if (short) this.text(W - PAD - 14, oy + 5, '›', { size: 24, bold: true, align: 'right', color: T.mute });
-        const h = short ? 42 + this.chips(PAD + 14, oy + 40, inner - 28, ev!.pile === 'made' ? this.gainLines(list, inner - 28) : this.oneLine(list, inner - 28)) + 10 : 50 + this.chips(PAD + 16, oy + 48, inner - 32, list, 16) + (list.length ? 14 : 8);
+        const h = short ? 42 + this.chips(PAD + 14, oy + 40, inner - 28, ['made', 'dream'].includes(ev!.pile) ? this.gainLines(list, inner - 28) : this.oneLine(list, inner - 28)) + 10 : 50 + this.chips(PAD + 16, oy + 48, inner - 32, list, 16) + (list.length ? 14 : 8);
         const parts = this.body.list.slice(at);
         this.panel(PAD, start + 4, inner, h, { fill: C.goldEdge, r: 18 });
         this.panel(PAD, start, inner, h, { fill: C.panel, stroke: C.gold, lw: 3, r: 18 });
@@ -64,7 +64,7 @@ export class EventScreen extends Screen {
     type Put = { y: number };
     for (const o of this.body.list.slice(words)) if (!r.made.includes(o)) (o as unknown as Put).y += grow;
     for (const o of r.made) (o as unknown as Put).y += room;
-    this.picture('scene', 0, HEAD - 2, W, bandH + grow + 2, (g, h) => paintScene(g, cur.eventId, ev?.pile ?? 'notice', h, 34 + title.height));
+    this.picture('scene', 0, HEAD - 2, W, bandH + grow + 2, (g, h) => paintScene(g, cur.eventId, ev?.pile ?? 'notice', h, 34 + title.height, ev?.scene));
     this.bringUp([label, title]);
     this.frame(HEAD, H, Math.max(foot, r.end) + 18);
     header(this, `${game.s.age}歳`);

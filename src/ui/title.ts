@@ -8,7 +8,7 @@ import { C, PAD, T, W } from './theme.ts';
 export class TitleScreen extends Screen {
   constructor() { super('Title'); }
   draw() {
-    // 80 歳までの道：のぼり坂の先に 1 億円の旗
+    // 60 歳までの道：のぼり坂の先に夢の旗
     const g = this.add.graphics(), sky = 470;
     this.layer.add(g);
     g.fillGradientStyle(0x1c7f86, 0x1c7f86, 0xffd98a, 0xffd98a, 1).fillRect(0, 0, W, sky);
@@ -27,9 +27,9 @@ export class TitleScreen extends Screen {
     for (const i of [12, 26, 40, 54]) g.fillStyle(0xffffff, 1).fillCircle(road[i].x, road[i].y + 3, 8).fillStyle(C.head, 1).fillCircle(road[i].x, road[i].y + 3, 4);
     const top = road[67];
     g.fillStyle(0xffffff, 1).fillRect(top.x - 2, top.y - 66, 4, 70).fillStyle(C.red, 1).fillTriangle(top.x + 2, top.y - 66, top.x + 2, top.y - 34, top.x + 44, top.y - 50);
-    this.text(top.x - 8, top.y - 70, '1 億円', { size: 21, bold: true, align: 'right', color: T.white });
+    this.text(top.x - 8, top.y - 70, '夢', { size: 21, bold: true, align: 'right', color: T.white });
     this.text(PAD + 4, 48, '資産運用\n人生ゲーム', { size: 50, bold: true, line: 2, color: T.white });
-    this.text(PAD + 6, 186, '80 歳までに 1 億円をめざす', { size: 19, bold: true, color: T.white });
+    this.text(PAD + 6, 186, '60 歳までに、夢をかなえる', { size: 19, bold: true, color: T.white });
 
     const save = app.saved();
     let y = 496;

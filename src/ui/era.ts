@@ -90,10 +90,23 @@ export class EraScreen extends Screen {
       const before = s.history.find((h) => h.age === s.age - ACT_YEARS - 1), v0 = before ? before.cash + before.assets - before.debt : START_CASH * MONEY;
       const now = s.cash + assetTotal(c) - debtTotal(c);
       this.panel(0, y, W, 64, { fill: C.headDeep, r: 0 });
-      this.text(PAD + 4, y + 19, '15 年で総資産', { size: 17, bold: true, color: T.head });
+      this.text(PAD + 4, y + 19, `${ACT_YEARS} 年で総資産`, { size: 17, bold: true, color: T.head });
       const n = this.text(W - PAD - 4, y + 10, signed(now - v0), { size: 20, num: true, align: 'right', color: headSign(now - v0) });
       this.text(n.x - n.width - 8, y + 6, num(now), { size: 32, num: true, align: 'right', color: T.white });
       y += 64;
+    }
+    // 最初の期は、AI が直した夢を見せる
+    if (s.dream && act === 1) {
+      const d = s.dream, goal = d.kind === 'money' ? `総資産 ${num(d.amount)} 万円で、かなう`
+        : `${num((d.price ?? 0) * s.price)} 万円で手に入れ${d.hold ? `、${d.hold} 年持ち続ければ` : 'れば'}、かなう`;
+      const h0 = y;
+      this.text(PAD + 4, y + 14, 'あなたの夢', { size: 17, bold: true, color: T.headGold });
+      this.fit(PAD + 4, y + 38, d.name, IN - 8, { size: 30, bold: true, color: T.white });
+      y += 84;
+      y += this.text(PAD + 4, y, d.text, { size: 17, wrap: IN - 8, color: T.white }).height + 6;
+      y += this.text(PAD + 4, y, goal, { size: 18, bold: true, wrap: IN - 8, color: T.headGold }).height + 16;
+      const bg = this.panel(0, h0, W, y - h0, { fill: C.headDeep, r: 0 });
+      this.body.moveTo(bg, 1);
     }
     const top = y;
     this.text(PAD + 4, y + 14, act > 1 ? '時代が変わる' : '最初の時代', { size: 17, bold: true, color: T.white });
