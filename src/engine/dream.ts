@@ -1,10 +1,7 @@
-// ゴール。AI が中身を作る版では、プレイヤーが書いた夢がかなうこと。そうでなければ、総資産が GOAL に届くこと
+// ゴール：プレイヤーが書いた夢がかなうこと。夢が決まる前（最初の期の中身を足す前）だけ、総資産が GOAL に届くこと
 import type { Ctx, Holding } from './types.ts';
 import { goalTotal } from './derive.ts';
 import { GOAL } from './rules.ts';
-
-/** 中身を全部 AI が作る版か */
-export const aiMode = (c: Ctx) => !!c.s.wish;
 
 const dreamHolding = (c: Ctx): Holding | null => (c.s.dream?.asset ? c.s.holdings.find((h) => h.id === c.s.dream!.asset) ?? null : null);
 

@@ -20,7 +20,7 @@ const read = <T>(key: string): T | null => { try { return JSON.parse(localStorag
 const write = (key: string, v: unknown) => { const t = JSON.stringify(v); kept.set(key, t); try { localStorage.setItem(key, t); } catch { /* 覚えておくだけ */ } };
 
 const SCENE: Record<Phase, string> = {
-  map: 'Map', event: 'Event', skill: 'Pick', pension: 'Pick', market: 'Market', settlement: 'Settlement', end: 'End',
+  map: 'Map', event: 'Event', market: 'Market', settlement: 'Settlement', end: 'End',
 };
 
 /** 期のはじめの画面を出したか */

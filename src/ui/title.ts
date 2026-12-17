@@ -42,7 +42,6 @@ export class TitleScreen extends Screen {
     const half = (W - PAD * 2 - 10) / 2;
     this.button(PAD, y, half, 52, '遊び方', () => openHelp(this));
     this.button(PAD + half + 10, y, half, 52, `称号 ${app.db.lives.filter((t) => app.book().includes(t.id)).length}/${app.db.lives.length}`, () => this.openBook());
-    this.button(PAD, y + 62, W - PAD * 2, 48, '同じ世界で遊ぶ（番号を入れる）', () => this.askSeed(), { size: 16, color: T.soft, stroke: undefined, fill: C.bg });
     this.text(W - PAD, 446, '絵のクレジット', { size: 14, bold: true, align: 'right', color: T.white }).setAlpha(0.9);
     this.tap(W - PAD - 130, 428, 146, 44, () => this.openCredits());
   }
@@ -58,23 +57,6 @@ export class TitleScreen extends Screen {
       link('CC BY 3.0：creativecommons.org/licenses/by/3.0', 'https://creativecommons.org/licenses/by/3.0/');
       put('色と大きさを変えて使っています。', 16, T.mute, 0);
       return top;
-    });
-  }
-  private askSeed() {
-    let v = '';
-    this.sheet('世界の番号', (top) => {
-      this.text(PAD, top - 4, '同じ番号なら、同じ時代・同じ相場', { size: 16, color: T.mute });
-      this.panel(PAD, top + 24, W - PAD * 2, 56, { fill: C.bg });
-      const shown = this.text(W / 2, top + 32, '—', { size: 32, num: true, align: 'center' });
-      const set = (next: string) => { v = next.replace(/^0+/, '').slice(0, 9); shown.setText(v || '—'); };
-      const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '消す', '0', '始める'];
-      const w = (W - PAD * 2 - 16) / 3;
-      keys.forEach((k, i) => {
-        const x = PAD + (i % 3) * (w + 8), y = top + 92 + Math.floor(i / 3) * 64;
-        if (k === '始める') this.primary(x, y, w, 56, k, () => { if (v) app.start(this, Number(v)); });
-        else this.button(x, y, w, 56, k, () => set(k === '消す' ? v.slice(0, -1) : v + k), { size: k === '消す' ? 18 : 24 });
-      });
-      return top + 344;
     });
   }
   private openBook() {

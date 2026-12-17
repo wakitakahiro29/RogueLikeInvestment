@@ -34,7 +34,7 @@ export class EndScreen extends Screen {
       g.fillStyle(C.gold, 0.28).fillPoints([{ x: x(pts[0].age), y: base }, ...pts.map((p) => ({ x: x(p.age), y: y(p.v) })), { x: x(pts.at(-1)!.age), y: base }] as never, true);
       g.lineStyle(2, C.line2, 1).lineBetween(x(START_AGE), base, x(END_AGE), base);
       dashedLine(g, x(START_AGE), y(goal), x(END_AGE), y(goal));
-      this.fit(x(START_AGE), y(goal) + 2, s.dream ? s.dream.name : '1 億円', w, { size: 15, bold: true, color: T.gold });
+      this.fit(x(START_AGE), y(goal) + 2, s.dream?.name ?? '夢', w, { size: 15, bold: true, color: T.gold });
       g.lineStyle(4, C.goldEdge, 1).beginPath();
       pts.forEach((p, i) => (i ? g.lineTo(x(p.age), y(p.v)) : g.moveTo(x(p.age), y(p.v))));
       g.strokePath();
@@ -51,24 +51,22 @@ export class EndScreen extends Screen {
 
     this.frame(308, H - 154, cy + 30);
     band(this, 308, `${e.age}歳`, '', e.bankrupt ? 0x8f1b24 : C.head);
-    this.fit(W / 2, 64, e.reached ? (s.dream ? `${s.dream.name}がかなった！` : '1 億円に届いた！') : e.bankrupt ? '破産した' : `${END_AGE} 歳になった`, inner, { size: 22, bold: true, align: 'center', color: e.bankrupt ? T.headBad : T.headGold });
+    this.fit(W / 2, 64, e.reached ? `${s.dream?.name ?? '夢'}がかなった！` : e.bankrupt ? '破産した' : `${END_AGE} 歳になった`, inner, { size: 22, bold: true, align: 'center', color: e.bankrupt ? T.headBad : T.headGold });
     this.fit(W / 2, 98, e.endingName, inner, { size: 22, bold: true, align: 'center', color: T.white });
     this.fit(W / 2, 128, e.lifeName, inner, { size: 38, bold: true, align: 'center', color: T.white });
     const pt = this.text(W / 2, 182, num(e.score), { size: 68, num: true, align: 'center', color: T.headGold });
     this.text(pt.x + inkWidth(pt) / 2 + 6, 222, '点', { size: 22, bold: true, color: T.headGold });
-    this.fit(W / 2, 270, e.reached ? `クリア 100 ＋ 残した ${END_AGE - e.age} 年` : `${s.dream ? '夢' : '1 億円'}の ${Math.min(99, e.score)}% まで近づいた`, inner, { size: 16, align: 'center', color: T.head });
+    this.fit(W / 2, 270, e.reached ? `クリア 100 ＋ 残した ${END_AGE - e.age} 年` : `夢の ${Math.min(99, e.score)}% まで近づいた`, inner, { size: 16, align: 'center', color: T.head });
 
     const back = e.reached ? null : app.back();
     if (back) {
       this.primary(PAD, H - 142, inner, 58, `${back.age}歳の取引所からやり直す`, () => app.retry(this));
-      const third = (inner - 16) / 3;
-      ([['新しい人生', () => app.start(this, newSeed())], ['同じ世界で', () => app.start(this, s.seed)], ['タイトルへ', () => this.scene.start('Title')]] as [string, () => void][])
-        .forEach(([label, f], i) => this.button(PAD + i * (third + 8), H - 70, third, 52, label, f, { size: 16 }));
+      const half = (inner - 10) / 2;
+      this.button(PAD, H - 70, half, 52, '新しい人生', () => app.start(this, newSeed()), { size: 16 });
+      this.button(PAD + half + 10, H - 70, half, 52, 'タイトルへ', () => this.scene.start('Title'), { size: 16 });
       return;
     }
     this.primary(PAD, H - 142, inner, 58, '新しい人生', () => app.start(this, newSeed()));
-    const half = (inner - 10) / 2;
-    this.button(PAD, H - 70, half, 52, '同じ世界でもう一度', () => app.start(this, s.seed), { size: 16 });
-    this.button(PAD + half + 10, H - 70, half, 52, 'タイトルへ', () => this.scene.start('Title'), { size: 16 });
+    this.button(PAD, H - 70, inner, 52, 'タイトルへ', () => this.scene.start('Title'), { size: 16 });
   }
 }

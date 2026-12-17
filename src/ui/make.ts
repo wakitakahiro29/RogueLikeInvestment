@@ -29,7 +29,7 @@ export class MakeScreen extends Screen {
       dots.setVisible(false);
       note.setText(`うまく作れませんでした（${String(e instanceof Error ? e.message : e).slice(0, 60)}）`).setWordWrapWidth(W - PAD * 2 - 8);
       this.primary(PAD, H - 156, W - PAD * 2, 58, 'もう一度たのむ', () => this.scene.restart());
-      this.button(PAD, H - 84, W - PAD * 2, 54, 'いつもの出来事で進める', () => { game.useClassic(); app.go(this); });
+      if (game.s.dream) this.button(PAD, H - 84, W - PAD * 2, 54, 'この 10 年は静かに過ごす', () => { game.useQuiet(); app.go(this); });
     });
   }
 }

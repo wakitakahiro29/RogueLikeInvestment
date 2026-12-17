@@ -1,5 +1,4 @@
 import { ongoing } from '../engine/ongoing.ts';
-import { SKILL_AGES } from '../engine/rules.ts';
 import { app } from './app.ts';
 import { BAR, titleBar } from './header.ts';
 import { card } from './parts.ts';
@@ -12,7 +11,7 @@ export class SkillsScreen extends Screen {
   draw() {
     const { c, s } = app.game, x = PAD + 16, w = W - PAD * 2 - 32, list = ongoing(c);
     let y = BAR + 14;
-    if (!s.skills.length) y += this.text(PAD + 4, y + 4, `まだない。${SKILL_AGES.join('・')} 歳と、期の終わりにもらえる。`, { size: 18, color: T.soft, wrap: w + 24 }).height + 16;
+    if (!s.skills.length) y += this.text(PAD + 4, y + 4, 'まだない。出来事の中で手に入る。', { size: 18, color: T.soft, wrap: w + 24 }).height + 16;
     for (const id of s.skills) {
       const k = app.game.db.skill.get(id)!;
       y = card(this, y, {}, (top) => {

@@ -1,13 +1,12 @@
 // 取引所：候補、買う、売る、借りる
-import type { AssetDef, Ctx, Holding, Shop } from './types.ts';
-import { CRASH_KEIKI, LOAN_YEARS, MANAGED, OFFER_COUNT, SHOP_TIERS, WIND } from './rules.ts';
+import type { AssetDef, Ctx, Holding } from './types.ts';
+import { CRASH_KEIKI, LOAN_YEARS, MANAGED, WIND } from './rules.ts';
 import { actOf, bankLimit, cardLimit, defOf, eraNow, eraPhase, exposures, isLocked, livingCost, loanBalance, loansOf, pendingTotal } from './derive.ts';
 import { check } from './cond.ts';
 import { expectedReturn, sample } from './outlook.ts';
 import { buyAsset, createHolding, sellPart } from './holdings.ts';
 import { shuffle, stream } from './rng.ts';
-import { sources, stat } from './stats.ts';
-import { aiMode } from './dream.ts';
+import { sources } from './stats.ts';
 
 const EPS = 0.01;
 
@@ -20,12 +19,13 @@ export function canAppear(c: Ctx, d: AssetDef): boolean {
 
 /** 取引所に並ぶもの。追い風で、ロックされないものが出せるなら、かならず 1 つは入れる。追い風の順に並べる */
 export function makeOffers(c: Ctx): string[] {
-  // AI が中身を作る版では、その期に作った資産だけを並べる（作れなかった期は、ふつうの資産）
-  const made = aiMode(c) ? c.db.assets.filter((d) => d.tags.includes('made') && d.class === 'tradable' && canAppear(c, d)) : [];
-  const count = made.length ? made.length : OFFER_COUNT + stat(c, 'market_offer_count', 0);
+  // その期に AI が作った資産を全部並べる。作れなかった期は、前の期までに作った資産から
+  const now = c.db.assets.filter((d) => d.tags.includes('made') && d.class === 'tradable' && canAppear(c, d));
+  const made = now.length ? now : c.db.assets.filter((d) => d.tags.includes('made') && d.class === 'tradable');
+  const count = made.length;
   const forced = [...new Set(c.s.offers.map((o) => o.asset))]
     .filter((id) => check(c, c.db.asset.get(id)!.requires, null));
-  const pool = shuffle(stream(c.s.seed, 'offer', c.s.age), (made.length ? made : c.db.assets.filter((d) => canAppear(c, d))).map((d) => d.id));
+  const pool = shuffle(stream(c.s.seed, 'offer', c.s.age), made.map((d) => d.id));
   const gust = new Map([...forced, ...pool].map((id) => { const d = c.db.asset.get(id)!; return [id, d.class === 'tradable' ? wind(c, sample(c, d)) : 0]; }));
   const fair = (id: string) => gust.get(id)! > 0 && !c.db.asset.get(id)!.lock_on_acquire;
   const list = [...forced];
@@ -47,27 +47,6 @@ export function buy(c: Ctx, id: string, amount: number): boolean {
   const a = Math.min(amount, c.s.cash);
   if (!(a >= EPS)) return false;
   buyAsset(c, id, a);
-  return true;
-}
-
-// ---------- 富裕層マーケット：大金で買うもの ----------
-export const shopOf = (c: Ctx, id: string): Shop => (c.db.skill.get(id) ?? c.db.asset.get(id))!.shop!;
-export const shopPrice = (c: Ctx, id: string) => shopOf(c, id).price * c.s.price;
-/** 値段の段ごとに、まだ持っていないものを 1 つずつ */
-export function makeShop(c: Ctx): string[] {
-  const ids = [...c.db.skills.filter((k) => k.shop && !c.s.skills.includes(k.id)), ...c.db.assets.filter((d) => d.shop && (d.class === 'tradable' || !c.s.holdings.some((h) => h.id === d.id)))].map((x) => x.id);
-  const list = shuffle(stream(c.s.seed, 'shop', c.s.age), ids);
-  return SHOP_TIERS.flatMap((t) => list.find((id) => shopOf(c, id).tier === t) ?? []);
-}
-/** 代金を払う。売れる資産は、最低の額より多くも買える。資産はここで手に入り、スキルは呼ぶ側で渡す */
-export function payShop(c: Ctx, id: string, amount = 0): boolean {
-  const price = shopPrice(c, id);
-  if (!c.s.shop?.includes(id) || c.s.cash < price - EPS) return false;
-  const d = c.db.asset.get(id);
-  if (d?.class === 'tradable') { buyAsset(c, id, Math.min(c.s.cash, Math.max(price, amount))); return true; }
-  c.s.cash -= price;
-  if (d) createHolding(c, id, { paid: price });
-  c.s.shop = c.s.shop.filter((x) => x !== id);
   return true;
 }
 

@@ -4,7 +4,6 @@ import { CONDITIONS } from './cond.ts';
 import { EFFECTS } from './effects.ts';
 import { EXPRESSIONS, VARS } from './expr.ts';
 import { STATS } from './stats.ts';
-import { NODE_TYPES } from './rules.ts';
 
 export interface RawData { assets: any; skills: any; events: any; titles: any; eras: any; vocab: Record<string, string[]> }
 
@@ -14,7 +13,7 @@ const IMPLEMENTED: Record<string, string[]> = {
   expressions: Object.keys(EXPRESSIONS),
   vars: Object.keys(VARS),
   stats: STATS,
-  piles: [...Object.keys(NODE_TYPES).filter((x) => x !== 'rest'), 'milestone', 'followup', 'auto', 'world', 'trial', 'made'],
+  piles: ['made', 'dream'],
   salary_src: ['promotion', 'job_change'],
   cashflow_kinds: ['salary', 'pension'],
   engine_flags: ['work_until', 'auto_invest_paused'],

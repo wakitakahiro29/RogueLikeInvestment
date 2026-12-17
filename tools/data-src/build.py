@@ -1,14 +1,13 @@
+# データを作って検査する。中身（event・資産・スキル）は AI が期ごとに作るので、ここで作るのは
+# エンジンが持つ借金、称号、AI が使えないときの時代、場面の絵、エンジンの語彙の一覧だけ
 import json, os, sys, collections
-import dsl
-import ev_milestone, ev_life, ev_era, ev_asset, ev_chance, ev_world, ev_rare, ev_trial  # noqa: 中で dsl.EVENTS に積む
 from assets import ASSETS, PROP_LABELS, PROP_MONEY, PROP_VALUES
 from eras import ERAS as ERA_LIST, ACTS
 from titles import ENDINGS, LIVES
-from skills import SKILLS
 import scenes
 
-EVENTS = dsl.EVENTS
-PILES = {"milestone", "followup", "work", "family", "life", "money", "era", "chance", "auto", "world", "trial"}
+EVENTS, SKILLS = [], []
+PILES = {"made", "dream"}  # AI が作る event の山
 COND_KEYS = {"age", "era", "stress", "cash", "self", "has", "not", "any", "all", "has_skill", "last_factor",
              "factor_this_year", "counter", "flag", "count_class",
              "passive_income_ratio", "tradable_kinds", "year_in_act", "good_times", "asset_worth", "stress_at_least_threshold",
@@ -160,48 +159,6 @@ def chk_effects(effs, w, settlement=False):
         # 裏で動く flag は作らない。player に見える資産かスキルで持たせる
         if k == "flag" and v["key"] not in ENGINE_FLAGS: err(w, f"見えない flag {v['key']}。資産かスキルにする")
 
-def gives(o):
-    """選択肢の中身に、得と損のどちらがあるか（おおまか）"""
-    return bool(o["effects"])
-
-pile_count = collections.Counter()
-for e in EVENTS:
-    w = e["id"]
-    pile_count[e["pile"]] += 1
-    if e["pile"] not in PILES: err(w, f"知らない山 {e['pile']}")
-    if e.get("source_asset") and e["source_asset"] not in asset_ids: err(w, "知らない source_asset")
-    if not e.get("text"): err(w, "選ぶ前のテキストがない")
-    if e.get("cond"): chk_cond(e["cond"], w)
-    st = e.get("timing") == "settlement"
-    chk_effects(e.get("effects", []), w, st)
-    if "options" in e:
-        for o in e["options"]:
-            if not o.get("text"): err(w, f"選んだあとのテキストがない（{o['label']}）")
-            if o.get("cond"): chk_cond(o["cond"], w)
-            chk_effects(o["effects"], w, st)
-        if not any(gives(o) for o in e["options"]): err(w, "どの選択肢も何も起きない")
-    elif not e.get("after") and not any("chance" in x for x in e.get("effects", [])):
-        err(w, "選択肢がなく、あとのテキストもない")
-    if e["pile"] == "world" and ("chance" not in e or e.get("source_asset")): err(w, "世界の出来事には chance が要る。source_asset は付けない")
-    if e["pile"] in ("milestone", "trial") and "age" not in e: err(w, "節目と大きな出費には age が要る")
-
-# 選択肢の得がスキルのとき、もう持っている人には得がなくなる。そういう人には起こさない
-givers = collections.Counter(x["gain_skill"] for e in EVENTS for o in e.get("options", []) for x in o["effects"] if "gain_skill" in x)
-pool = {s["id"] for s in SKILLS if not s.get("source")}
-for e in EVENTS:
-    for o in e.get("options", []):
-        for k in [x["gain_skill"] for x in o["effects"] if "gain_skill" in x]:
-            guard = json.dumps({"not": {"has_skill": k}})[1:-1]
-            if guard not in json.dumps([e.get("cond"), o.get("cond")]) and (k in pool or givers[k] > 1 or not e.get("once")):
-                err(e["id"], f"スキル {k} を持っている人にも起きる。cond に notc(skill(\"{k}\")) を足す")
-
-trial_ages = collections.defaultdict(list)
-for e in EVENTS:
-    if e["pile"] == "trial": trial_ages[e.get("age")].append(e)
-for a, l in trial_ages.items():
-    if all(e.get("cond") for e in l): errs.append(f"{a} 歳の大きな出費に、条件なしで起きるものがない")
-    if any(e["pile"] == "milestone" and e.get("age") == a for e in EVENTS): errs.append(f"{a} 歳に節目と大きな出費が重なっている")
-
 if len(ACTS) != 4: errs.append("期のひとこと（ACTS）は 4 つ")
 if len(ERA_LIST) < 4: errs.append("時代は 4 つ以上要る（1 つの人生で重ならない）")
 if sum(1 for e in ERA_LIST if e.get("first")) != 1: errs.append("first の時代は 1 つだけ")
@@ -250,13 +207,13 @@ for t in ENDINGS + LIVES:
 if len({t["id"] for t in ENDINGS}) != len(ENDINGS) or len({t["id"] for t in LIVES}) != len(LIVES): errs.append("重複した称号 id")
 
 ICONS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../art/icons.json"), encoding="utf-8"))
-errs += scenes.check(EVENTS, ICONS)
+errs += scenes.check(ICONS)
 
 if errs:
     print("\n".join(errs)); sys.exit(1)
 
 out = sys.argv[1]
-meta = {"version": "v5", "money_scale": "数だけで書いた金額は 20 歳の物価。エンジンが物価指数を掛ける。式で書いた金額（salary や value から作ったもの）は掛けない"}
+meta = {"version": "ai", "money_scale": "数だけで書いた金額は 20 歳の物価。エンジンが物価指数を掛ける。式で書いた金額（salary や value から作ったもの）は掛けない"}
 json.dump({**meta, "events": EVENTS}, open(f"{out}/events.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 json.dump({**meta, "prop_labels": PROP_LABELS, "prop_values": PROP_VALUES, "prop_money": PROP_MONEY, "assets": ASSETS}, open(f"{out}/assets.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 json.dump({**meta, "skills": SKILLS}, open(f"{out}/skills.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
@@ -265,9 +222,8 @@ json.dump({"version": "v6", "eras": ERA_LIST, "acts": ACTS}, open(f"{out}/eras.j
 json.dump({"conditions": sorted(COND_KEYS), "effects": sorted(EFFECTS), "expressions": sorted(EXPR), "vars": sorted(VARS),
            "stats": sorted(stats_used), "piles": sorted(PILES),
            "salary_src": sorted(SALARY_SRC), "cashflow_kinds": sorted(CASHFLOW_KINDS), "engine_flags": sorted(ENGINE_FLAGS)}, open(f"{out}/vocab.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-json.dump({"piles": scenes.PILES, "events": scenes.EVENTS, "sizes": {k: v for k, v in scenes.SIZES.items() if k in ICONS}, "icons": ICONS}, open(f"{out}/scenes.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+json.dump({"piles": scenes.PILES, "events": {}, "sizes": {k: v for k, v in scenes.SIZES.items() if k in ICONS}, "icons": ICONS}, open(f"{out}/scenes.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print("eras", len(ERA_LIST))
-print("events", len(EVENTS), dict(pile_count))
 print("assets", len(ASSETS), collections.Counter(a["class"] for a in ASSETS))
 print("skills", len(SKILLS))
 print("stats", sorted(stats_used))

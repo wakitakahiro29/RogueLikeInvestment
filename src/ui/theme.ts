@@ -26,18 +26,8 @@ export const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 export interface Look { icon: string; name: string; fill: number; edge: number; ink?: string; dark?: boolean }
 export const LOOK: Record<string, Look> = {
   market: { icon: 'chart', name: '取引所', fill: C.gold, edge: C.goldEdge, ink: T.gold, dark: true },
-  rich: { icon: 'crown', name: '富裕層', fill: 0x3a2a63, edge: 0x221740 },
-  work: { icon: 'bag', name: '仕事', fill: 0x2b66c9, edge: 0x1a468f },
-  family: { icon: 'people', name: '家族', fill: 0x8a4fbf, edge: 0x5f3289 },
-  life: { icon: 'house', name: '暮らし', fill: 0x1f8a5b, edge: 0x125c3b },
-  money: { icon: 'coin', name: 'お金', fill: 0x8c5f2e, edge: 0x5f3f1c },
   era: { icon: 'clock', name: '時代', fill: 0xc9570f, edge: 0x8f3b06 },
-  chance: { icon: 'dice', name: 'チャンス', fill: 0xc72f67, edge: 0x8a1c45 },
   rest: { icon: 'moon', name: '休み', fill: 0x2a8296, edge: 0x175a69 },
-  trial: { icon: 'alert', name: '大きな出費', fill: C.red, edge: C.redEdge },
-  milestone: { icon: 'flag', name: '節目', fill: 0x2a3560, edge: 0x182040 },
-  auto: { icon: 'bang', name: '出来事', fill: 0x4a5270, edge: 0x2f3650 },
-  world: { icon: 'globe', name: '世界の出来事', fill: 0x9c1f3f, edge: 0x6b1029 },
   made: { icon: 'flag', name: 'あなたの物語', fill: 0x6a3fa0, edge: 0x452670 },
   dream: { icon: 'star', name: '夢', fill: 0xd4497a, edge: 0x962c55 },
   followup: { icon: 'bang', name: '続き', fill: 0x4a5270, edge: 0x2f3650 },

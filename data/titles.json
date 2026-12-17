@@ -3,17 +3,28 @@
  "endings": [
   {
    "id": "flash",
-   "name": "あっという間の",
+   "name": "あっという間に夢をかなえた",
    "cond": {
     "reached": true,
     "age": {
-     "max": 44
+     "max": 34
     }
    }
   },
   {
    "id": "prime",
-   "name": "働き盛りの",
+   "name": "働き盛りに夢をかなえた",
+   "cond": {
+    "reached": true,
+    "age": {
+     "min": 35,
+     "max": 44
+    }
+   }
+  },
+  {
+   "id": "steady",
+   "name": "こつこつ夢をかなえた",
    "cond": {
     "reached": true,
     "age": {
@@ -23,19 +34,8 @@
    }
   },
   {
-   "id": "steady",
-   "name": "こつこつ型の",
-   "cond": {
-    "reached": true,
-    "age": {
-     "min": 55,
-     "max": 64
-    }
-   }
-  },
-  {
    "id": "late",
-   "name": "大器晩成の",
+   "name": "ぎりぎりで夢をかなえた",
    "cond": {
     "reached": true
    }
@@ -57,7 +57,7 @@
     "bankrupt": true,
     "age": {
      "min": 30,
-     "max": 49
+     "max": 44
     }
    }
   },
@@ -65,23 +65,12 @@
    "id": "almost",
    "name": "あと一歩の",
    "cond": {
-    "bankrupt": true,
-    "age": {
-     "min": 50,
-     "max": 64
-    }
-   }
-  },
-  {
-   "id": "old",
-   "name": "老後に力尽きた",
-   "cond": {
     "bankrupt": true
    }
   },
   {
    "id": "calm",
-   "name": "穏やかに暮らした",
+   "name": "夢の途中の",
    "cond": {
     "bankrupt": false
    }
@@ -89,495 +78,88 @@
  ],
  "lives": [
   {
-   "id": "founder",
-   "name": "上場企業の創業者",
-   "group": "event",
-   "rarity": 90,
-   "timing": "end",
-   "text": "起業した会社が上場した",
-   "cond": {
-    "counter": {
-     "ipo": {
-      "min": 1
-     }
-    }
-   }
-  },
-  {
-   "id": "redevelop",
-   "name": "再開発成金",
-   "group": "event",
-   "rarity": 80,
-   "timing": "end",
-   "text": "再開発か地上げで家か土地を売った",
-   "cond": {
-    "counter": {
-     "redevelop": {
-      "min": 1
-     }
-    }
-   }
-  },
-  {
-   "id": "lottery",
-   "name": "宝くじ長者",
-   "group": "event",
-   "rarity": 100,
-   "timing": "end",
-   "text": "宝くじが当たった",
-   "cond": {
-    "counter": {
-     "lottery": {
-      "min": 1
-     }
-    }
-   }
-  },
-  {
-   "id": "edu",
-   "name": "教育熱心な親",
-   "group": "event",
-   "rarity": 70,
-   "timing": "ever",
-   "text": "子供 2 人とも学力 5",
-   "cond": {
-    "has": {
-     "asset": "child",
-     "where": {
-      "gakuryoku": {
-       "min": 5
-      }
-     },
-     "count": {
-      "min": 2
-     }
-    }
-   }
-  },
-  {
-   "id": "president",
-   "name": "会社の役員",
-   "group": "event",
-   "rarity": 45,
-   "timing": "ever",
-   "text": "仕事で役員になった",
-   "cond": {
-    "has": {
-     "asset": "job",
-     "where": {
-      "rank": {
-       "min": 5
-      }
-     }
-    }
-   }
-  },
-  {
-   "id": "hopper",
-   "name": "転職の達人",
-   "group": "event",
-   "rarity": 65,
-   "timing": "end",
-   "text": "転職 4 回以上",
-   "cond": {
-    "counter": {
-     "job_change": {
-      "min": 4
-     }
-    }
-   }
-  },
-  {
-   "id": "world",
-   "name": "世界を見た人",
-   "group": "event",
-   "rarity": 40,
-   "timing": "end",
-   "text": "世界一周に行った",
-   "cond": {
-    "counter": {
-     "world_trip": {
-      "min": 1
-     }
-    }
-   }
-  },
-  {
-   "id": "burnout",
-   "name": "燃え尽きた人",
-   "group": "event",
-   "rarity": 50,
-   "timing": "end",
-   "text": "燃え尽きが 2 回",
-   "cond": {
-    "counter": {
-     "burnout": {
-      "min": 2
-     }
-    }
-   }
-  },
-  {
-   "id": "fraud",
-   "name": "詐欺のカモ",
-   "group": "event",
-   "rarity": 55,
-   "timing": "end",
-   "text": "詐欺に 2 回乗った",
-   "cond": {
-    "counter": {
-     "fraud": {
-      "min": 2
-     }
-    }
-   }
-  },
-  {
-   "id": "giver",
-   "name": "みんなに愛された人",
-   "group": "event",
-   "rarity": 46,
-   "timing": "end",
-   "text": "寄付・ボランティア・贈り物を 2 回以上",
-   "cond": {
-    "counter": {
-     "giving": {
-      "min": 2
-     }
-    }
-   }
-  },
-  {
-   "id": "family",
-   "name": "家族思い",
-   "group": "event",
-   "rarity": 48,
-   "timing": "end",
-   "text": "家族の event でストレスを 15 回下げた",
-   "cond": {
-    "counter": {
-     "stress_down.family": {
-      "min": 15
-     }
-    }
-   }
-  },
-  {
-   "id": "working",
-   "name": "生涯現役",
-   "group": "event",
-   "rarity": 72,
-   "timing": "ever",
-   "text": "75 歳まで salary をもらった",
-   "cond": {
-    "age": {
-     "min": 75
-    },
-    "has": {
-     "asset": "job"
-    }
-   }
-  },
-  {
-   "id": "landlord",
-   "name": "大家さん",
-   "group": "資産",
-   "rarity": 42,
-   "timing": "end",
-   "text": "投資物件を 3 つ以上持って終わる",
-   "cond": {
-    "has": {
-     "asset": "rental",
-     "count": {
-      "min": 3
-     }
-    }
-   }
-  },
-  {
-   "id": "land",
-   "name": "地主",
-   "group": "資産",
-   "rarity": 60,
-   "timing": "end",
-   "text": "土地と持ち家を両方持って終わる",
-   "cond": {
-    "all": [
-     {
-      "has": {
-       "asset": "land"
-      }
-     },
-     {
-      "has": {
-       "asset": "home"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "id": "index",
-   "name": "インデックスの申し子",
-   "group": "資産",
-   "rarity": 30,
-   "timing": "end",
-   "text": "総資産の 8 割以上がインデックス投信",
-   "cond": {
-    "asset_share": {
-     "asset": "index_fund",
-     "range": {
-      "min": 0.8
-     }
-    }
-   }
-  },
-  {
-   "id": "gold",
-   "name": "金の亡者",
-   "group": "資産",
-   "rarity": 35,
-   "timing": "end",
-   "text": "総資産の半分以上が金",
-   "cond": {
-    "asset_share": {
-     "asset": "gold",
-     "range": {
-      "min": 0.5
-     }
-    }
-   }
-  },
-  {
    "id": "dividend",
    "name": "配当生活者",
-   "group": "資産",
-   "rarity": 20,
+   "group": "お金",
+   "rarity": 40,
    "timing": "ever",
    "text": "配当・利子が生活費を超えた年がある",
    "cond": {
-    "age": {
-     "max": 64
-    },
     "passive_income_ratio": {
      "min": 1
     }
    }
   },
   {
-   "id": "crypto",
-   "name": "暗号資産の夢追い人",
-   "group": "資産",
-   "rarity": 85,
-   "timing": "ever",
-   "text": "暗号資産の value が買った値段の 10 倍になった",
-   "cond": {
-    "has": {
-     "asset": "crypto",
-     "where": {
-      "value_ratio": {
-       "min": 10
-      }
-     }
-    }
-   }
-  },
-  {
-   "id": "knockin",
-   "name": "仕組債の被害者",
-   "group": "資産",
-   "rarity": 62,
-   "timing": "end",
-   "text": "ノックインを 2 回",
-   "cond": {
-    "counter": {
-     "knock_in": {
-      "min": 2
-     }
-    }
-   }
-  },
-  {
-   "id": "bankbest",
-   "name": "窓口のお得意様",
-   "group": "資産",
-   "rarity": 25,
-   "timing": "end",
-   "text": "仕組債を 3 回以上買った",
-   "cond": {
-    "counter": {
-     "buy.structured": {
-      "min": 3
-     }
-    }
-   }
-  },
-  {
-   "id": "company",
-   "name": "会社と一蓮托生",
-   "group": "資産",
-   "rarity": 58,
-   "timing": "ever",
-   "text": "社員持株会を 30 年持った",
-   "cond": {
-    "has": {
-     "asset": "espp",
-     "where": {
-      "held_years": {
-       "min": 30
-      }
-     }
-    }
-   }
-  },
-  {
-   "id": "fire",
-   "name": "FIRE 達成者",
-   "group": "スキル",
-   "rarity": 52,
-   "timing": "end",
-   "text": "FIRE 宣言を取って 1 億に届いた",
-   "cond": {
-    "reached": true,
-    "has_skill": "fire"
-   }
-  },
-  {
    "id": "debt",
    "name": "借金王",
-   "group": "スキル",
+   "group": "お金",
    "rarity": 44,
    "timing": "end",
-   "text": "銀行ローンを枠いっぱい借りた年が 10 年以上",
+   "text": "銀行ローンを枠いっぱい借りた年が 5 年以上",
    "cond": {
     "counter": {
      "loan_max_years": {
-      "min": 10
+      "min": 5
      }
     }
    }
   },
   {
-   "id": "allin",
-   "name": "一点突破の勇者",
-   "group": "スキル",
-   "rarity": 54,
+   "id": "rich",
+   "name": "現金の山",
+   "group": "お金",
+   "rarity": 35,
    "timing": "end",
-   "text": "一点集中を取って 1 億に届いた",
+   "text": "cash を 1 億円以上持って終わる",
    "cond": {
-    "reached": true,
-    "has_skill": "all_in"
-   }
-  },
-  {
-   "id": "frugal",
-   "name": "節約の鬼",
-   "group": "スキル",
-   "rarity": 75,
-   "timing": "end",
-   "text": "節約家・ミニマリスト・自炊派を全部取った",
-   "cond": {
-    "all": [
-     {
-      "has_skill": "frugal"
-     },
-     {
-      "has_skill": "minimalist"
-     },
-     {
-      "has_skill": "home_cook"
-     }
-    ]
-   }
-  },
-  {
-   "id": "club_owner",
-   "name": "球団オーナー",
-   "group": "大金",
-   "rarity": 82,
-   "timing": "end",
-   "text": "プロ野球の球団を買った",
-   "cond": {
-    "counter": {
-     "gain.ball_club": {
-      "min": 1
-     }
+    "cash": {
+     "min": 10000
     }
    }
   },
   {
-   "id": "giver_big",
-   "name": "名前を残した人",
-   "group": "大金",
-   "rarity": 81,
+   "id": "many",
+   "name": "目利きの投資家",
+   "group": "お金",
+   "rarity": 30,
    "timing": "end",
-   "text": "自分の財団を作った",
+   "text": "値動きする資産を 5 種類以上持って終わる",
    "cond": {
-    "has_skill": "foundation"
-   }
-  },
-  {
-   "id": "island",
-   "name": "島の主",
-   "group": "大金",
-   "rarity": 92,
-   "timing": "end",
-   "text": "自分の島を買った",
-   "cond": {
-    "counter": {
-     "gain.island": {
-      "min": 1
-     }
+    "tradable_kinds": {
+     "min": 5
     }
    }
   },
   {
-   "id": "moon",
-   "name": "月へ行った人",
-   "group": "大金",
-   "rarity": 98,
+   "id": "zen",
+   "name": "ストレス知らず",
+   "group": "暮らし",
+   "rarity": 25,
    "timing": "end",
-   "text": "月へ行くロケットを買った",
+   "text": "ストレス 0 で終わる",
    "cond": {
-    "counter": {
-     "gain.rocket": {
-      "min": 1
-     }
+    "stress": {
+     "max": 0
     }
    }
   },
   {
-   "id": "alone",
-   "name": "孤高の投資家",
-   "group": "生き方",
-   "rarity": 28,
+   "id": "burn",
+   "name": "燃えつきかけた人",
+   "group": "暮らし",
+   "rarity": 20,
    "timing": "end",
-   "text": "結婚も子供もなく 1 億に届いた",
+   "text": "ストレス 8 以上で終わる",
    "cond": {
-    "reached": true,
-    "not": {
-     "any": [
-      {
-       "counter": {
-        "gain.spouse": {
-         "min": 1
-        }
-       }
-      },
-      {
-       "counter": {
-        "gain.child": {
-         "min": 1
-        }
-       }
-      }
-     ]
+    "stress": {
+     "min": 8
     }
    }
   },
   {
    "id": "ordinary",
-   "name": "平凡な会社員",
+   "name": "ふつうの人",
    "group": "—",
    "rarity": 0,
    "timing": "end",

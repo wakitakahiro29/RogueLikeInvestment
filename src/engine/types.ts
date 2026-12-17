@@ -19,8 +19,6 @@ export interface Modifier {
 }
 export interface Mtm { mu: number; x: Partial<Factors>; vol: number }
 
-/** 富裕層マーケットに並ぶものの値段（20 歳の物価）と段 */
-export interface Shop { price: number; tier: number }
 export interface AssetDef {
   id: string;
   name: string;
@@ -28,7 +26,6 @@ export interface AssetDef {
   tags: string[];
   text: string;
   appear: { acts?: number[]; eras?: string[]; source?: string };
-  shop?: Shop; // 大金で買うもの。tradable なら price は最低の額
   requires?: Cond;
   mtm?: Mtm;
   mtm_by_prop?: { prop: string; cases: Record<string, Mtm> };
@@ -68,7 +65,7 @@ export interface EraPhase { from: number; name: string; bias: Factors; crash?: n
 export interface ActDef { title: string; text: string }
 export interface EraDef { id: string; text: string; hint: string; deposit: number; loan: number; phases: EraPhase[]; first?: boolean } // first：第 1 期はいつもこの時代
 export interface SkillDef {
-  id: string; name: string; group: string; boss: boolean; text: string; source?: string; shop?: Shop;
+  id: string; name: string; group: string; boss: boolean; text: string; source?: string;
   modifiers: Modifier[]; on_acquire?: Effect[];
 }
 export interface OptionDef { label: string; effects: Effect[]; text: string; cond?: Cond }
@@ -162,7 +159,7 @@ export interface Ending {
   endingName: string; lifeName: string; titles: string[];
 }
 
-export type Phase = 'map' | 'event' | 'skill' | 'pension' | 'market' | 'settlement' | 'end';
+export type Phase = 'map' | 'event' | 'market' | 'settlement' | 'end';
 
 export interface MapNode { type: string; next: number[]; event?: string } // event：このマスで出る、その場で作った event
 export interface GameMap { act: number; rows: MapNode[][] }
@@ -201,15 +198,12 @@ export interface State {
   seenAge: Record<string, number>; // 最後に起きた年齢
   log: { age: number; event: string; option: string | null }[];
   made?: Made;
-  wish?: Wish; // あれば、中身を全部 AI が作る版
+  wish: Wish; // プレイヤーが書いた夢と世界
   dream?: Dream;
   best?: number; // 夢にいちばん近づいた割合（0〜1）
-  shop?: string[]; // 今年の富裕層マーケットに並んでいるもの（スキルか資産の id）
   ledger: Entry[]; // 今年もう動いた cash
   current: CurrentEvent | null;
   queue: CurrentEvent[]; // このあと見せる event
-  autoList: { event: string; uid: number | null }[] | null;
-  lastAuto: number; // 確率で起きる自動の event が、最後に起きた年齢
   notes: News[]; // 今年の出来事
   retries: number; // 取引所からやり直した回数
   candidates: string[]; // 取引所の候補、またはスキルの候補

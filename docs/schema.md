@@ -1,42 +1,34 @@
-# 資産運用人生ゲーム：データの仕様（エンジンとの約束）
+# 資産運用人生ゲーム（AI 版）：データの仕様（エンジンとの約束）
 
-このフォルダの JSON が、ゲームの中身（資産・スキル・event）のすべて。エンジンは個々の資産・スキル・event の名前や id を知らなくてよい。知るべきなのは、この文書に書いた **語彙**（条件・効果・式・stat）だけ。新しい event や資産は JSON を足すだけで増やせる。語彙を増やすときだけ、エンジンを直す。
+中身（時代・event・資産・スキル・夢）は、10 年ごとに Gemini が作る（14 章）。エンジンは個々の中身の名前や id を知らない。知るのは、この文書に書いた **語彙**（条件・効果・式・stat）だけ。AI の下書きは `src/engine/made.ts` がこの語彙に直してから使う。語彙を増やすときだけ、エンジンを直す。
 
-- `eras.json`：時代 6 と、期のはじめに出す年齢のひとこと（13 章）
-- `assets.json`：資産 73（売れる 38、売れない 28、負 7）
-- `skills.json`：スキル 57（boss 4、event でだけもらえるもの 21 を含む）
-- `events.json`：event 292（節目 10、大きな出費 12、続き 4、仕事 24、家族 20、暮らし 28、お金 19、時代 56、チャンス 17、世界 14、自動 88）
-- `titles.json`：称号（前半 9、後半 31）
+`data/` に残る json は、どの人生でも同じ土台だけ：
+
+- `eras.json`：AI が使えないときの予備の時代 6 と、期のはじめに出す年齢のひとこと（13 章）
+- `assets.json`：エンジンが使う資産（銀行ローン・カードローン）
+- `titles.json`：称号（11 章）
+- `scenes.json`：event の場面に使える絵の名前
 - `vocab.json`：下の語彙の一覧（機械向け）。エンジンは起動時にこれと自分の実装を照らし合わせ、知らない語彙があれば止まる
-
-ゲームの rule そのものは rule v5 の doc に従う。この文書は「データをどう読むか」だけを書く。
+- `events.json`・`skills.json`：空（中身は AI が作る）
 
 ## 1. お金の単位
 
-数だけで書いた金額（`"cash": -50`、`"living_cost": 30`、`"flow": 40`）は **20 歳時点の物価** で書いてある。エンジンは使うときに、その年の物価指数 `price_index`（20 歳で `rules.ts` の `MONEY` ＝ 0.4、毎年 ×(1 + インフレ)）を掛ける。`MONEY` は、ゲーム全体の金額の大きさを 1 か所で決める数。ゴールの 1 億（`GOAL`）には掛からない。はじめの salary や住宅ローンの返済のように、そのときの額を持たせるプロパティは、`mul(680, PRICE)` の形で書く。式で書いた金額（`{"mul": [{"var": "salary"}, 0.2]}` など）は、すでにその年のお金なので掛けない。
+数だけで書いた金額（`"cash": -50`、`"living_cost": 30`、`"flow": 40`）は **20 歳時点の物価** で書いてある。エンジンは使うときに、その年の物価指数 `price_index`（20 歳で `rules.ts` の `MONEY` ＝ 0.4、毎年 ×(1 + インフレ)）を掛ける。夢の額（`dream.amount`）には掛けない。salary のように、そのときの額を持たせるプロパティは `mul(680, PRICE)` の形で書く。式で書いた金額（`{"mul": [{"var": "salary"}, 0.2]}` など）は、すでにその年のお金なので掛けない。
 
-プロパティから金額を作る式（副業、起業した会社、子供の教育費と仕送り）は、物価と一緒に動かしたいので、式の中で `{"var": "price_index"}` を掛けてある。住宅ローンの返済は、借りたときの額のまま動かないので掛けない。
+AI は今の物価の万円で書く。`readAct` が 20 歳の物価に直してから幅に寄せる。文の中の金額は `{300}` と書くと、画面が今の物価に直して出す。
 
-文の中に金額を書くときは `{300}` と書く。画面が今の物価に直して出す（`cash: -300` の札と同じ数になる）。
+## 2. 1 年の流れ
 
-## 2. 1 年の流れと、データが使われる場所
+1. **Map**：マスを選ぶ。マスは 取引所（`market`）・作った event（`made`）・夢の event（`dream`）・休み（`rest`）の 4 つ
+2. **event**：マスの event。前の年に予約された続き（`queue_event`）があれば、それも出る
+3. **取引所**（取引所のマスの年だけ）：この時点で今年の cash の出入りが全部見えている
+4. **決算**：ファクターを出す → value を動かす → cash の出入りを確定 → cash < 0 なら流動資産を自動で売る → それでも cash < 0 なら破産 → 各資産の `tick` を実行 → 夢の判定
 
-1. **Map**：node を選ぶ。node の種類が event の山を決める（work / family / life / money / era / chance。休みと富裕層 `rich` は山なし）
-2. **node の event**：その山の中から、`cond` を満たす event を `weight`（ない場合は 1）で 1 枚引く。引ける event がなければ life の山から引く
-3. **自動の event**：pile が `world` と `auto` の event を全部判定する
-   - pile `world`（世界の出来事）：いつも `chance` を持ち、先に判定する。下の「1 つまで」の数には入れない
-   - `chance` がない event：`cond` を満たせば必ず起きる。数の上限はない
-   - `chance` がある event：`cond` を満たしたうえで、その確率で起きる。こちらは 1 年に 1 つまで（引いた順）
-   - `timing: "settlement"` の event はここでは判定せず、決算でファクターが出たあとに判定する。これらは cash を動かさない（value・ロック・プロパティ・ストレスだけ）
-   - 節目と「必ず起きる event」のほかは、同じ event が 6 年は出ない。山から引く event も同じ
-4. **取引所**（node が `market` か `rich` の年だけ）：この時点で今年の cash の出入りが全部見えている。ほかの年は、そのまま決算へ進む
-5. **決算**：ファクターを出す → value を動かす → settlement の自動 event → cash の出入りを確定 → cash < 0 なら流動資産を自動で売る → それでも cash < 0 なら破産 → 各資産の `tick` を実行
-
-選択肢のない event と選んだ結果は、画面を分けずに `notes` にためて、決算（`report.news`）でまとめて出す。pile `auto` の確率つき event は 3 年に 1 つまでで、取引所の年には判定しない。
-
-節目（pile `milestone`）は `age` の年に、node の代わりに必ず出る。大きな出費（pile `trial`）も `age` の年に必ず出るが、同じ `age` の event から、`cond` を満たす 1 つを seed で選ぶ。Map には「大きな出費」とだけ出し、中身は着くまで見せない。同じ年に節目は置けない。続き（pile `followup`）は山に入らず、`queue_event` で呼ばれたときだけ出る。
+選択肢のない event と選んだ結果は、画面を分けずに `notes` にためて、決算（`report.news`）でまとめて出す。
 
 ## 3. event
+
+AI の下書き（14 章）は、`made.ts` がこの形に直す。
 
 ```json
 {"id": "ch_juku", "name": "塾に行きたい", "pile": "family", "source_asset": "child",
@@ -50,13 +42,9 @@
 | key | 意味 |
 | --- | --- |
 | `id` `name` | id と、画面に出す名前 |
-| `pile` | どの山に入るか |
+| `pile` | `made`（作った event）・`dream`（夢の event）・`followup`（続き）・`notice`（知らせ） |
 | `source_asset` | この資産を持っているときだけ山に入る。持っている数だけ候補になり、その 1 つが `self` になる |
-| `age` | 節目と大きな出費だけ。出る年齢 |
 | `cond` | 出る条件（4 章）。なければいつでも |
-| `chance` | 自動の event の、1 年あたりの確率 |
-| `timing` | `"settlement"` なら決算で判定 |
-| `weight` | 山から引くときの重み。既定 1 |
 | `once` | true なら一生に 1 回 |
 | `text` | **選ぶ前のテキスト** |
 | `effects` | 選ぶ前に必ず起きる効果（あれば） |
@@ -208,7 +196,6 @@
 | `fee` | 毎年 value から引く割合 |
 | `yield` | 毎年の配当・利子（value に対する割合。式も可） |
 | `lock_on_acquire` | 手に入れたときのロック：`{"years"}`、`{"until_age"}`、`"forever"`。流動性の低さは、これだけで表す |
-| `shop` | 富裕層マーケット（node `rich` に進んだ年の Market）に並ぶ。`{"price", "tier"}`。price は 20 歳の物価で、売れる資産なら最低の額。tier（0〜4）ごとに 1 つ並ぶ。ここでだけ手に入るものは `appear` を `source: "shop"` にする。スキルにも同じ key をつける |
 | `surrender` | 解約の割合。ロック中でも、value のこの割合で売れる（学資保険・変額年金） |
 | `value_fixed` | value が動かない |
 | `maturity_years` / `on_maturity` | 満期と、そのときの効果 |
@@ -231,58 +218,51 @@
 
 ## 9. スキル
 
-`modifiers`（7 章）と、取ったときに 1 回だけ起きる `on_acquire`（5 章の効果）を持つ。`boss` が true のものは期の終わりに 3 つから 1 つ選ぶ。`source: "event"` のものは候補に出ず、event の `gain_skill` でだけもらえる。
+`modifiers`（7 章）と、取ったときに 1 回だけ起きる `on_acquire`（5 章の効果）を持つ。AI 版では、event の `gain_skill` でだけもらえる。
 
 ## 10. 記録（称号に使う）
 
-エンジンは、起きた event、選んだ選択肢、`counter` の値を全部記録する。今のデータが使う counter は `job_change` `fraud` `lottery` `world_trip` `redevelop` `knock_in` `ipo` `burnout` `divorce`。
-
-エンジンが自分で数える counter もある：`gain.<資産 id>`（手に入れた回数）、`buy.<資産 id>`（買った回数）、`stress_down.<山>`（その山の event でストレスが下がった回数）、`loan_max_years`（銀行ローンを枠の 95% 以上借りた年数）。
+エンジンは、起きた event、選んだ選択肢、`counter` の値を全部記録する。エンジンが自分で数える counter：`gain.<資産 id>`（手に入れた回数）、`buy.<資産 id>`（買った回数）、`loan_max_years`（銀行ローンを枠の 95% 以上借りた年数）。
 
 ## 11. 称号（`titles.json`）
 
-- `endings`：前半（終わり方）。上から順に見て、最初に `cond` を満たしたもの
+- `endings`：前半（終わり方。夢がかなった年齢や破産）。上から順に見て、最初に `cond` を満たしたもの
 - `lives`：後半（生き方）。`timing: "end"` は人生の終わりに、`"ever"` は毎年の決算のあとに判定し、一度でも満たせば取れる。画面に出すのは `rarity` がいちばん大きいもの
 
 ## 12. エンジンが読む flag
 
-使える flag は次の 2 つだけ。ほかの flag は player に見えないので、`build.py` が止める。覚えておきたいことは、資産かスキルとして渡す（例：上司の推薦、根性）。
+使える flag は次の 2 つだけ。ほかの flag は player に見えないので、`build.py` が止める。
 
 | flag | 意味 |
 | --- | --- |
-| `work_until` | この年齢になるまで、65 歳を過ぎても salary が出る（再雇用） |
+| `work_until` | この年齢になるまで、65 歳を過ぎても salary が出る |
 | `auto_invest_paused` | 積立を止めている |
 
-## 13. 時代（`eras.json`）
+## 13. 時代
+
+AI が期ごとに 1 つ作る（14 章の `era`）。`eras.json` は、AI が使えない期の予備。
 
 | key | 意味 |
 | --- | --- |
-| `id` | 時代の名前。`cond` の `era`、`era_map`、`appear.eras` はこの名前で書く |
-| `text` / `hint` | 時代の説明の画面に出す、定性の文と攻略の手がかり |
+| `id` | 時代の名前。`cond` の `era` はこの名前で書く |
+| `text` / `hint` | 時代の画面に出す、定性の文と攻略の手がかり |
 | `deposit` / `loan` | 預金の利子 / 銀行ローンの金利の倍率 |
-| `first` | 第 1 期はいつもこの時代。1 つだけにつける |
-| `phases` | 期の中の段階。`from`（期の何年目から）、`name`、`bias`（毎年かならず表の値に足す %）、`crash`（毎年、大暴落（景気がさらに −15%）が起きる確率。書かなければ起きない）、`good`（景気のよい段階か。`cond` の `good_times` が読む） |
+| `phases` | 期の中の段階。`from`（期の何年目から）、`name`、`bias`（毎年かならず表の値に足す %）、`crash`（毎年、大暴落が起きる確率）、`good`（景気のよい段階か） |
 
 `acts` は期ごとのひとこと（4 つ）。期が変わったときの 1 画面に、年齢と一緒に出す。
 
-1 つの人生で同じ時代は 2 度引かない。
+## 14. AI が作る中身（夢をかなえる）
 
-## 14. その場で作る中身（ブランチ `act-events`）
+`Game.start(db, seed, wish)` で始める。`wish` はプレイヤーが書いた夢と世界。20〜60 歳、10 年 × 4 期。
 
-AI に event・資産・スキルを 1 つの話としてまとめて作らせる仕組み。AI はまだつないでいない。`Game.addMade(下書き, years)` が下書きを調べて直し、`state.made` に入れる。もとの json は変わらない。
+- 期のはじめは map が空（`game.waiting`）。画面が `/api/act` に今のまとめ（`src/engine/act.ts` の `actContext`：夢・お金・持ち物・スキル・前の 10 年の選択）を送り、Gemini の答えを `Game.addAct(下書き)` が読む（`made.ts` の `readAct`）。作れなければ、2 期目からは `useQuiet()` で取引所と休みだけの 10 年にできる
+- 下書き：`dream`・`job`（最初の期だけ）、`era`、`things`、`dream_event`、`events`。形は `src/ai/schema.ts`（JSON Schema。Gemini の `responseJsonSchema` に渡す）。指示文は `src/ai/prompt.ts`
+- 夢（`state.dream`）：`money` は総資産が `amount`（万円。物価で動かさない）に届けばかなう。`asset` は夢の資産（key `dream`）を手に入れ、`hold` 年持てばかなう。夢の資産を手に入れる選択肢は、値段も損得の直しも、AI が書いたまま。`dream_event` に夢の選択肢がなければ足す
+- map（`map.ts` の `makeActMap`）：期の 1 年目と 6 年目は取引所、9 年目は夢の event（pile `dream`）、ほかの年は作った event を 2 つまで。足りない年は休み。続き（`next`）は、来た年にどのマスでも出る
+- 取引所には、その期に作った `stock` だけが並ぶ。前の期に作った資産は、`actContext` の `holdings[].key`（id）で名指しできる
+- Gemini を呼ぶのは `src/ai/gemini.ts`。本番は Cloudflare Worker（`worker/index.ts`、キーは secret `GEMINI_API_KEY`）、手元は `vite.config.ts` の中継（キーは `.env.local`）。ブラウザはキーを持たない
 
-- 下書きを読む・直す：`src/engine/made.ts`。部品を資産・スキルの語彙に直す、札を作る、値打ちを見積もる：`src/engine/parts.ts`
-- 作った event は pile `made`。出る番が来たら、道の event（仕事・家族など）の代わりに出るので、画面の数は増えない。節目・取引所・休みの年は、次の道の年まで待つ
-- 見本は `src/ui/samples.ts`。`?made` をつけて開くと、見本の話を混ぜて遊べる
-
-下書きの形：
-
-```json
-{"things": [{"key": "inn", "kind": "asset", "name": "港町のゲストハウス", "text": "…",
-   "parts": [{"cash": 70}, {"cash": 220, "when": {"last_factor": {"enyasu": {"min": 5}}}}], "years": 12, "end": 200}],
- "events": [{"key": "trip", "name": "終点の港町", "text": "…", "options": [
-   {"label": "宿を引き継ぐ", "text": "…", "effects": [{"gain": "inn"}, {"stress": 1}, {"next": "storm", "in": 4}]}, …]}]}
-```
+下書きの部品：
 
 | 場所 | 書けるもの |
 | --- | --- |
@@ -295,23 +275,9 @@ AI に event・資産・スキルを 1 つの話としてまとめて作らせ�
 
 直し方（捨てるより、直して通す）：
 
-- はみ出した数は幅（`LIMIT`）の端に寄せる。読めない条件と効果は外す
+- はみ出した数は幅（`LIMIT`）の端に寄せる。長すぎる文は切る。読めない条件と効果は外す
 - 強すぎる選択肢は、手に入るものの値打ちの 25%（`ENTRY`）まで入口の cash を上げる。強すぎる `stock` は、固定の値動きを下げる
 - 損が大きすぎる選択肢には、見返りの cash をつける。損なだけのスキルは損な部品を外し、損なだけの資産は 5 年でなくなる
-- どの点でも負けている選択肢は外す。形がおかしいもの、選ぶ意味のある選択肢が 2 つ残らないものは、理由を返して使わない
+- どの点でも負けている選択肢は、3 つ以上あるときだけ外す。形がおかしいものは、理由を返して使わない
 
-題材（金融商品・実在の名前・不適切な話など）の検査は、まだ入れていない。`npm run sim -- made=1` は、でたらめな下書き（`src/sim/made.ts`）を期ごとに混ぜて測る。
-
-### 14.1 中身を全部 AI が作る版（夢をかなえる）
-
-`Game.start(db, seed, wish)` で始めると、この版になる（`state.wish` にプレイヤーが書いた夢と世界）。20〜60 歳、10 年 × 4 期。
-
-- 期のはじめは map が空（`game.waiting`）。画面が `/api/act` に今のまとめ（`src/engine/act.ts` の `actContext`）を送り、Gemini の答えを `Game.addAct(下書き)` が読む（`made.ts` の `readAct`）。読めなければ `useClassic()` で、その期はふつうの中身で進む
-- 下書き：`dream`・`job`（最初の期だけ）、`era`、`things`、`dream_event`、`events`。形は `src/ai/schema.ts`（JSON Schema。Gemini の `responseJsonSchema` に渡す）。指示文は `src/ai/prompt.ts`
-- 金額は、AI が今の物価の万円で書き、`readAct` が 20 歳の物価に直してから幅に寄せる
-- 夢（`state.dream`）：`money` は総資産が `amount`（万円。物価で動かさない）に届けばかなう。`asset` は夢の資産（key `dream`）を手に入れ、`hold` 年持てばかなう。夢の資産を手に入れる選択肢は、値段も損得の直しも、AI が書いたまま
-- map（`map.ts` の `makeActMap`）：期の 1 年目と 6 年目は取引所、9 年目は夢の event（`pile: 'dream'`）、ほかの年は作った event を 2 つまで。足りない年は休み。続き（`next`）は、来た年にどのマスでも出る
-- 取引所には、その期に作った `stock` だけが並ぶ。前の期に作った資産は、`actContext` の `holdings[].key`（id）で名指しできる
-- 時代は期ごとに作り、`state.eras` の その期を置きかえる。自動の event・スキルの年・boss スキルは出さない
-- Gemini を呼ぶのは `src/ai/gemini.ts`。本番は Cloudflare Worker（`worker/index.ts`、キーは secret `GEMINI_API_KEY`）、手元は `vite.config.ts` の中継（キーは `.env.local`）。ブラウザはキーを持たない
-- `npm run sim -- ai=1` は、でたらめな 1 期分（`randomAct`）で止まらずに進むかを見る。URL に `?sample` をつけると、AI を呼ばずにお手本の 1 期分（`src/ui/samples.ts` の `ACT_SAMPLE`）で遊べる
+`npm run sim -- runs=300` は、でたらめな 1 期分（`src/sim/made.ts` の `randomAct`）で止まらずに進むかを見る。URL に `?sample` をつけると、AI を呼ばずにお手本の 1 期分（`src/ui/samples.ts` の `ACT_SAMPLE`）で遊べる。

@@ -11,8 +11,7 @@ import {
 import { check } from './cond.ts';
 import { forAsset, sources, stat } from './stats.ts';
 import { addStress, run, silent } from './effects.ts';
-import { byUid, markSeen, pairs, possible, rested, rolls } from './events.ts';
-import { why } from './why.ts';
+import { byUid } from './events.ts';
 import { isLiquid } from './market.ts';
 import { buyAsset, bump, removeHolding, sellPart } from './holdings.ts';
 
@@ -96,20 +95,9 @@ export function settle(c: Ctx): Report {
   }
   const movedBase = assetBefore + (auto?.amount ?? 0);
 
-  // 2. 決算の event（cash は動かない）
+  // 2. 今年の出来事
   const news: Report['news'] = s.notes;
   s.notes = [];
-  for (const e of c.db.events) {
-    if (e.pile !== 'auto' || e.timing !== 'settlement') continue;
-    for (const self of pairs(c, e)) {
-      if (!possible(c, e, self) || !rolls(c, e, self?.uid ?? null) || (e.chance !== undefined && !rested(c, e))) continue;
-      const reason = why(c, e, self);
-      markSeen(c, e);
-      const r = silent(self, e.name);
-      run(c, e.effects ?? [], r);
-      news.push({ title: e.name, text: [e.text, e.after, ...r.texts].filter(Boolean).join(''), why: reason, chips: r.chips });
-    }
-  }
   if (yearInAct(c) === ACT_YEARS - 1) {
     for (const h of [...s.holdings]) {
       const end = defOf(c, h).on_era_end;

@@ -12,7 +12,6 @@ import { H, W } from './theme.ts';
 import { TitleScreen } from './title.ts';
 import { MapScreen } from './map.ts';
 import { EventScreen } from './event.ts';
-import { PickScreen } from './pick.ts';
 import { MarketScreen } from './market.ts';
 import { SettlementScreen } from './settlement.ts';
 import { AssetsScreen } from './assets.ts';
@@ -33,7 +32,7 @@ try {
     type: Phaser.AUTO, parent: 'game', width: Math.round(W * Screen.scale), height: Math.round(H * Screen.scale),
     backgroundColor: '#0F4F4A', banner: false, audio: { noAudio: true },
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [TitleScreen, MapScreen, EventScreen, PickScreen, MarketScreen, SettlementScreen, AssetsScreen, SkillsScreen, EraScreen, EraInfoScreen, EndScreen, MakeScreen],
+    scene: [TitleScreen, MapScreen, EventScreen, MarketScreen, SettlementScreen, AssetsScreen, SkillsScreen, EraScreen, EraInfoScreen, EndScreen, MakeScreen],
   });
   if (import.meta.env.DEV) Object.assign(window, { app, phaser: game });
   message.remove();

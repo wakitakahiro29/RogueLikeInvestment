@@ -1,8 +1,8 @@
 import {
-  bankLimit, bankRate, cardRate, debtOf, defOf, flagPaused, isLocked, levelPayment, liquidTotal, loansOf, loanBalance, pendingTotal, shortage, yearlyIncome,
+  bankLimit, bankRate, cardRate, debtOf, defOf, flagPaused, isLocked, levelPayment, loansOf, loanBalance, pendingTotal, shortage, yearlyIncome,
 } from '../engine/derive.ts';
 import { num, pct, short } from '../engine/format.ts';
-import { loanRoom, sellRatio, shopPrice, wind, type LoanKind } from '../engine/market.ts';
+import { loanRoom, sellRatio, wind, type LoanKind } from '../engine/market.ts';
 import { assetChips, sample } from '../engine/outlook.ts';
 import { FACTOR_NAMES, LOAN_YEARS, MANAGED } from '../engine/rules.ts';
 import { rollFactors } from '../engine/settlement.ts';
@@ -14,7 +14,7 @@ import { assetName, assetRow, brief, card, groupedChips, lockText, newsList, pro
 import { inkWidth, Screen } from './screen.ts';
 import { C, H, PAD, T, W } from './theme.ts';
 
-type Tab = 'buy' | 'sell' | 'loan' | 'shop';
+type Tab = 'buy' | 'sell' | 'loan';
 /** 額を動かす幅（cash）。長く押すと、10・100・1,000 と大きくなる */
 const STEP = 10;
 const TOP = HEAD + 66, FOOT = H - 84, IN = W - PAD * 2, X = PAD + 4, WIDE = IN - 8;
@@ -47,7 +47,6 @@ export class MarketScreen extends Screen {
     const { c, s } = app.game, d = app.game.db.asset.get(this.pick ?? '');
     if (!this.pick) return 0;
     if (this.tab === 'buy') return d?.class === 'tradable' ? Math.max(0, s.cash) : 0;
-    if (this.tab === 'shop') return d?.class === 'tradable' && s.cash >= shopPrice(c, this.pick) ? s.cash : 0;
     if (this.tab === 'sell') { const h = this.held(); return h && sellRatio(c, h) > 0 ? h.value : 0; }
     return loanRoom(c, this.pick as LoanKind);
   }
@@ -62,20 +61,20 @@ export class MarketScreen extends Screen {
 
   draw() {
     const { game } = app, { c, s } = game;
-    const key = s.seed * 100 + s.age, goods: Tab = game.rich ? 'shop' : 'buy';
+    const key = s.seed * 100 + s.age, goods: Tab = 'buy';
     if (this.year !== key) { this.year = key; this.tab = s.cash + pendingTotal(c) < 0 && s.holdings.some((h) => sellRatio(c, h) > 0) ? 'sell' : goods; this.pick = null; this.amount = 0; this.warned = false; }
     this.amount = Math.min(this.amount, this.limit());
 
-    const end = this.tab === 'buy' ? this.buyList() : this.tab === 'sell' ? this.sellList() : this.tab === 'loan' ? this.loanList() : this.shopList(s.shop ?? []);
+    const end = this.tab === 'buy' ? this.buyList() : this.tab === 'sell' ? this.sellList() : this.loanList();
     this.frame(TOP, FOOT, end + 6);
-    header(this, `${s.age}歳`, game.rich ? '富裕層' : '取引所', ...this.moves());
+    header(this, `${s.age}歳`, '取引所', ...this.moves());
 
     // 買う・売る・借金の切り替えと、おまかせ
-    const bar = game.rich ? IN : 224, w = (bar - 8) / 3, y = HEAD + 10;
+    const bar = 224, w = (bar - 8) / 3, y = HEAD + 10;
     this.panel(PAD, y, bar, 48, { fill: C.well, r: 14 });
     ([[goods, '買う'], ['sell', '売る'], ['loan', '借金']] as [Tab, string][]).forEach(([t, name], i) =>
       this.button(PAD + 4 + i * w, y + 4, w, 40, name, () => this.open(t, null), t === this.tab ? { stroke: undefined, size: 18, r: 11 } : { fill: C.well, stroke: undefined, color: T.mute, size: 18, r: 11 }));
-    if (!game.rich) this.button(PAD + bar + 8, y, IN - bar - 8, 44, 'おまかせ', () => this.openSuggest(), { fill: C.ink, edge: C.inkEdge, color: T.white, size: 18, r: 14, icon: 'swap' });
+    this.button(PAD + bar + 8, y, IN - bar - 8, 44, 'おまかせ', () => this.openSuggest(), { fill: C.ink, edge: C.inkEdge, color: T.white, size: 18, r: 14, icon: 'swap' });
 
     const lack = shortage(c).broke, broke = lack > 0;
     this.primary(PAD, H - 76, IN, 58, broke && this.warned ? 'それでも決算へ' : '決算へ', () => {
@@ -171,24 +170,6 @@ export class MarketScreen extends Screen {
     }
     return y;
   }
-  /** 富裕層マーケット：大金で買うスキルと資産 */
-  private shopList(list: string[]): number {
-    const { c, s } = app.game;
-    let y = this.notes(TOP + 4);
-    if (!list.length) return this.empty(y, 'もう買えるものはない');
-    for (const id of list) {
-      const k = app.game.db.skill.get(id), d = app.game.db.asset.get(id), price = shopPrice(c, id), ok = s.cash >= price;
-      y = card(this, y, { tap: () => this.open('shop', id, d?.class === 'tradable' && ok ? price : 0) }, (top) => {
-        const n = this.text(W - PAD - 14, top - 4, `${num(price)}${d?.class === 'tradable' ? '〜' : ''}`, { size: 21, num: true, align: 'right', color: ok ? T.text : T.faint });
-        this.fit(PAD + 16, top - 3, (k ?? d)!.name, IN - 44 - inkWidth(n), { size: 20, bold: true });
-        const b = this.text(PAD + 16, top + 28, k ? 'スキル' : '資産', { size: 15, bold: true, color: k ? T.good : T.gold });
-        this.text(PAD + 24 + inkWidth(b), top + 28, (k ?? d)!.text.split('。')[0], { size: 15, color: T.mute, wrap: IN - 44 - inkWidth(b), max: 1 });
-        return top + 48;
-      }) + 10;
-    }
-    return y;
-  }
-
   /** 額を選ぶ − と ＋。長く押すと速くなる。下端の y を返す */
   private stepper(y: number, max: number, low = 0): number {
     const move = (dir: 1 | -1) => (n: number) => {
@@ -242,19 +223,14 @@ export class MarketScreen extends Screen {
       }, back);
       return;
     }
-    const k = app.game.db.skill.get(id), d = app.game.db.asset.get(id), shop = this.tab === 'shop', price = shop ? shopPrice(c, id) : 0, lack = price - s.cash, name = (k ?? d)!.name;
+    const k = app.game.db.skill.get(id), d = app.game.db.asset.get(id), name = (k ?? d)!.name;
     this.sheet(name, (y) => {
       if (d?.class === 'tradable') windBadge(this, W - PAD - 58, 22, sample(c, d));
       y += this.text(X, y - 4, (k ?? d)!.text, { size: 17, wrap: WIDE, color: T.soft }).height + 8;
       if (d) y = groupedChips(this, X, y, WIDE, assetChips(c, d));
-      if (shop && lack > 0) {
-        const liquid = liquidTotal(c);
-        this.text(W / 2, y, `cash があと ${num(Math.ceil(lack))} 足りない`, { size: 20, bold: true, align: 'center', color: T.bad });
-        return y + 32 + this.text(W / 2, y + 32, liquid >= lack ? '「売る」で流動資産を cash にすれば買える' : `流動資産を全部売っても届かない`, { size: 16, align: 'center', color: T.soft }).height + 6;
-      }
-      if (d?.class !== 'tradable') return go(y + 4, shop ? `${num(price)} で買う` : '加入する', () => (shop ? game.buyShop(id, 0) : game.buy(id, 0)), shop ? `${name}を買った` : `${name}に入った`);
-      y = this.stepper(y + 4, max, price);
-      return go(y, none ? 'いくら？' : `${amt} 買う`, () => (shop ? game.buyShop(id, this.amount) : game.buy(id, this.amount)), `${name}を ${amt} 買った`, none || (shop && this.amount < price - 0.5));
+      if (d?.class !== 'tradable') return go(y + 4, '加入する', () => game.buy(id, 0), `${name}に入った`);
+      y = this.stepper(y + 4, max);
+      return go(y, none ? 'いくら？' : `${amt} 買う`, () => game.buy(id, this.amount), `${name}を ${amt} 買った`, none);
     }, back, d?.class === 'tradable' && wind(c, sample(c, d)) ? 178 : 60);
   }
 }

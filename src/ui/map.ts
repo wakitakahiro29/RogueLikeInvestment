@@ -1,5 +1,4 @@
 import { eraNow } from '../engine/derive.ts';
-import { milestoneAt } from '../engine/map.ts';
 import { ACT_YEARS, START_AGE } from '../engine/rules.ts';
 import { app } from './app.ts';
 import { HEAD, header } from './header.ts';
@@ -35,7 +34,7 @@ export class MapScreen extends Screen {
       this.text(PAD + 13, y - 14, String(age), { size: now ? 24 : 18, num: true, align: 'center', color: now ? T.text : T.mute });
       row.forEach((n, k) => {
         const open = now && reach.includes(k), done = s.path[i] === k, look = LOOK[n.type], w = wide(row.length), x = px(i, k);
-        const name = n.event ? game.db.event.get(n.event)!.name : n.type === 'milestone' ? milestoneAt(app.db, age)!.name : look.name;
+        const name = n.event ? game.db.event.get(n.event)!.name : look.name;
         const lit = open || done, dim = !lit && i <= game.row;
         const color = lit ? (look.dark ? T.text : T.white) : dim ? T.faint : look.ink ?? hex(look.fill);
         const from = this.body.length;

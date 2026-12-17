@@ -35,10 +35,3 @@ export function shuffle<T>(r: Rng, list: readonly T[]): T[] {
   }
   return a;
 }
-export function weighted<T>(r: Rng, list: readonly T[], w: (x: T) => number): T | null {
-  const total = list.reduce((a, x) => a + w(x), 0);
-  if (total <= 0) return null;
-  let u = r() * total;
-  for (const x of list) { u -= w(x); if (u < 0) return x; }
-  return list[list.length - 1];
-}

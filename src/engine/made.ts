@@ -1,4 +1,4 @@
-// その場で作る中身（schema 14 章）。下書き（AI の答え）を調べ、はみ出しを直し、ふつうの event・資産・スキルにする。
+// AI が作る中身（schema 14 章）。下書き（AI の答え）を調べ、はみ出しを直し、ふつうの event・資産・スキル・時代にする。
 // だれが下書きを書くかは、ここでは知らない。話は下書きのまま使い、強さはここで「入口の値段」にして合わせる。
 import type { AssetDef, Cond, Ctx, Db, Dream, EraDef, EraPhase, Effect, EventDef, Factor, Factors, Made, OptionDef, SkillDef } from './types.ts';
 import { ACT_YEARS, CRASH_KEIKI, FACTORS, MANAGED } from './rules.ts';
@@ -13,15 +13,14 @@ const LIMIT: Record<string, [number, number]> = {
   x: [-3, 3], fixed: [-20, 15], swing: [0, 35], yield: [0, 8], lock: [0, 20],
   p: [0.03, 0.5], luck_cash: [-500, 1500], luck_stress: [-3, 3], luck_value: [-60, 100],
   o_cash: [-1500, 600], o_bet: [-1500, 2500], o_stress: [-3, 3], o_living: [-100, 100], o_living_years: [1, 10], o_salary: [-15, 15], o_p: [0.05, 0.95], o_change: [-150, 200], wait: [1, 10],
-  // 期ごとに作る版だけで使うもの
   dream_cost: [-40000, 0], dream_amount: [2000, 50000], hold: [0, 10], job_salary: [450, 1200], job_x: [-2, 2], bias: [-10, 10], turn: [3, 8], deposit: [0, 3],
 };
 const STEP10 = new Set(['cash', 'grow', 'end', 'luck_cash', 'o_cash', 'o_bet', 'o_living', 'o_change', 'dream_cost', 'dream_amount', 'job_salary']);
-/** 金額。期ごとに作る版では、AI は今の物価の万円で書くので、20 歳の物価に直してから幅に寄せる */
+/** 金額。AI は今の物価の万円で書くので、20 歳の物価に直してから幅に寄せる */
 const MONEY_KEYS = new Set(['cash', 'grow', 'end', 'luck_cash', 'o_cash', 'o_bet', 'o_living', 'o_change', 'dream_cost', 'job_salary']);
 const LENGTH = { name: 18, text: 140, label: 18, scene: 80 };
 const MAX = { things: 6, events: 8, parts: 4, effects: 5, options: 3 };
-/** 期ごとに作る版の数の上限 */
+/** 1 期分の数の上限 */
 const ACT_MAX = { things: 14, events: 24 };
 /** 買うロックは 10 年から。値動きする資産の、全部の時代をならした 1 年の増え方の上限（%） */
 const LOCK_MIN = 10, RETURN_MAX = { free: 8, locked: 10 };
@@ -216,32 +215,6 @@ function event(w: Work, raw: Raw, id: string): EventDef {
   };
 }
 
-/** 下書き（events の 1 つ目が始まり）を、今の人生で使える形にする。形がおかしければ、理由を返す */
-export function readMade(c: Ctx, raw: Raw): { made: Made; first: string; fixes: string[] } | { error: string } {
-  try {
-    const n = (c.s.made?.count ?? 0) + 1, fixes: string[] = [];
-    const things = list(raw?.things).slice(0, MAX.things), events = list(raw?.events).slice(0, MAX.events);
-    if (!events.length) throw new Bad('event がない');
-    const w: Work = {
-      c, things: new Map(), fixes, unit: 1, old: new Set(), skills: new Set(things.filter((t) => t?.kind === 'skill').map((t) => String(t.key))), ids: new Map(things.map((t, i) => [String(t?.key), `made_${n}_t${i}`])), events: new Map(events.map((e, i) => [String(e?.key), `made_${n}_e${i}`])),
-    };
-    // 条件の中で、いっしょに作るものを名指しできるように、先に名前だけの db を見せる
-    for (const t of things) w.things.set(String(t?.key), thing(w, t, String(t?.key)));
-    const skills: SkillDef[] = [], defs = () => [...w.things.values()].filter((t) => t.kind !== 'skill').map((t) => toAsset(t, w.ids.get(t.key)!));
-    const view = (assets: AssetDef[]): Ctx => ({ s: c.s, db: withMade(c.db, { count: n, assets, skills: [], events: [] }) });
-    for (const t of w.things.values()) fixWeak(w, view(defs()), t);
-    const assets = defs(), look = w.c = view(assets);
-    // 損なだけのものは、自分からはやめられない
-    for (const t of w.things.values()) if (t.kind === 'asset') look.db.asset.get(w.ids.get(t.key)!)!.quit = thingWorth(look, t) > 0;
-    for (const t of w.things.values()) if (t.kind === 'skill') skills.push(toSkill(look, t, w.ids.get(t.key)!));
-    const made = events.map((e, i) => event(w, e, `made_${n}_e${i}`));
-    return { made: { count: n, assets, skills, events: made }, first: made[0].id, fixes };
-  } catch (e) {
-    if (e instanceof Bad) return { error: e.message };
-    throw e;
-  }
-}
-
 /** もとの db に、この人生で作ったものを足した db。もとの db は変えない */
 export function withMade(db: Db, m: Made | undefined): Db {
   if (!m) return db;
@@ -254,7 +227,7 @@ export const joinMade = (a: Made | undefined, b: Made): Made => (a ? {
   count: b.count, assets: [...a.assets, ...b.assets], skills: [...a.skills, ...b.skills], events: [...a.events, ...b.events], eras: [...(a.eras ?? []), ...(b.eras ?? [])],
 } : b);
 
-// ---------- 期ごとに作る版：10 年分をまとめて読む ----------
+// ---------- 1 期（10 年）分をまとめて読む ----------
 /** 前に作った資産を、名指しできるように部品へ戻す */
 function oldThing(c: Ctx, id: string, key = id): Thing | null {
   const d = c.db.asset.get(id);

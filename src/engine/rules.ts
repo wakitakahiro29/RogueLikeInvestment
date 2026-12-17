@@ -1,9 +1,9 @@
-// rule-v5 で決まっている数。資産・スキル・event の中身は data/*.json にあり、ここには書かない。
+// rule で決まっている数（docs/rule.md）。中身（event・資産・スキル・時代・夢）は AI が期ごとに作り、ここには書かない。
 import type { Factor, Factors } from './types.ts';
 
 export const START_AGE = 20;
 export const END_AGE = 60;
-/** ゴール：総資産（cash ＋ 流動資産 ＋ 非流動資産 − 借金）がこの額に届いたら、その年の決算でクリア。1 ＝ 1 万円なので 1 億円。物価では動かさない */
+/** 夢がまだ決まっていないとき（最初の期の中身を足す前）のゴール。1 ＝ 1 万円なので 1 億円。ゴールはふつう、プレイヤーの夢（dream.ts） */
 export const GOAL = 10000;
 export const ACT_YEARS = 10;
 /** 金額の大きさ。数だけの金額（salary・生活費・event の額・値段）ぜんぶに掛かる。はじめの物価指数にする。小さいほど、貯金では届かない */
@@ -35,43 +35,15 @@ export const CRASH_KEIKI = -15;
 /** 総資産がこの割合より大きく減った年は、ストレスが上がる */
 export const DROP_STRESS = { drop: 0.2, stress: 2 };
 
-/** node の種類と、年代ごとの出やすさ（20 代〜70 代） */
-export const NODE_TYPES: Record<string, { mark: string; name: string; weights: number[] }> = {
-  work: { mark: '仕', name: '仕事', weights: [4, 4, 3, 3, 1, 0] },
-  family: { mark: '族', name: '家族', weights: [1, 3, 4, 3, 2, 2] },
-  life: { mark: '暮', name: '暮らし', weights: [2, 2, 2, 2, 3, 3] },
-  money: { mark: '金', name: 'お金', weights: [2, 2, 2, 3, 3, 2] },
-  era: { mark: '時', name: '時代', weights: [3, 3, 3, 3, 3, 3] },
-  chance: { mark: '賭', name: 'チャンス', weights: [2, 2, 1, 1, 1, 0] },
-  market: { mark: '取', name: '取引所', weights: [6, 6, 6, 6, 6, 6] },
-  rich: { mark: '富', name: '富裕層', weights: [0, 1, 2, 2, 2, 2] },
-  rest: { mark: '休', name: '休み', weights: [1, 1, 1, 2, 3, 4] },
-};
-/** かならず来る大きな出費の node */
-export const TRIAL = { mark: '危', name: '大きな出費' };
-/** 取引所が開く node。ほかの年は、売り買いも借金もできない */
-export const TRADE_NODES = ['market', 'rich'];
-/** どの道でも必ず取引所を通る年（期の何年目か）。節目と重なったら、となりの年にずらす */
+/** どの道でも必ず取引所を通る年（期の何年目か） */
 export const MARKET_YEARS = [0, 5];
-export const FALLBACK_PILE = 'life';
 export const REST_STRESS = -2;
-/** 確率で起きる自動の event は、一度起きたら、この年数は起きない */
-export const AUTO_GAP = 3;
-/** 同じ event は、この年数がたつまで出さない（必ず起きるものは別） */
-export const EVENT_COOLDOWN = 6;
 
 export const STRESS_MAX = 10;
 /** 体を壊すストレスの値。スキルなどで変わる */
 export const HEALTH_BREAK = 7;
-export const OFFER_COUNT = 5;
 /** 追い風・向かい風の印をつける、1 年の見込み。kinds：おまかせで買う種類の数 */
 export const WIND = { good: 0.06, bad: 0, kinds: 3 };
-/** 富裕層マーケットの値段の段。段ごとに 1 つ並ぶ */
-export const SHOP_TIERS = [0, 1, 2, 3, 4];
-export const SKILL_CHOICES = 3;
-/** スキルをもらう年（このほか、期の終わりに boss スキル） */
-export const SKILL_AGES = [25, 30, 40, 45, 55];
-
 /** 金利。返すのは借りた次の年から。銀行は毎年同じ額ずつ、カードは最後の年に一括 */
 export const BANK_RATE = 0.03;
 export const CARD_RATE = 0.15;
