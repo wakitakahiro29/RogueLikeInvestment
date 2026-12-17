@@ -1,6 +1,6 @@
 // AI をつなぐ前に、遊んで確かめるためのお手本。AI の答えと同じ形（schema 14 章）。`?sample` をつけて開くと、ここから入る
 export const ACT_SAMPLE = {
-  dream: { name: '港町の猫カフェ', text: '海の見える町で、猫と暮らしながら小さな店を開く。', kind: 'asset', hold: 3 },
+  dream: { name: '港町の猫カフェ', text: '海の見える町で、猫と暮らしながら小さな店を開く。', kind: 'asset', hold: 3, price: 1200 },
   job: { name: '倉庫の在庫係', text: '港の倉庫で、荷物の出入りを数える。景気と円安で忙しさが変わる。', salary: 260 },
   era: { name: '観光ブーム', text: '外国から人が押し寄せ、港町がにぎわう。', hint: '観光と円安に強いものが伸びる。現金は少しずつ目減りする。', bias: { keiki: 5, kinri: 0, enyasu: 10, inflation: 5 } },
   stocks: [

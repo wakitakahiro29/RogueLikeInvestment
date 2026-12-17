@@ -33,6 +33,14 @@ function atMarket(seed = 3) {
   g.s.cash = 400;
   return g;
 }
+/** 30 歳（2 期目のはじめ）にして、見本を 2 期目の中身として入れる */
+function toAct2(g: Game, draft: any = ACT_SAMPLE) {
+  g.s.age = 30; g.s.phase = 'map'; g.s.path = []; g.s.map = { act: 2, rows: [] };
+  expect(g.waiting).toBe(true);
+  const { dream: _d, job: _j, ...rest } = draft;
+  expect(g.addAct(rest)).not.toHaveProperty('error');
+  return g;
+}
 const idOf = (g: Game, name: string) => g.db.assets.find((d) => d.name === name)!.id;
 const fx = (g: Game, e: any, self: any = null) => run(g.c, [e], silent(self, 'test'));
 
@@ -64,10 +72,10 @@ describe('AI が作る 1 期分', () => {
     expect(g.s.map.rows.length).toBe(10);
     expect(g.s.map.rows[0][0].type).toBe('market');
     expect(g.s.map.rows[5][0].type).toBe('market');
-    expect(g.s.map.rows[DREAM_ROW].map((n) => n.type)).toEqual(['dream']);
-    // 出来事 10 本：分かれ道が 3 か所。分かれたら、次の年にすぐ合流する
+    // 20 代は夢のマスがない。出来事 10 本で、分かれ道が 2 か所。分かれたら、次の年にすぐ合流する
+    expect(g.s.map.rows.flat().filter((n) => n.type === 'dream')).toHaveLength(0);
     expect(g.s.map.rows.flat().filter((n) => n.type === 'made')).toHaveLength(10);
-    expect(g.s.map.rows.map((r) => r.length)).toEqual([1, 2, 1, 2, 1, 1, 2, 1, 1, 1]);
+    expect(g.s.map.rows.map((r) => r.length)).toEqual([1, 2, 1, 2, 1, 1, 1, 1, 1, 1]);
     g.chooseNode(0);
     expect(g.s.phase).toBe('market');
     expect(g.s.candidates.every((id) => g.db.asset.get(id)!.tags.includes('made'))).toBe(true);
@@ -88,11 +96,25 @@ describe('AI が作る 1 期分', () => {
     expect(g.s.eras[0].length).toBeLessThanOrEqual(15);
   });
 
-  it('夢の event に「夢をかなえる」選択肢がなければ足す', () => {
+  it('手に入れる夢なのに夢の資産がなければ、夢の名前で作る', () => {
     const g = Game.start(db, 1, { dream: '何か', world: '' });
-    g.addAct({ ...ACT_SAMPLE, dream_event: { ...ACT_SAMPLE.dream_event, options: ACT_SAMPLE.dream_event.options.filter((o: any) => !o.effects.some((e: any) => e.gain === 'dream')) } });
+    expect(g.addAct({ ...ACT_SAMPLE, assets: ACT_SAMPLE.assets.filter((t) => t.key !== 'dream') })).not.toHaveProperty('error');
+    expect(g.s.dream).toMatchObject({ kind: 'asset', price: 3000 });
+    expect(g.db.asset.get(g.s.dream!.asset!)!.name).toBe('港町の猫カフェ');
+  });
+
+  it('30 代からは、9 年目が夢のマス。出来事 10 本で、分かれ道が 3 か所', () => {
+    const g = toAct2(begin());
+    expect(g.s.map.rows[DREAM_ROW].map((n) => n.type)).toEqual(['dream']);
+    expect(g.s.map.rows.flat().filter((n) => n.type === 'made')).toHaveLength(10);
+    expect(g.s.map.rows.map((r) => r.length)).toEqual([1, 2, 1, 2, 1, 1, 2, 1, 1, 1]);
+  });
+
+  it('夢の event に「夢をかなえる」選択肢がなければ足す。値段は夢を決めたときの値段', () => {
+    const g = toAct2(begin(), { ...ACT_SAMPLE, dream_event: { ...ACT_SAMPLE.dream_event, options: ACT_SAMPLE.dream_event.options.filter((o: any) => !o.effects.some((e: any) => e.gain === 'dream')) } });
     const ev = g.db.event.get(g.s.map.rows[DREAM_ROW][0].event!)!;
-    expect(ev.options!.some((o) => o.effects.some((e: any) => e.gain_asset?.asset === g.s.dream!.asset))).toBe(true);
+    const buy = ev.options!.find((o) => o.effects.some((e: any) => e.gain_asset?.asset === g.s.dream!.asset))!;
+    expect(buy.effects.find((e) => 'cash' in e)!.cash).toBe(-3000);
   });
 
   it('AI の簡単な書き方（荒さ・好きなファクター）を、値動きの数に直す', () => {
@@ -122,9 +144,9 @@ describe('AI が作る 1 期分', () => {
 
 describe('夢', () => {
   it('夢の資産を手に入れ、決めた年数持てばかなう', () => {
-    const g = begin();
+    const g = toAct2(begin());
     g.s.cash = 5000;
-    g.s.age = 20 + DREAM_ROW;
+    g.s.age = 30 + DREAM_ROW;
     g.s.path = Array(DREAM_ROW).fill(0);
     g.chooseNode(0);
     g.choose(g.s.current!.options[0]);

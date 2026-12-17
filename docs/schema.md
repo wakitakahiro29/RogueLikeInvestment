@@ -258,7 +258,8 @@ AI が期ごとに 1 つ作る（14 章の `era`）。`eras.json` は、AI が�
 - 期のはじめは map が空（`game.waiting`）。画面が `/api/act` に今のまとめ（`src/engine/act.ts` の `actContext`：夢・お金・持ち物・スキル・前の 10 年の選択）を送り、Gemini の答えを `Game.addAct(下書き)` が読む（`made.ts` の `readAct`）。作れなければ、2 期目からは `useQuiet()` で取引所と休みだけの 10 年にできる
 - 下書き：`dream`・`job`（最初の期だけ）、`era`、`stocks`、`assets`、`skills`、`events`（10 本）、`dream_event`。形は `src/ai/schema.ts`（JSON Schema。Gemini の `responseJsonSchema` に渡す）。指示文は `src/ai/prompt.ts`。`readAct` は、まずこれを `things` の形（下の表）に直してから読む（`made.ts` の `plain`）
 - 夢（`state.dream`）：`money` は総資産が `amount`（万円。物価で動かさない）に届けばかなう。`asset` は夢の資産（key `dream`）を手に入れ、`hold` 年持てばかなう。夢の資産を手に入れる選択肢は、値段も損得の直しも、AI が書いたまま。`dream_event` に夢の選択肢がなければ足す
-- map（`map.ts` の `makeActMap`）：期の 1 年目と 6 年目は取引所、9 年目は夢の event（pile `dream`）、ほかの 7 年に event を 1 本ずつ。余った 3 本は 2・4・7 年目の 2 本目になり、そこが分かれ道（次の年に合流する）。足りない年は休み
+- map（`map.ts` の `makeActMap`）：期の 1 年目と 6 年目は取引所、9 年目は夢の event（pile `dream`。2 期目＝30 代から）、ほかの年に event を 1 本ずつ。余った分は 2・4・7 年目の 2 本目になり、そこが分かれ道（次の年に合流する）。足りない年は休み
+- 夢の値段：`asset` の夢は、最初の期に `dream.price`（万円）を書く。夢の event で夢を手に入れる選択肢の cash は、エンジンがこの値段（今の物価）にそろえる
 - 取引所には、その期に作った投資先だけが並ぶ。前の期に作った資産は、`actContext` の `holdings[].key`（id）で名指しできる
 - 次の期を頼むとき、`actContext` の `story` に、前の 10 年で選んだこと（出来事・選択肢・選んだあとの文・手に入れたもの）を入れる。AI は話の材料として使う（無理につながせない）
 - Gemini を呼ぶのは `src/ai/gemini.ts`。本番は Cloudflare Worker（`worker/index.ts`、キーは secret `GEMINI_API_KEY`）、手元は `vite.config.ts` の中継（キーは `.env.local`）。ブラウザはキーを持たない

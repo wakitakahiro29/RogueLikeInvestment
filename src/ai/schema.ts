@@ -59,7 +59,7 @@ const era = obj({
 const dream = obj({
   name: str('夢の名前（短く）', 20), text: str('夢の説明', 100),
   kind: { type: 'string', enum: ['money', 'asset'], description: 'money：総資産がいくらになればかなうか。asset：夢の資産（key "dream"）を手に入れ、hold 年持てばかなう' },
-  amount: num('money のとき、めざす総資産（万円。3000〜50000）'), hold: int('asset のとき、持ち続ける年数（0〜10）', 0, 10),
+  amount: num('money のとき、めざす総資産（万円。3000〜50000）'), price: num('asset のとき、夢を手に入れる値段（万円）', 0, 1000000), hold: int('asset のとき、持ち続ける年数（0〜10）', 0, 10),
 }, ['name', 'text', 'kind']);
 
 const job = obj({ name: str('仕事の名前', 18), text: str('説明', 100), salary: num('はじめの 1 年の salary（万円。200〜500）', 100, 1000) }, ['name', 'text', 'salary']);
@@ -80,6 +80,6 @@ export function fullSchema(first: boolean) {
     assets: arr(asset, 4, '出来事で手に入る、売れないもの（店・副業・家・つながり…）'),
     skills: arr(skill, 3, '出来事で手に入る性格・特技'),
     events: arr(event, 12, '道の出来事 10 本'),
-    dream_event: event,
-  }, [...(first ? ['dream', 'job'] : []), 'era', 'stocks', 'events', 'dream_event']);
+    ...(!first && { dream_event: event }),
+  }, [...(first ? ['dream', 'job'] : ['dream_event']), 'era', 'stocks', 'events']);
 }

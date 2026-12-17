@@ -59,7 +59,7 @@ export interface Luck { p: number; effects: Effect[]; text: string; when?: Cond 
 export interface Made { count: number; assets: AssetDef[]; skills: SkillDef[]; events: EventDef[]; eras?: EraDef[] }
 /** プレイヤーが書いた夢と世界（AI が中身を作る版）。dream は、AI がゴールに直したもの */
 export interface Wish { dream: string; world: string }
-/** money：総資産が amount に届けばかなう。asset：資産 asset を hold 年持てばかなう。price はその値段（20 歳の物価。ゲージに使う） */
+/** money：総資産が amount に届けばかなう。asset：資産 asset を hold 年持てばかなう。price はその値段（20 歳の物価。夢を決めたときに AI が書き、夢の event で払う） */
 export interface Dream { name: string; text: string; kind: 'money' | 'asset'; amount: number; asset?: string; hold: number; price?: number }
 export interface EraPhase { from: number; name: string; bias: Factors; crash?: number; good?: boolean } // good：景気のよい段階
 export interface ActDef { title: string; text: string }

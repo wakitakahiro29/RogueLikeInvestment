@@ -39,7 +39,7 @@ export function randomAct(db: Db, r: Rng, first: boolean) {
   }));
   return {
     ...(first && {
-      dream: big ? { name: '夢の城', text: '城を買う。', kind: 'asset', hold: int(r, 0, 5) } : { name: '大金持ち', text: 'お金がほしい。', kind: 'money', amount: int(r, 1000, 60000) },
+      dream: big ? { name: '夢の城', text: '城を買う。', kind: 'asset', hold: int(r, 0, 5), price: int(r, -100, 60000) } : { name: '大金持ち', text: 'お金がほしい。', kind: 'money', amount: int(r, 1000, 60000) },
       job: { name: '会社員', text: '働く。', salary: int(r, 150, 600) },
     }),
     era: { name: `時代${int(r, 1, 99)}`, text: '時代。', hint: 'ヒント。', bias: f() },

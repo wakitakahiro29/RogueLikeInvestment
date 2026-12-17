@@ -109,7 +109,7 @@ export class EraScreen extends Screen {
     // 最初の期は、AI が直した夢を見せる
     if (s.dream && act === 1) {
       const d = s.dream, goal = d.kind === 'money' ? `総資産 ${num(d.amount)} 万円で、かなう`
-        : `${num((d.price ?? 0) * s.price)} 万円で手に入れ${d.hold ? `、${d.hold} 年持ち続ければ` : 'れば'}、かなう`;
+        : `30 代から、${num((d.price ?? 0) * s.price)} 万円で手に入れ${d.hold ? `、${d.hold} 年持ち続ければ` : 'れば'}、かなう`;
       const h0 = y;
       this.text(PAD + 4, y + 14, 'あなたの夢', { size: 17, bold: true, color: T.headGold });
       this.fit(PAD + 4, y + 38, d.name, IN - 8, { size: 30, bold: true, color: T.white });

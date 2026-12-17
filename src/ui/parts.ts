@@ -42,7 +42,7 @@ function goalWord(): string {
   const left = holdLeft(c);
   if (left !== null) return `夢「${d.name}」：あと ${left} 年持てばかなう`;
   if (d.kind === 'money') return `夢「${d.name}」：あと ${num(Math.max(0, d.amount - goalTotal(c)))} 万円`;
-  return `夢「${d.name}」：夢の出来事で手に入れる`;
+  return `夢「${d.name}」：${c.s.age < 30 ? '30 代から、' : ''}夢の出来事で手に入れる`;
 }
 
 /** 同じ名前の行を 1 つにまとめる（ロットが分かれた資産の配当など） */
