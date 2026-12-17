@@ -55,5 +55,6 @@ export function userPrompt(x: ActContext): string {
     x.eras.length ? `# これまでの時代\n${JSON.stringify(x.eras)}` : '',
     x.story.length ? `# 前の 10 年で選んだこと\n${JSON.stringify(x.story)}` : '',
     x.coming.length ? `# これから来る続きの話\n${JSON.stringify(x.coming)}` : '',
+    '# 必ず守る\nevents は 14 本以上（1 年目と 6 年目と 9 年目を除く 7 年 × 2 本）。things は stock 5 個以上を含めて 8 個以上。少ないと使えない。',
   ].filter(Boolean).join('\n\n');
 }

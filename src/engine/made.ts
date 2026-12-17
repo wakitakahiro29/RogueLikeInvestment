@@ -108,7 +108,7 @@ function thing(w: Work, raw: Raw, key: string): Thing {
     // 強すぎる値動きは、毎年の固定の分を下げて合わせる
     const over = meanReturn(w.c.db, m, t.parts) - (lock ? RETURN_MAX.locked : RETURN_MAX.free);
     if (over > 0) { m.fixed = Math.round((m.fixed - over) * 10) / 10; w.fixes.push(`${t.name}の固定の値動き −${over.toFixed(1)}%`); }
-  } else if (!t.parts.length && key !== 'dream') throw new Bad(`「${t.name}」に効果がない`); // 夢の資産は、持つだけでもいい
+  } else if (!t.parts.length && key !== 'dream') { t.parts = [{ stress: -1 }]; w.fixes.push(`「${t.name}」に効果がないので、ストレス −1 にした`); } // 夢の資産は、持つだけでもいい
   if (kind === 'asset' && raw.years) { t.years = num(w, raw.years, 'years'); const end = num(w, raw.end, 'end'); if (end) t.end = end; }
   return t;
 }
@@ -118,8 +118,9 @@ function fixWeak(w: Work, look: Ctx, t: Thing) {
   if (t.kind === 'stock' || t.key === w.dream || thingWorth(look, t) >= 0) return;
   if (t.kind === 'asset') { if (!t.years || t.years > BURDEN_YEARS) { t.years = BURDEN_YEARS; w.fixes.push(`${t.name}は ${BURDEN_YEARS} 年でなくなる`); } return; }
   t.parts = t.parts.filter((p) => thingWorth(look, { ...t, parts: [p] }) > 0);
-  if (!t.parts.length) throw new Bad(`スキル「${t.name}」に、良いところがない`);
-  w.fixes.push(`${t.name}の損な部品を外した`);
+  if (t.parts.length) { w.fixes.push(`${t.name}の損な部品を外した`); return; }
+  t.parts = [{ stress: -1 }]; // 良いところがひとつもなければ、捨てずに小さな良いところをつける
+  w.fixes.push(`${t.name}に良いところがないので、ストレス −1 にした`);
 }
 
 // ---------- 選択肢 ----------

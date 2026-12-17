@@ -23,7 +23,7 @@
 - 柔軟さと面白さを優先する。部品は自由に組み合わせさせ、強すぎるものは捨てずに入口の値段を上げて通す。はみ出した数は幅に寄せ、長すぎる文は切る。バランスを回すループはしない（トークンを食うので）
 - ガードレールはほとんどつけない。プレイヤーが自分に有利なことを書いても許す
 - 夢は 2 つの型：お金（総資産が額に届く）か、資産を手に入れて決めた年数持つ。夢の資産は取引所に置かず、各期 9 年目の「夢の event」（避けられない 1 マス）で手に入れる
-- 出力は JSON Schema（`responseJsonSchema`）で固定する。スキーマは軽く保つ（説明・maxLength・maxItems を外し、数には最小・最大をつける。深い入れ子は平らにする）。モデルは `gemini-3.5-flash-lite`（`src/ai/gemini.ts` の `MODEL`）。503 はよく出るので、6 回までやり直す
+- 出力は JSON Schema（`responseJsonSchema`）で固定する。スキーマは軽く保つ（説明・maxLength・maxItems を外し、数には最小・最大をつける。深い入れ子は平らにする）。モデルは `gemini-3.5-flash-lite`（`src/ai/gemini.ts` の `MODEL`）。503 はよく出るので、2・4 秒（＋ばらつき）待って 3 回、それでもだめなら `gemini-3.1-flash-lite`（`BACKUP`）で 3 回。スキーマに minItems を入れると「too many states」で断られるので、数は指示文の「必ず守る」で言う。AI の答えの中に悪い資産・スキル・出来事が 1 つあっても、期ごと捨てずに、外すか直して通す
 - キーはサーバーだけが持つ。本番は Cloudflare Worker の secret `GEMINI_API_KEY`、手元は `.env.local`（git に入れない。`VITE_` をつけない）。ブラウザから Gemini を呼ばない
 - AI を呼ばずに遊ぶ：URL に `?sample`（`src/ui/samples.ts` の `ACT_SAMPLE`）
 

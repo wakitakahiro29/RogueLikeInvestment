@@ -4,7 +4,11 @@ import { draftSchema } from './schema.ts';
 import { SYSTEM, userPrompt } from './prompt.ts';
 import { WISH_MAX } from './gemini-limits.ts';
 
+/** ふだん使うモデルと、混んでいるときに切り替えるモデル */
 export const MODEL = 'gemini-3.5-flash-lite';
+export const BACKUP = 'gemini-3.1-flash-lite';
+/** 1 つのモデルで試す回数と、次を試すまでの待ち（秒。1 回目は待たない） */
+const TRIES = 3, WAIT = [0, 2, 4];
 const URL = (model: string) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
 
@@ -25,15 +29,20 @@ export function cleanContext(raw: any): ActContext {
   };
 }
 
-/** 1 期分を作る。答えは JSON Schema で形を決めてあるので、そのまま parse できる */
-export async function generateAct(x: ActContext, key: string, model = MODEL): Promise<unknown> {
-  // 混んでいるときの 503・429 は、少し待って 6 回までやり直す
-  for (let i = 0; ; i++) {
-    try { return await once(x, key, model); } catch (e) {
-      if (i >= 5 || !/Gemini (429|500|503)|JSON/.test(String(e))) throw e; // 形の壊れた答えも、やり直す
-      await new Promise((r) => setTimeout(r, 1000 * (i + 1)));
+/** 1 期分を作る。答えは JSON Schema で形を決めてあるので、そのまま parse できる。
+ * 混んでいる（503・429・500）か答えが壊れていたら、少し待ってやり直す。ふだんのモデルで 3 回だめなら、BACKUP で 3 回 */
+export async function generateAct(x: ActContext, key: string, models = [MODEL, BACKUP]): Promise<unknown> {
+  let last: unknown;
+  for (const model of models) {
+    for (let i = 0; i < TRIES; i++) {
+      if (WAIT[i]) await new Promise((r) => setTimeout(r, (WAIT[i] + Math.random()) * 1000)); // ばらつきをつけて、みんなで同時にやり直さない
+      try { return await once(x, key, model); } catch (e) {
+        last = e;
+        if (!/Gemini (429|500|503)|JSON/.test(String(e))) throw e; // 混雑と壊れた答えのほかは、やり直しても同じ
+      }
     }
   }
+  throw last;
 }
 async function once(x: ActContext, key: string, model: string): Promise<unknown> {
   const res = await fetch(URL(model), {
