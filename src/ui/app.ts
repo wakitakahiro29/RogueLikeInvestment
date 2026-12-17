@@ -1,8 +1,16 @@
 // 今遊んでいるゲーム、保存、画面の切り替え
 import type * as Phaser from 'phaser';
 import { Game, STATE_VERSION } from '../engine/game.ts';
+import { ACT_SAMPLE } from './samples.ts';
+import { askWish } from './wish.ts';
+import { actContext } from '../engine/act.ts';
 import type { Db, Phase, State } from '../engine/types.ts';
 
+/** `?sample` をつけて開くと、AI を呼ばずに、お手本の 1 期分で遊ぶ（画面の確かめ用） */
+const sampleOnly = new URLSearchParams(location.search).has('sample');
+/** 次の 10 年を頼んだ答え。期の終わりの決算から頼んでおき、期のはじめに受け取る */
+const asked = new Map<string, Promise<unknown>>();
+const askKey = (s: State) => `${s.seed}:${s.age}:${s.retries}`;
 const SAVE = 'asset-life:save', BOOK = 'asset-life:titles', MARKS = 'asset-life:marks', HELP = 'asset-life:help', DETAIL = 'asset-life:detail';
 /** 破産したとき、この年数より前の取引所からやり直す。控えは直近の数回だけ残す */
 const BACK_YEARS = 5, KEEP = 4;
@@ -22,7 +30,21 @@ const actKey = (s: State) => `${s.seed}:${s.map.act}`;
 export const app = {
   db: null as unknown as Db,
   game: null as unknown as Game,
-  start(scene: Phaser.Scene, seed: number) { shown = ''; write(MARKS, []); app.game = Game.start(app.db, seed); app.go(scene); },
+  /** 夢を書いてもらってから、新しい人生を始める */
+  start(scene: Phaser.Scene, seed: number) {
+    askWish((wish) => { shown = ''; write(MARKS, []); app.game = Game.start(app.db, seed, wish); app.go(scene); });
+  },
+  /** 今の期の中身を AI に頼む（同じ期は 1 回だけ）。答えは下書きの JSON */
+  ask(): Promise<unknown> {
+    const { s } = app.game, key = askKey(s);
+    if (!asked.has(key)) {
+      const p = sampleOnly ? Promise.resolve(ACT_SAMPLE) : fetch('./api/act', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(actContext(app.game.c)) })
+        .then(async (r) => { const body = await r.json().catch(() => ({ error: `${r.status}` })); if (!r.ok || body?.error) throw new Error(body?.error ?? `${r.status}`); return body; });
+      p.catch(() => asked.delete(key)); // 失敗したら、次は頼み直す
+      asked.set(key, p);
+    }
+    return asked.get(key)!;
+  },
   saved(): State | null { const s = read<State>(SAVE); return s?.version === STATE_VERSION && s.phase !== 'end' ? s : null; },
   resume(scene: Phaser.Scene) { app.game = new Game(app.db, app.saved()!); app.go(scene); },
   save() { write(SAVE, app.game.s); },
@@ -52,6 +74,9 @@ export const app = {
     app.save();
     const { s } = app.game;
     if (s.phase === 'market') app.mark();
+    // 期の最後の決算で、次の 10 年を先に頼んでおく（見ている間に作る）
+    if (s.phase === 'settlement' && s.wish && !s.ending && app.game.row === 0) app.ask().catch(() => {});
+    if (app.game.waiting) { scene.scene.start('Make'); return; }
     const fresh = s.phase === 'map' && !s.path.length && shown !== actKey(s); // 期が変わった
     scene.scene.start(fresh ? 'Era' : SCENE[s.phase]);
   },

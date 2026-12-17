@@ -7,6 +7,7 @@ import { expectedReturn, sample } from './outlook.ts';
 import { buyAsset, createHolding, sellPart } from './holdings.ts';
 import { shuffle, stream } from './rng.ts';
 import { sources, stat } from './stats.ts';
+import { aiMode } from './dream.ts';
 
 const EPS = 0.01;
 
@@ -19,10 +20,12 @@ export function canAppear(c: Ctx, d: AssetDef): boolean {
 
 /** 取引所に並ぶもの。追い風で、ロックされないものが出せるなら、かならず 1 つは入れる。追い風の順に並べる */
 export function makeOffers(c: Ctx): string[] {
-  const count = OFFER_COUNT + stat(c, 'market_offer_count', 0);
+  // AI が中身を作る版では、その期に作った資産だけを並べる（作れなかった期は、ふつうの資産）
+  const made = aiMode(c) ? c.db.assets.filter((d) => d.tags.includes('made') && d.class === 'tradable' && canAppear(c, d)) : [];
+  const count = made.length ? made.length : OFFER_COUNT + stat(c, 'market_offer_count', 0);
   const forced = [...new Set(c.s.offers.map((o) => o.asset))]
     .filter((id) => check(c, c.db.asset.get(id)!.requires, null));
-  const pool = shuffle(stream(c.s.seed, 'offer', c.s.age), c.db.assets.filter((d) => canAppear(c, d)).map((d) => d.id));
+  const pool = shuffle(stream(c.s.seed, 'offer', c.s.age), (made.length ? made : c.db.assets.filter((d) => canAppear(c, d))).map((d) => d.id));
   const gust = new Map([...forced, ...pool].map((id) => { const d = c.db.asset.get(id)!; return [id, d.class === 'tradable' ? wind(c, sample(c, d)) : 0]; }));
   const fair = (id: string) => gust.get(id)! > 0 && !c.db.asset.get(id)!.lock_on_acquire;
   const list = [...forced];

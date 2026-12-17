@@ -34,8 +34,10 @@ function icon(g: CanvasRenderingContext2D, name: string, x: number, bottom: numb
 }
 
 /** 幅 W、高さ h の場面を描く。titleEnd は題の下端（これより上には、人や物を出さない） */
-export function paintScene(g: CanvasRenderingContext2D, eventId: string | null, pile: string, h: number, titleEnd: number) {
-  const [place, ...parts] = (EVENTS[eventId ?? ''] ?? PILES[pile] ?? PILES.notice).split(' ');
+export function paintScene(g: CanvasRenderingContext2D, eventId: string | null, pile: string, h: number, titleEnd: number, own?: string) {
+  // own：その場で作った event が書いた場面。知らない絵の名前は描かない
+  const [place, ...all] = (own || EVENTS[eventId ?? ''] || PILES[pile] || PILES.notice).split(/\s+/).filter(Boolean);
+  const parts = all.filter((x) => !!ICONS[x.replace(/^@/, '')]);
   const { fill, edge } = LOOK[pile] ?? LOOK.notice, ink = hex(mix(edge, NIGHT, 0.55)), ground = h - 13;
   const sky = g.createLinearGradient(0, 0, 0, h);
   sky.addColorStop(0, hex(fill));

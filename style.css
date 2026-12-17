@@ -5,3 +5,16 @@
 html, body { margin: 0; height: 100%; background: #0F4F4A; overflow: hidden; overscroll-behavior: none; }
 #game { position: fixed; inset: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0; touch-action: none; }
 #message { position: fixed; inset: 0; margin: auto; height: 1.6em; padding: 0 24px; text-align: center; color: #BFE0DA; font: 500 15px/1.6 'Zen Kaku Gothic New', system-ui, sans-serif; }
+
+/* 夢を書く板（Phaser の上に重ねる HTML。文字を打つため） */
+#wish { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: rgba(8, 40, 37, 0.55); z-index: 10; font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; }
+#wish form { width: min(100%, 460px); box-sizing: border-box; background: #FBF7EE; border-radius: 22px 22px 0 0; padding: 22px 20px calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+#wish h2 { margin: 0 0 2px; font-size: 24px; font-weight: 700; color: #0F4F4A; }
+#wish label { font-size: 17px; font-weight: 700; color: #2B2A26; margin-top: 6px; }
+#wish small { font-size: 14px; font-weight: 500; color: #6E6A60; }
+#wish textarea, #wish input { font: 500 18px/1.5 'Zen Kaku Gothic New', system-ui, sans-serif; padding: 10px 12px; border: 2px solid #D9D2C3; border-radius: 12px; background: #fff; color: #2B2A26; resize: none; }
+#wish textarea:focus, #wish input:focus { outline: none; border-color: #0F4F4A; }
+#wish .row { display: flex; gap: 10px; margin-top: 8px; }
+#wish button { flex: 1; font: 700 19px 'Zen Kaku Gothic New', system-ui, sans-serif; padding: 14px 0; border-radius: 14px; border: 0; cursor: pointer; }
+#wish .go { flex: 2; background: #F2C230; color: #2B2A26; box-shadow: 0 4px 0 #C99A12; }
+#wish .back { background: #EAE4D7; color: #4A473F; }

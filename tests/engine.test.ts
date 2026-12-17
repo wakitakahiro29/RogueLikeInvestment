@@ -1,6 +1,10 @@
 import { splitGains } from '../src/engine/gains.ts';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { ACT_SAMPLE, SAMPLES } from '../src/ui/samples.ts';
+import { actContext } from '../src/engine/act.ts';
+import { DREAM_ROW } from '../src/engine/map.ts';
+import { assetChips } from '../src/engine/outlook.ts';
 import { Game } from '../src/engine/game.ts';
 import { loadDb, missingVocab } from '../src/engine/data.ts';
 import { raw, readDb } from '../src/sim/load.ts';
@@ -14,7 +18,8 @@ import { describe as describeEffects } from '../src/engine/describe.ts';
 import { drawTrial, startEvent } from '../src/engine/events.ts';
 import { check } from '../src/engine/cond.ts';
 import { money } from '../src/engine/expr.ts';
-import { GOAL, MONEY, scoreOf } from '../src/engine/rules.ts';
+import { ACT_YEARS, END_AGE, GOAL, MONEY, scoreOf } from '../src/engine/rules.ts';
+import { makeMap, milestoneAt } from '../src/engine/map.ts';
 import { crashP, rollFactors } from '../src/engine/settlement.ts';
 import { exposureTotal, factorOutlook, outlookNow } from '../src/engine/outlook.ts';
 
@@ -62,7 +67,7 @@ describe('通しで遊ぶ', () => {
       const e = g.s.ending!;
       expect(e.reached && e.bankrupt).toBe(false);
       expect(e.reached).toBe(g.s.report!.goalAfter >= GOAL && !e.bankrupt);
-      if (!e.reached && !e.bankrupt) expect(e.age).toBe(80);
+      if (!e.reached && !e.bankrupt) expect(e.age).toBe(END_AGE);
       expect(e.endingName).not.toBe('');
       expect(e.lifeName).not.toBe('');
       if (e.reached) expect(e.score).toBeGreaterThanOrEqual(100); else expect(e.score).toBeLessThan(100);
@@ -257,10 +262,10 @@ describe('お金の rule', () => {
   });
 
   it('スコア：届けば 100 ＋ 残した年数、届かなければ近づいた割合', () => {
-    expect(scoreOf(true, 45, GOAL)).toBe(135);
-    expect(scoreOf(false, 80, GOAL * 0.724)).toBe(72);
-    expect(scoreOf(false, 50, -100)).toBe(0);
-    expect(scoreOf(false, 80, GOAL * 1.2)).toBe(99);
+    expect(scoreOf(true, 45, 1)).toBe(115);
+    expect(scoreOf(false, 60, 0.724)).toBe(72);
+    expect(scoreOf(false, 50, -0.01)).toBe(0);
+    expect(scoreOf(false, 60, 1.2)).toBe(99);
   });
   it('cash・流動・非流動を足して借金を引いた額が、1 億に届いた年にクリア', () => {
     const at = (value: number, cash: number, loan: number) => {
@@ -272,7 +277,7 @@ describe('お金の rule', () => {
       g.settle();
       return g;
     };
-    expect(at(GOAL, 1000, 0).s.ending).toMatchObject({ reached: true, age: 20, score: 160 });
+    expect(at(GOAL, 1000, 0).s.ending).toMatchObject({ reached: true, age: 20, score: 140 });
     expect(at(GOAL - 5000, 5500, 0).s.ending).toMatchObject({ reached: true });
     expect(at(GOAL - 1500, 500, 0).s.ending).toBeNull();
     expect(at(GOAL - 300, 1000, 1500).s.ending).toBeNull();
@@ -314,12 +319,12 @@ describe('時代と世界の出来事', () => {
     }
   });
 
-  it('大暴落は、バブルの最後の 5 年だけ。景気がふだんの下限より 15% 落ちる', () => {
+  it('大暴落は、バブルの最後の 3 年だけ。景気がふだんの下限より 15% 落ちる', () => {
     const at = Object.fromEntries(db.eras.map((e) => [e.id, e.phases.map((p) => crashP(Game.start(db, 1).c, p) > 0)]));
     expect(Object.entries(at).filter(([, x]) => x.some(Boolean))).toEqual([['バブル', [false, true]]]);
     const g = Game.start(db, 1);
     g.s.eras[0] = 'バブル';
-    g.s.age = 30;
+    g.s.age = 27;
     let seen = 0;
     for (let seed = 1; seed <= 100; seed++) {
       g.s.seed = seed;
@@ -337,11 +342,11 @@ describe('時代と世界の出来事', () => {
     }
   });
 
-  it('バブルは最後の 5 年で偏りが反対になり、大暴落が起きやすくなる', () => {
+  it('バブルは最後の 3 年で偏りが反対になり、大暴落が起きやすくなる', () => {
     const g = Game.start(db, 1);
     g.s.eras[0] = 'バブル';
     const [early, p] = [outlookNow(g.c).keiki.mean, crashP(g.c)];
-    g.s.age = 30;
+    g.s.age = 27;
     expect(early).toBeGreaterThan(0);
     expect(outlookNow(g.c).keiki.mean).toBeLessThan(0);
     expect(crashP(g.c)).toBeGreaterThan(p + 0.1);
@@ -382,8 +387,8 @@ describe('時代と世界の出来事', () => {
     for (let seed = 1; seed <= 60; seed++) {
       const g = play(db, seed, POLICIES.find((p) => p.name === '時代を読む')!);
       for (const l of g.s.log) {
-        const t = l.age - 20, era = db.era.get(g.s.eras[Math.min(3, Math.floor(t / 15))])!;
-        if (era.phases.filter((p) => p.from <= t % 15).at(-1)!.good) expect(bad.has(l.event), `${seed}/${l.age}/${l.event}`).toBe(false);
+        const t = l.age - 20, era = db.era.get(g.s.eras[Math.min(3, Math.floor(t / ACT_YEARS))])!;
+        if (era.phases.filter((p) => p.from <= t % ACT_YEARS).at(-1)!.good) expect(bad.has(l.event), `${seed}/${l.age}/${l.event}`).toBe(false);
       }
     }
     const g = Game.start(db, 1);
@@ -408,12 +413,14 @@ describe('時代と世界の出来事', () => {
 describe('map', () => {
   it('節目は必ず通り、行き止まりがない', () => {
     for (let seed = 1; seed <= 100; seed++) {
-      const g = Game.start(db, seed);
-      for (const i of [0, 7, 14]) expect(g.s.map.rows[i].map((n) => n.type)).toEqual(['milestone']);
-      g.s.map.rows.slice(0, -1).forEach((row, i) => row.forEach((n) => {
-        expect(n.next.length).toBeGreaterThan(0);
-        for (const j of n.next) expect(g.s.map.rows[i + 1][j]).toBeDefined();
-      }));
+      for (let act = 1; act <= 4; act++) {
+        const m = makeMap(db, seed, act);
+        m.rows.forEach((row, i) => { if (milestoneAt(db, 20 + (act - 1) * ACT_YEARS + i)) expect(row.map((n) => n.type)).toEqual(['milestone']); });
+        m.rows.slice(0, -1).forEach((row, i) => row.forEach((n) => {
+          expect(n.next.length).toBeGreaterThan(0);
+          for (const j of n.next) expect(m.rows[i + 1][j]).toBeDefined();
+        }));
+      }
     }
   });
 });
@@ -421,8 +428,7 @@ describe('map', () => {
 describe('大きな出費', () => {
   it('決まった年にかならず通り、Map に先に見える', () => {
     for (let seed = 1; seed <= 30; seed++) {
-      const g = Game.start(db, seed);
-      for (const i of [11]) expect(g.s.map.rows[i].map((n) => n.type)).toEqual(['trial']);
+      expect(makeMap(db, seed, 2).rows[1].map((n) => n.type)).toEqual(['trial']);
     }
   });
   it('着くと、その年の大きな出費が 1 つ起きる。額は持っているお金で増える', () => {
@@ -485,7 +491,7 @@ describe('スキルの効果', () => {
     const ages: string[] = [];
     let g: Game | null = null;
     for (let seed = 1; !g; seed++) { const x = play(db, seed, POLICIES[2]); if (!x.s.ending!.reached && !x.s.ending!.bankrupt) g = play(db, seed, POLICIES[2], (y) => { if (y.s.phase === 'skill') ages.push(`${y.s.age}${db.skill.get(y.s.candidates[0])!.boss ? 'b' : ''}`); }); }
-    expect(ages).toEqual(['25', '30', '35b', '40', '45', '50b', '55', '65b']);
+    expect(ages).toEqual(['25', '30b', '30', '40b', '40', '45', '50b', '55']);
   });
 });
 
@@ -596,15 +602,15 @@ it('流動資産額はロック中を除き、総資産額はロック中も入�
 });
 
 describe('取引所', () => {
-  it('売り買いできるのは取引所の年だけ。どの期も、はじめと終わり近くに必ず通る', () => {
+  it('売り買いできるのは取引所の年だけ。どの期も、はじめと中ごろに必ず通る', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const open = new Map<number, boolean>();
       play(db, seed, POLICIES.find((p) => p.name === 'おまかせ')!, (g) => {
         if (g.s.phase === 'market') { expect(g.trade).toBe(true); open.set(g.s.age, true); }
         if (g.s.phase !== 'map' || g.s.path.length) return;
         const all = g.s.map.rows.map((r, i) => (r.every((n) => n.type === 'market') ? i : -1)).filter((i) => i >= 0);
-        expect(all.some((i) => i <= 3), `seed=${seed} 期${g.s.map.act}`).toBe(true);
-        expect(all.some((i) => i >= 7), `seed=${seed} 期${g.s.map.act}`).toBe(true);
+        expect(all.some((i) => i <= 1), `seed=${seed} 期${g.s.map.act}`).toBe(true);
+        expect(all.length, `seed=${seed} 期${g.s.map.act}`).toBeGreaterThanOrEqual(2);
         expect(() => g.buy('index_fund', 100)).toThrow();
       });
       expect(open.size).toBeGreaterThan(2);
@@ -682,6 +688,107 @@ describe('先に見えるもの', () => {
       const g = atMarket(seed), before = rollFactors(g.c).factors;
       g.settle();
       expect(g.s.report!.factors).toEqual(before);
+    }
+  });
+});
+
+describe('その場で作る中身', () => {
+  const policy = POLICIES.find((p) => p.name === 'おまかせ')!;
+  const stock = (market: any) => ({ things: [{ key: 'a', kind: 'stock', name: '株', text: '株。', market }, { key: 'b', kind: 'skill', name: '技', text: '技。', parts: [{ living: -25 }, { salary: 20 }, { stress: -2 }] }],
+    events: [{ key: 'e', name: '題', text: '文', options: [{ label: '株', text: '文', effects: [{ gain: 'a' }] }, { label: '技', text: '文', effects: [{ gain: 'b' }] }] }] });
+
+  it('でたらめな下書きでも、最後まで遊べて、もとの db は変わらない', () => {
+    const before = [db.assets.length, db.asset.size, db.events.length, db.skills.length];
+    let made = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const g = play(db, seed, policy, (x) => {
+        if (![x.s.cash, x.s.stress, ...x.s.holdings.map((h) => h.value)].every(Number.isFinite)) throw new Error(`数がおかしい seed=${seed}`);
+        if (x.s.phase === 'event') for (const i of x.s.current!.options) expect(x.chips(i).length).toBeGreaterThan(0);
+      }, 2);
+      made += g.s.log.filter((l) => l.event.startsWith('made_')).length;
+    }
+    expect(made).toBeGreaterThan(60);
+    expect([db.assets.length, db.asset.size, db.events.length, db.skills.length]).toEqual(before);
+  });
+
+  it('お手本は、直すところが値段だけで、保存しても続けられる', () => {
+    const g = Game.start(db, 1);
+    for (const x of SAMPLES) {
+      const got = g.addMade(x.draft, x.years);
+      expect('error' in got ? [got.error] : got.fixes.filter((f) => !/値段|固定の値動き/.test(f))).toEqual([]);
+    }
+    const again = new Game(db, JSON.parse(JSON.stringify(g.s)));
+    expect(again.s.queuedEvents.every((x) => again.db.event.has(x.event))).toBe(true);
+    expect(again.db.assets.length).toBe(g.db.assets.length);
+  });
+
+  it('強すぎるものは、入口の値段か固定の値動きで合わせる。形がおかしければ理由を返す', () => {
+    const g = Game.start(db, 1);
+    g.addMade(stock({ x: { inflation: 3 }, fixed: 15, yield: 8 }));
+    expect(g.db.assets.at(-1)!.mtm!.mu).toBeLessThan(0.05);
+    expect(g.db.events.at(-1)!.options![1].effects.find((e) => 'cash' in e)!.cash).toBeLessThan(-300);
+    for (const bad of [null, {}, { events: [{}] }, { events: [{ name: '題', text: '文', options: [{ label: 'a', text: 'b', effects: [{ gain: 'なし' }] }] }] }]) expect(g.addMade(bad)).toHaveProperty('error');
+  });
+
+  it('条件つきの効果も、運だめしも、手に入れる前に札で見える', () => {
+    const g = Game.start(db, 1);
+    g.addMade(SAMPLES[1].draft);
+    const text = assetChips(g.c, g.db.assets.find((d) => d.name.startsWith('港町のゲスト'))!).map((x) => x.text).join('／');
+    expect(text).toMatch(/去年の円安が 5%以上なら　毎年 cash/);
+    expect(text).toMatch(/毎年 8% で/);
+  });
+});
+
+describe('AI が中身を全部作る版', () => {
+  const start = () => { const g = Game.start(db, 3, { dream: '港町で猫カフェ', world: '' }); expect(g.waiting).toBe(true); return g; };
+  it('1 期分の下書きで、夢・時代・仕事・map ができる。取引所はその期に作った資産だけ', () => {
+    const g = start(), got = g.addAct(ACT_SAMPLE);
+    expect(got).not.toHaveProperty('error');
+    expect(g.waiting).toBe(false);
+    expect(g.s.dream).toMatchObject({ kind: 'asset', hold: 3, price: 3000 });
+    expect(g.s.eras[0]).toBe('観光ブーム');
+    expect(salary(g.c)).toBeCloseTo(260);
+    expect(g.s.map.rows.length).toBe(10);
+    expect(g.s.map.rows[0][0].type).toBe('market');
+    expect(g.s.map.rows[5][0].type).toBe('market');
+    expect(g.s.map.rows[DREAM_ROW].map((n) => n.type)).toEqual(['dream']);
+    g.chooseNode(0);
+    expect(g.s.phase).toBe('market');
+    expect(g.s.candidates.every((id) => g.db.asset.get(id)!.tags.includes('made'))).toBe(true);
+    expect(g.s.candidates.length).toBe(3);
+  });
+  it('夢の資産を手に入れ、決めた年数持てばクリア', () => {
+    const g = start();
+    g.addAct(ACT_SAMPLE);
+    g.s.cash = 5000;
+    g.s.age = 20 + DREAM_ROW;
+    g.s.path = [0, 0, 0, 0, 0, 0, 0, 0];
+    g.chooseNode(0);
+    g.choose(g.s.current!.options[0]);
+    expect(g.s.holdings.some((h) => h.id === g.s.dream!.asset)).toBe(true);
+    expect(g.s.ending).toBeNull();
+    const h = g.s.holdings.find((x) => x.id === g.s.dream!.asset)!;
+    h.heldYears = 3;
+    expect(actContext(g.c).dream).toMatchObject({ held: true, holdLeft: 0 });
+  });
+  it('お金の夢は、総資産が届けばクリア。点は 100 ＋ 残した年数', () => {
+    const g = start();
+    g.addAct({ ...ACT_SAMPLE, dream: { name: '大金持ち', text: 'お金がほしい。', kind: 'money', amount: 3000 }, things: ACT_SAMPLE.things.filter((t) => t.key !== 'dream') });
+    expect(g.s.dream).toMatchObject({ kind: 'money', amount: 3000 });
+    g.chooseNode(0);
+    g.s.cash = 5000;
+    g.settle();
+    expect(g.s.ending).toMatchObject({ reached: true, score: 140 });
+  });
+  it('2 期目は、前の 10 年の選択と今の状況を AI に渡す', () => {
+    const g = play(db, 5, POLICIES.find((p) => p.name === 'おまかせ')!, (x) => { if (x.s.age === 30 && x.waiting) { const c = actContext(x.c); expect(c.act).toBe(2); expect(c.dream).not.toBeNull(); expect(c.story.length).toBeGreaterThan(0); } }, 0, true);
+    expect(g.s.ending).not.toBeNull();
+  });
+  it('でたらめな下書きでも、止まらずに 60 歳まで進む', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const g = play(db, seed, POLICIES[seed % POLICIES.length], undefined, 0, true), e = g.s.ending!;
+      expect(e.reached && e.bankrupt).toBe(false);
+      if (!e.reached && !e.bankrupt) expect(e.age).toBe(END_AGE);
     }
   });
 });

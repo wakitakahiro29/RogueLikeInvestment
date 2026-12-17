@@ -1,6 +1,6 @@
 import { splitGains, type Gain } from '../engine/gains.ts';
 import { num, pct, signed } from '../engine/format.ts';
-import { CRASH_KEIKI, FACTOR_NAMES, FACTORS } from '../engine/rules.ts';
+import { CRASH_KEIKI, END_AGE, FACTOR_NAMES, FACTORS } from '../engine/rules.ts';
 import type { Factor, Report } from '../engine/types.ts';
 import { app } from './app.ts';
 import { card, gauge, merged, moneyRows, newsList } from './parts.ts';
@@ -59,7 +59,7 @@ export class SettlementScreen extends Screen {
       this.text(x + half - 14, 151, signed(d), { size: 19, num: true, align: 'right', color: headSign(d) });
       this.fit(x + 14, 178, num(v), half - 28, { size: 34, num: true, color: v < 0 ? T.headBad : T.white });
     });
-    this.primary(PAD, H - 76, inner, 58, r.bankrupt ? '人生を振り返る' : game.s.ending?.reached ? '1 億円に届いた！' : game.s.ending ? '80 歳になった' : `${r.age + 1}歳へ`, () => { game.nextYear(); app.go(this); });
+    this.primary(PAD, H - 76, inner, 58, r.bankrupt ? '人生を振り返る' : game.s.ending?.reached ? (game.s.dream ? '夢がかなった！' : '1 億円に届いた！') : game.s.ending ? `${END_AGE} 歳になった` : `${r.age + 1}歳へ`, () => { game.nextYear(); app.go(this); });
   }
   /** くわしい内訳。下端の y を返す */
   private detail(y: number, r: Report): number {

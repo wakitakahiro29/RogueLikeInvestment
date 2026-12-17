@@ -14,7 +14,7 @@ export class EventScreen extends Screen {
   constructor() { super('Event'); }
   draw() {
     const { game } = app, cur = game.s.current!;
-    const ev = cur.eventId ? app.db.event.get(cur.eventId)! : null;
+    const ev = cur.eventId ? app.game.db.event.get(cur.eventId)! : null;
     const look = LOOK[ev?.pile ?? 'notice'], self = byUid(game.c, cur.uid), inner = W - PAD * 2, foot = H - 18;
     const color = look.dark ? T.text : T.white;
 
@@ -41,7 +41,7 @@ export class EventScreen extends Screen {
         const list = all(i), at = this.body.length, start = oy, label = ev!.options![i].label;
         this.fit(PAD + 16, oy + (short ? 7 : 11), label, inner - 50, { size: 21, bold: true });
         if (short) this.text(W - PAD - 14, oy + 5, '›', { size: 24, bold: true, align: 'right', color: T.mute });
-        const h = short ? 42 + this.chips(PAD + 14, oy + 40, inner - 28, this.oneLine(list, inner - 28)) + 10 : 50 + this.chips(PAD + 16, oy + 48, inner - 32, list, 16) + (list.length ? 14 : 8);
+        const h = short ? 42 + this.chips(PAD + 14, oy + 40, inner - 28, ['made', 'dream'].includes(ev!.pile) ? this.gainLines(list, inner - 28) : this.oneLine(list, inner - 28)) + 10 : 50 + this.chips(PAD + 16, oy + 48, inner - 32, list, 16) + (list.length ? 14 : 8);
         const parts = this.body.list.slice(at);
         this.panel(PAD, start + 4, inner, h, { fill: C.goldEdge, r: 18 });
         this.panel(PAD, start, inner, h, { fill: C.panel, stroke: C.gold, lw: 3, r: 18 });
@@ -64,10 +64,17 @@ export class EventScreen extends Screen {
     type Put = { y: number };
     for (const o of this.body.list.slice(words)) if (!r.made.includes(o)) (o as unknown as Put).y += grow;
     for (const o of r.made) (o as unknown as Put).y += room;
-    this.picture('scene', 0, HEAD - 2, W, bandH + grow + 2, (g, h) => paintScene(g, cur.eventId, ev?.pile ?? 'notice', h, 34 + title.height));
+    this.picture('scene', 0, HEAD - 2, W, bandH + grow + 2, (g, h) => paintScene(g, cur.eventId, ev?.pile ?? 'notice', h, 34 + title.height, ev?.scene));
     this.bringUp([label, title]);
     this.frame(HEAD, H, Math.max(foot, r.end) + 18);
     header(this, `${game.s.age}歳`);
+  }
+  /** その場で作った event：はじめて見るものなので、手に入るものの名前と、条件つき・運だめしの札を先に、2 行まで出す */
+  private gainLines(list: Chip[], width: number): Chip[] {
+    const named = list.filter((k) => /^(資産|スキル|次の取引所)/.test(k.text)).map((k) => ({ ...k, text: k.text.startsWith('次の') ? `取引所に${/「.*?」/.exec(k.text)![0]}` : k.text.split(/を得る|をもらう/)[0] }));
+    const skill = list.filter((k) => k.text.startsWith('スキル')).map((k) => ({ ...k, text: k.text.split('：').slice(1).join('：').split('。')[0] }));
+    const twist = [...skill, ...list.filter((k) => !k.text.startsWith('スキル') && /なら　|% で　/.test(k.text))].slice(0, 1), rest = list.filter((k) => !/^(資産|スキル|次の取引所)/.test(k.text) && !twist.includes(k));
+    return named.length ? [...this.oneLine(named, width), ...twist, ...this.oneLine(rest, twist.length ? width : width * 0.9)] : this.oneLine(list, width);
   }
   /** 1 行に入るだけの札。お金・ストレスを先に選ぶ */
   private oneLine(list: Chip[], width: number): Chip[] {

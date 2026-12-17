@@ -5,6 +5,7 @@ import { defOf, eraPhase, exposures, isLocked, mtmOf, salaryOf, yieldRate } from
 import { check } from './cond.ts';
 import { evaluate, money, number } from './expr.ts';
 import { pct, signed } from './format.ts';
+import { partChips } from './parts.ts';
 
 export interface Outlook { mean: number; sd: number }
 
@@ -67,7 +68,11 @@ export function assetChips(c: Ctx, d: AssetDef, held?: Holding): Chip[] {
   // インカム
   const y = d.class === 'tradable' ? yieldRate(c, h) : 0;
   if (y > 0) put('income', h.value > 0 ? `配当・利子 ${pct(y)}（毎年 ${signed(h.value * y)}）` : `配当・利子 ${pct(y)}`, 'good');
-  for (const f of d.cashflow ?? []) {
+  if (d.parts) { // その場で作った資産は、部品から札を作る
+    const left = h.props.years_left;
+    for (const x of partChips(c, { parts: d.parts, end: d.end }, Number(h.props.grown ?? 0), typeof left === 'number' ? left : undefined)) out.push(x);
+  }
+  for (const f of d.parts ? [] : d.cashflow ?? []) {
     if (!check(c, f.when, h)) continue;
     const v = f.kind === 'salary' ? salaryOf(c, h) : money(c, f.amount, h);
     if (Math.round(v)) put('income', `毎年 cash ${signed(v)}`, v > 0 ? 'good' : 'bad');
@@ -82,7 +87,7 @@ export function assetChips(c: Ctx, d: AssetDef, held?: Holding): Chip[] {
     if (!m || (!m.vol && !mu && !Object.keys(m.x).length)) put('capital', '値段は動かない', 'plain');
   }
   // そのほか
-  for (const m of d.modifiers ?? []) {
+  for (const m of d.parts ? [] : d.modifiers ?? []) {
     if (m.op !== 'add' || (m.when && !check(c, m.when, h))) continue;
     const v = number(c, m.value, h);
     if (m.stat === 'living_cost_add' && v) put('rule', `生活費 ${signed(v * c.s.price)}`, v < 0 ? 'good' : 'bad');

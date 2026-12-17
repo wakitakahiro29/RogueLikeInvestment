@@ -19,6 +19,7 @@ import { AssetsScreen } from './assets.ts';
 import { EndScreen } from './end.ts';
 import { SkillsScreen } from './skills.ts';
 import { EraInfoScreen, EraScreen } from './era.ts';
+import { MakeScreen } from './make.ts';
 
 const message = document.getElementById('message')!;
 try {
@@ -32,7 +33,7 @@ try {
     type: Phaser.AUTO, parent: 'game', width: Math.round(W * Screen.scale), height: Math.round(H * Screen.scale),
     backgroundColor: '#0F4F4A', banner: false, audio: { noAudio: true },
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [TitleScreen, MapScreen, EventScreen, PickScreen, MarketScreen, SettlementScreen, AssetsScreen, SkillsScreen, EraScreen, EraInfoScreen, EndScreen],
+    scene: [TitleScreen, MapScreen, EventScreen, PickScreen, MarketScreen, SettlementScreen, AssetsScreen, SkillsScreen, EraScreen, EraInfoScreen, EndScreen, MakeScreen],
   });
   if (import.meta.env.DEV) Object.assign(window, { app, phaser: game });
   message.remove();

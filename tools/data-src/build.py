@@ -232,6 +232,10 @@ for a in ASSETS:
         if not (isinstance(r, list) and len(r) == 2 and r[0] <= r[1]): err(w, f"prop_range が変 {r}")
     chk_effects(a.get("tick", []), w)
     chk_effects(a.get("on_maturity", []), w)
+    for x in a.get("luck", []):
+        if not 0 < x["p"] <= 1 or not x.get("text"): err(w, "luck には、確率 p と text が要る")
+        if x.get("when"): chk_cond(x["when"], w)
+        chk_effects(x["effects"], w)
     chk_expr(a.get("yield"), w)
 for s in SKILLS:
     w = "skill:" + s["id"]
