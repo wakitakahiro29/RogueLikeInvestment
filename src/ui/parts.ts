@@ -3,7 +3,7 @@ import type { AssetDef, Chip, ChipGroup, Holding, News } from '../engine/types.t
 import { assetTotal, debtOf, debtTotal, defOf, goalTotal, isLocked, liquidTotal, pendingItems, pendingTotal } from '../engine/derive.ts';
 import { num, short, signed } from '../engine/format.ts';
 import { FOREVER } from '../engine/rules.ts';
-import { goalTarget, holdLeft, reached } from '../engine/dream.ts';
+import { holdLeft, reached } from '../engine/dream.ts';
 import { sellRatio, wind } from '../engine/market.ts';
 import { propText } from '../engine/describe.ts';
 import { assetChips } from '../engine/outlook.ts';
@@ -18,44 +18,31 @@ export function badge(v: Screen, right: number, y: number, label: string, fill: 
   t.parentContainer!.bringToTop(t);
   return right - inkWidth(t) - 18;
 }
-/** 濃い面に置く、夢までのゲージ。cash ＝ 緑、流動資産 ＝ 黄、非流動資産 ＝ 青。from：前の額から伸ばす。broke：今年、破産するおそれがある */
-export function gauge(v: Screen, y: number, from?: number, broke = false, size = 34) {
-  const { c } = app.game, w = W - PAD * 2, net = goalTotal(c), cash = Math.max(0, c.s.cash), liquid = liquidTotal(c), all = cash + assetTotal(c);
-  const top = y + size + 10, h = 18;
+/** 濃い面に置く、総資産の額と、その下に夢まであと何が要るかの 1 行。from：前の額から数を動かす。broke：今年、破産するおそれがある */
+export function wealthLine(v: Screen, y: number, from?: number, broke = false, size = 34) {
+  const { c } = app.game, net = goalTotal(c);
   const name = v.text(PAD, y + size * 0.5 - 4, '総資産', { size: 16, bold: true, color: T.head });
   const n = v.text(PAD + inkWidth(name) + 10, y - 4, num(from ?? net), { size, num: true, color: net < 0 ? T.headBad : T.white });
   const unit = v.text(0, y + size * 0.5 - 4, '万円', { size: 16, bold: true, color: T.head });
   const place = () => { unit.setX(n.x + inkWidth(n) + 5); unit.setVisible(!broke || unit.x < 168); };
   place();
   if (broke) badge(v, W - PAD, y + 5, '今年、破産のおそれ', C.gold, T.text);
-  else if (from === undefined) v.fit(W - PAD, y + size * 0.5 - 4, goalWord(), 176, { size: 16, bold: true, align: 'right', color: T.headGold });
-  const g = v.add.graphics();
-  v.put(g);
-  const fill = (value: number) => {
-    const full = w * Math.min(1, Math.max(0, value / goalTarget(c)));
-    g.clear().fillStyle(0x000000, 0.28).fillRoundedRect(PAD, top, w, h, 9);
-    let part = all;
-    for (const [size, color] of [[assetTotal(c) - liquid, C.lock], [liquid, C.gold], [cash, C.cash]]) { // 長いほうから重ねる
-      const pw = all > 0 ? (full * part) / all : 0;
-      if (pw >= 1) g.fillStyle(color, 1).fillRoundedRect(PAD, top, pw, h, Math.min(9, pw / 2));
-      part -= size;
-    }
-  };
-  fill(from ?? net);
+  v.fit(PAD, y + size + 12, goalWord(), W - PAD * 2, { size: 17, bold: true, color: T.headGold });
   if (from !== undefined && Math.abs(from - net) >= 1) v.tweens.addCounter({ from, to: net, duration: 900, ease: 'Cubic.easeOut', onUpdate: (t) => {
-    if (!g.active) return;
-    const now = t.getValue() ?? net;
-    fill(now); n.setText(num(now)); place();
+    if (!n.active) return;
+    n.setText(num(t.getValue() ?? net)); place();
   } });
 }
 
-/** ゲージの右に出す、めざすもの */
+/** 夢まであと何が要るか */
 function goalWord(): string {
   const { c } = app.game, d = c.s.dream;
-  if (!d) return 'めざせ 夢';
+  if (!d) return '夢：これから決まる';
+  if (reached(c)) return `夢「${d.name}」がかなった！`;
   const left = holdLeft(c);
-  if (left !== null) return left ? `${d.name}　あと ${left} 年` : `${d.name}　かなった！`;
-  return reached(c) ? `${d.name}　かなった！` : `めざせ ${d.name}`;
+  if (left !== null) return `夢「${d.name}」：あと ${left} 年持てばかなう`;
+  if (d.kind === 'money') return `夢「${d.name}」：あと ${num(Math.max(0, d.amount - goalTotal(c)))} 万円`;
+  return `夢「${d.name}」：夢の出来事で手に入れる`;
 }
 
 /** 同じ名前の行を 1 つにまとめる（ロットが分かれた資産の配当など） */

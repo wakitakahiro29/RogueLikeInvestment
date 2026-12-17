@@ -67,6 +67,8 @@ export class EndScreen extends Screen {
       return;
     }
     this.primary(PAD, H - 142, inner, 58, '新しい人生', () => app.start(this, newSeed()));
-    this.button(PAD, H - 70, inner, 52, 'タイトルへ', () => this.scene.start('Title'), { size: 16 });
+    const half = (inner - 10) / 2;
+    this.button(PAD, H - 70, half, 52, '同じ夢でもう一度', () => app.begin(this, newSeed(), s.wish), { size: 16 });
+    this.button(PAD + half + 10, H - 70, half, 52, 'タイトルへ', () => this.scene.start('Title'), { size: 16 });
   }
 }

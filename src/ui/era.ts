@@ -4,7 +4,7 @@ import { num, pct, signed } from '../engine/format.ts';
 import { activeShifts, factorOutlook } from '../engine/outlook.ts';
 import { ACT_YEARS, FACTOR_LIMIT, FACTOR_NAMES, FACTORS, MONEY, START_AGE, START_CASH } from '../engine/rules.ts';
 import { crashP } from '../engine/settlement.ts';
-import { app } from './app.ts';
+import { app, newSeed } from './app.ts';
 import { setting } from '../engine/stats.ts';
 import { BAR, titleBar } from './header.ts';
 import { card } from './parts.ts';
@@ -67,9 +67,20 @@ export class EraInfoScreen extends Screen {
     const next = setting(c, 'preview_era') ? s.eras[actOf(s.age)] : null; // 先が見えるスキルがあるとき
     if (next) { this.text(PAD + 4, y, `次は ${next}（${first + ACT_YEARS} 歳から）`, { size: 18, bold: true, color: T.good }); y += 38; }
     y = numbers(this, y);
-    this.frame(BAR, H - 88, y + 8);
+    this.frame(BAR, H - 150, y + 8);
     titleBar(this, '時代');
+    this.button(PAD, H - 140, IN, 52, '初めからやり直す', () => this.openRestart(), { size: 17, color: T.soft });
     this.primary(PAD, H - 74, IN, 56, 'もどる', () => app.go(this));
+  }
+  /** 20 歳からやり直す。同じ夢のまま世界だけ作り直すか、夢から書き直すか */
+  private openRestart() {
+    const { wish } = app.game.s;
+    this.sheet('初めからやり直す', (top) => {
+      top += this.text(PAD + 4, top - 4, '今の人生は消えて、20 歳から始まる。時代と出来事は AI が作り直す。', { size: 17, wrap: IN - 8, color: T.soft }).height + 14;
+      this.primary(PAD, top, IN, 56, '同じ夢で、世界を作り直す', () => app.begin(this, newSeed(), wish));
+      this.button(PAD, top + 68, IN, 54, '夢から書き直す', () => app.start(this, newSeed()));
+      return top + 132;
+    });
   }
 }
 

@@ -5,7 +5,7 @@ import { stressPerYear } from '../engine/ongoing.ts';
 import { HEALTH_BREAK, STRESS_MAX } from '../engine/rules.ts';
 import { stat } from '../engine/stats.ts';
 import { app } from './app.ts';
-import { gauge, openMoney } from './parts.ts';
+import { openMoney, wealthLine } from './parts.ts';
 import { inkWidth, type Screen } from './screen.ts';
 import { C, PAD, T, W } from './theme.ts';
 
@@ -41,7 +41,7 @@ function meter(v: Screen, x: number, y: number, w: number, label: string, n: num
   cells(v, left, y + 12, x + w - 42 - left, 12, n, max, fill, C.panel, 0.2);
   v.tap(x, y, w, 36, f);
 }
-/** 今の cash。印の色は、すぐ上のゲージの cash の緑と同じ */
+/** 今の cash。印は cash の緑 */
 function purse(v: Screen, x: number, y: number, w: number, cash: number) {
   v.panel(x, y, w, 36, { r: 10, fill: 0x000000, alpha: 0.22 });
   v.put(v.add.graphics().fillStyle(C.cash, 1).fillCircle(x + 17, y + 18, 6));
@@ -50,13 +50,13 @@ function purse(v: Screen, x: number, y: number, w: number, cash: number) {
   v.tap(x, y, w, 36, () => openMoney(v));
 }
 
-/** Map・event・取引所 などの見出し。上から、総資産のゲージ（押すとお金の中身）、cash・ストレス */
+/** Map・event・取引所 などの見出し。上から、総資産と夢までの残り（押すとお金の中身）、cash・ストレス */
 export const HEAD = 182;
 /** move：取引所で選んでいる額の分、今年動く cash。shift：そのとき動く流動資産 */
 export function header(v: Screen, title: string, sub = '', move = 0, shift = 0) {
   const { s } = app.game, broke = risky(move, shift);
   band(v, HEAD, title, sub, broke ? 0x8f1b24 : C.head);
-  gauge(v, 60, undefined, broke);
+  wealthLine(v, 60, undefined, broke);
   v.tap(PAD, 58, W - PAD * 2, 68, () => openMoney(v));
   const w = (W - PAD * 2 - 8) / 2;
   purse(v, PAD, 134, w, s.cash);

@@ -3,6 +3,7 @@ import type * as Phaser from 'phaser';
 import { Game, STATE_VERSION } from '../engine/game.ts';
 import { ACT_SAMPLE } from './samples.ts';
 import { askWish } from './wish.ts';
+import type { Wish } from '../engine/types.ts';
 import { actContext } from '../engine/act.ts';
 import type { Db, Phase, State } from '../engine/types.ts';
 
@@ -32,7 +33,11 @@ export const app = {
   game: null as unknown as Game,
   /** 夢を書いてもらってから、新しい人生を始める */
   start(scene: Phaser.Scene, seed: number) {
-    askWish((wish) => { shown = ''; write(MARKS, []); app.game = Game.start(app.db, seed, wish); app.go(scene); });
+    askWish((wish) => app.begin(scene, seed, wish), app.game?.s.wish);
+  },
+  /** 書いた夢と世界で、20 歳から始める。中身（時代・出来事）は AI が作り直す */
+  begin(scene: Phaser.Scene, seed: number, wish: Wish) {
+    shown = ''; write(MARKS, []); app.game = Game.start(app.db, seed, wish); app.go(scene);
   },
   /** 今の期の中身を AI に頼む（同じ期は 1 回だけ）。答えは下書きの JSON */
   ask(): Promise<unknown> {

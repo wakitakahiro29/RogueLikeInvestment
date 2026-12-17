@@ -4,8 +4,8 @@ import { WISH_MAX } from '../ai/gemini-limits.ts';
 
 const IDEAS = ['港町で猫カフェをやりたい', '40 歳で仕事を辞めて、のんびり暮らしたい', '月に行きたい', '自分の島を持ちたい', '世界一のラーメン屋になる'];
 
-/** 書いたら done、やめたら何もしない */
-export function askWish(done: (wish: Wish) => void) {
+/** 書いたら done、やめたら何もしない。prev：前に書いたもの（はじめから入れておく） */
+export function askWish(done: (wish: Wish) => void, prev?: Wish) {
   document.getElementById('wish')?.remove();
   const box = document.createElement('div');
   box.id = 'wish';
@@ -28,6 +28,10 @@ export function askWish(done: (wish: Wish) => void) {
     close();
     done({ dream: dream.slice(0, WISH_MAX), world: world.slice(0, WISH_MAX) });
   });
+  if (prev) {
+    (box.querySelector('#wish-dream') as HTMLTextAreaElement).value = prev.dream;
+    (box.querySelector('#wish-world') as HTMLInputElement).value = prev.world;
+  }
   document.body.append(box);
   (box.querySelector('#wish-dream') as HTMLTextAreaElement).focus();
 }

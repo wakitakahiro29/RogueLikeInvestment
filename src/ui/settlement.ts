@@ -3,7 +3,7 @@ import { num, pct, signed } from '../engine/format.ts';
 import { CRASH_KEIKI, END_AGE, FACTOR_NAMES, FACTORS } from '../engine/rules.ts';
 import type { Factor, Report } from '../engine/types.ts';
 import { app } from './app.ts';
-import { card, gauge, merged, moneyRows, newsList } from './parts.ts';
+import { card, merged, wealthLine, moneyRows, newsList } from './parts.ts';
 import { band } from './header.ts';
 import { Screen } from './screen.ts';
 import { C, H, headSign, PAD, signColor, T, W } from './theme.ts';
@@ -48,7 +48,7 @@ export class SettlementScreen extends Screen {
 
     this.frame(HERO, foot, y);
     band(this, HERO, `${r.age}歳`, '決算', r.bankrupt ? 0x8f1b24 : C.head);
-    gauge(this, 64, old.goalBefore, false, 42);
+    wealthLine(this, 64, old.goalBefore, false, 42);
     const diff = r.goalAfter - r.goalBefore;
     this.text(W - PAD, 68, signed(diff), { size: 28, num: true, align: 'right', color: headSign(diff) });
     const half = (inner - 10) / 2;
