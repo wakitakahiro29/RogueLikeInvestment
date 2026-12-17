@@ -1,38 +1,31 @@
-// ゴール：プレイヤーが書いた夢がかなうこと。夢が決まる前（最初の期の中身を足す前）だけ、総資産が GOAL に届くこと
-import type { Ctx, Holding } from './types.ts';
+// ゴール：プレイヤーが書いた夢がかなうこと。夢のかけらを全部そろえ、30 代からの夢の event で夢の資産を手に入れた年の決算でかなう
+// 夢が決まる前（最初の期の中身を足す前）だけ、総資産が GOAL に届くことをゴールにする
+import type { Ctx } from './types.ts';
 import { goalTotal } from './derive.ts';
 import { GOAL } from './rules.ts';
 
-const dreamHolding = (c: Ctx): Holding | null => (c.s.dream?.asset ? c.s.holdings.find((h) => h.id === c.s.dream!.asset) ?? null : null);
+const has = (c: Ctx, id: string) => c.s.holdings.some((h) => h.id === id);
 
-/** ゲージがめざす額（総資産で数える）。夢が資産なら、その値段 */
+/** 夢の値段（今の物価） */
 export function goalTarget(c: Ctx): number {
   const d = c.s.dream;
-  if (!d) return GOAL;
-  return d.kind === 'money' ? d.amount : Math.max(1, (d.price ?? 0) * c.s.price);
+  return d ? Math.max(1, d.price * c.s.price) : GOAL;
 }
 
-/** 夢の資産を持っているなら、あと何年持てばかなうか。持っていなければ null */
-export function holdLeft(c: Ctx): number | null {
-  const h = dreamHolding(c);
-  return h ? Math.max(0, c.s.dream!.hold - h.heldYears) : null;
-}
+/** 持っている夢のかけらの数 */
+export const piecesHeld = (c: Ctx): number => (c.s.dream?.pieces ?? []).filter((id) => has(c, id)).length;
 
-/** ゴールに届いたか。total：数える総資産（決算のあとの値を渡す） */
+/** ゴールに届いたか。total：数える総資産（夢が決まる前だけ使う） */
 export function reached(c: Ctx, total = goalTotal(c)): boolean {
   const d = c.s.dream;
-  if (!d) return total >= GOAL;
-  if (d.kind === 'money') return total >= d.amount;
-  return holdLeft(c) === 0;
+  return d ? has(c, d.asset) : total >= GOAL;
 }
 
-/** ゴールまでの近さ（0〜1）。資産の夢は、持てば半分、持ち続けた年数で残りが埋まる */
+/** ゴールまでの近さ（0〜1）。かけら 1 つと、夢の値段までのお金を、同じ重さで数える */
 export function progress(c: Ctx, total = goalTotal(c)): number {
   const d = c.s.dream;
-  if (d?.kind === 'asset') {
-    const left = holdLeft(c);
-    if (left !== null) return d.hold ? 0.5 + (0.5 * (d.hold - left)) / d.hold : 1;
-    return Math.min(0.49, Math.max(0, total / goalTarget(c)) * 0.5);
-  }
-  return Math.min(1, Math.max(0, total / goalTarget(c)));
+  if (!d) return Math.min(1, Math.max(0, total / GOAL));
+  if (reached(c)) return 1;
+  const money = Math.min(1, Math.max(0, total / goalTarget(c)));
+  return Math.min(0.99, (piecesHeld(c) + money) / (d.pieces.length + 1));
 }

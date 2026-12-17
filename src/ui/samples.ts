@@ -1,6 +1,10 @@
 // AI をつなぐ前に、遊んで確かめるためのお手本。AI の答えと同じ形（schema 14 章）。`?sample` をつけて開くと、ここから入る
 export const ACT_SAMPLE = {
-  dream: { name: '港町の猫カフェ', text: '海の見える町で、猫と暮らしながら小さな店を開く。', kind: 'asset', hold: 3, price: 1200 },
+  dream: { name: '港町の猫カフェ', text: '海の見える町で、猫と暮らしながら小さな店を開く。', price: 1200, pieces: [
+    { key: 'recipe', name: '看板のまかない', text: '食堂の主人に習った、港の魚のサンドイッチ。' },
+    { key: 'regulars', name: '港の顔なじみ', text: '祭りで知り合った、毎朝来てくれそうな人たち。', stress: -1 },
+    { key: 'license', name: '食品衛生の資格', text: '店を開くのに要る、小さな紙。', cash: -2 },
+  ] },
   job: { name: '倉庫の在庫係', text: '港の倉庫で、荷物の出入りを数える。景気と円安で忙しさが変わる。', salary: 260 },
   era: { name: '観光ブーム', text: '外国から人が押し寄せ、港町がにぎわう。', hint: '観光と円安に強いものが伸びる。現金は少しずつ目減りする。', bias: { keiki: 5, kinri: 0, enyasu: 10, inflation: 5 } },
   stocks: [
@@ -32,13 +36,13 @@ export const ACT_SAMPLE = {
       { label: '夜も開ける', text: '鉄板を 2 枚にした。', effects: [{ cash: 80 }, { stress: 2 }] },
       { label: 'いつもどおり', text: '行列は 1 か月で消えた。', effects: [{ stress: -1 }] }] },
     { key: 'e6', name: '港の祭り', text: '祭りの実行委員に誘われた。', scene: 'sea person person @golf-flag', options: [
-      { label: '引き受ける', text: '町じゅうに顔見知りができた。', effects: [{ cash: -30 }, { stress: -1 }] },
+      { label: '引き受ける', text: '町じゅうに顔見知りができた。', effects: [{ cash: -30 }, { gain: 'regulars' }] },
       { label: '見に行くだけ', text: '花火がきれいだった。', effects: [{ cash: 10 }] }] },
     { key: 'e7', name: '台風', text: '大きな台風が港を直撃した。', scene: 'sea house @lightning-storm', options: [
       { label: '片づけを手伝う', text: '泥だらけになった。', effects: [{ stress: 1 }, { cash: 20 }] },
       { label: '家にこもる', text: '停電の夜は長かった。', effects: [{ chance: { p: 0.3, then_cash: -60, then_text: '窓が割れた。', else_cash: 0, else_text: '何ごともなかった。' } }] }] },
     { key: 'e8', name: '料理教室', text: '港の食堂の主人が、店の料理を教えてくれるという。', scene: 'room person @knife-fork', options: [
-      { label: '通う', text: '包丁さばきがうまくなった。', effects: [{ cash: -40 }, { stress: -1 }] },
+      { label: '通う', text: '包丁さばきがうまくなった。主人が、店の看板メニューを教えてくれた。', effects: [{ cash: -40 }, { gain: 'recipe' }] },
       { label: '忙しい', text: 'また今度、と言った。', effects: [{ cash: 10 }] }] },
     { key: 'e9', name: '昔の同級生', text: '同級生から「一緒に会社をやらないか」と電話が来た。', scene: 'city person person @phone', options: [
       { label: '話を聞く', text: '出資を頼まれた。', effects: [{ chance: { p: 0.5, then_cash: 200, then_text: '会社はうまくいった。', else_cash: -150, else_text: '半年でたたんだ。' } }] },

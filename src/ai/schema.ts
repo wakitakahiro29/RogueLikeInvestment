@@ -56,11 +56,14 @@ const era = obj({
   bias: factors('毎年のファクターの偏り %（−10〜10、5 刻み）'),
 }, ['name', 'text', 'hint', 'bias']);
 
+const piece = obj({
+  key: str('英小文字の短い名前'), name: str('名前', 18), text: str('説明', 100),
+  cash: num('持っていると毎年動く cash（万円）'), stress: int('持っていると毎年のストレス', -2, 2),
+}, ['key', 'name', 'text']);
 const dream = obj({
-  name: str('夢の名前（短く）', 20), text: str('夢の説明', 100),
-  kind: { type: 'string', enum: ['money', 'asset'], description: 'money：総資産がいくらになればかなうか。asset：夢の資産（key "dream"）を手に入れ、hold 年持てばかなう' },
-  amount: num('money のとき、めざす総資産（万円。3000〜50000）'), price: num('asset のとき、夢を手に入れる値段（万円）', 0, 1000000), hold: int('asset のとき、持ち続ける年数（0〜10）', 0, 10),
-}, ['name', 'text', 'kind']);
+  name: str('夢の名前（短く）', 20), text: str('夢の説明', 100), price: num('夢を手に入れる値段（万円）', 0, 1000000),
+  pieces: arr(piece, 3, '夢のかけら 3 つ'),
+}, ['name', 'text', 'price', 'pieces']);
 
 const job = obj({ name: str('仕事の名前', 18), text: str('説明', 100), salary: num('はじめの 1 年の salary（万円。200〜500）', 100, 1000) }, ['name', 'text', 'salary']);
 

@@ -1,3 +1,4 @@
+import { piecesHeld } from '../engine/dream.ts';
 import type { Chip } from '../engine/types.ts';
 import { byUid } from '../engine/events.ts';
 import { paintScene, SCENE_TITLE_W } from './scene.ts';
@@ -29,7 +30,9 @@ export class EventScreen extends Screen {
     const long = many || [...cur.text].length > 90; // 長い文は、少し小さい字で
     y += this.text(PAD + 4, y, cur.text, { size: long ? 18 : 20, wrap: inner - 8, line: long ? 6 : 9 }).height + 8;
     if (self) y += this.text(PAD + 4, y, `対象：${assetName(self)}`, { size: 16, bold: true, color: T.lock }).height + 2;
-    if (cur.why) y += this.text(PAD + 4, y, `理由：${cur.why}`, { size: 15, wrap: inner - 8, color: T.mute }).height + 4;
+    const d = game.s.dream, lack = ev?.pile === 'dream' && d ? d.pieces.length - piecesHeld(game.c) : 0;
+    if (lack > 0) y += this.text(PAD + 4, y, `夢のかけらが あと ${lack} つ。そろうと「夢をかなえる」を選べる`, { size: 17, bold: true, wrap: inner - 8, color: T.factor }).height + 6;
+    else if (cur.why) y += this.text(PAD + 4, y, `理由：${cur.why}`, { size: 15, wrap: inner - 8, color: T.mute }).height + 4;
     y += 12;
 
     // 選択肢は、いつも画面のいちばん下に置く。入りきらないときは、札を大事なものだけ 1 行にして、押したら全部見せてから決める

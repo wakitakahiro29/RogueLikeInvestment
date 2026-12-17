@@ -38,6 +38,7 @@ interface Work {
   dream?: string; // 夢の資産の key。これを手に入れる選択肢は、値段を AI のままにする
   salary?: number; // これからもらう salary（まだ仕事についていないときは、いっしょに作る仕事の額）
   paying?: boolean;
+  pieces: Set<string>; // 夢のかけらの key。なくならず、やめられない
 }
 
 const list = (v: Raw): Raw[] => (Array.isArray(v) ? v : []);
@@ -115,7 +116,7 @@ function thing(w: Work, raw: Raw, key: string): Thing {
 
 /** 損なだけのものを直す。スキルは一生続くので、損な部品を外す。資産は、何年かでなくなるようにする */
 function fixWeak(w: Work, look: Ctx, t: Thing) {
-  if (t.kind === 'stock' || t.key === w.dream || thingWorth(look, t) >= 0) return;
+  if (t.kind === 'stock' || t.key === w.dream || w.pieces.has(t.key) || thingWorth(look, t) >= 0) return; // 夢とかけらは、損でもそのまま
   if (t.kind === 'asset') { if (!t.years || t.years > BURDEN_YEARS) { t.years = BURDEN_YEARS; w.fixes.push(`${t.name}は ${BURDEN_YEARS} 年でなくなる`); } return; }
   t.parts = t.parts.filter((p) => thingWorth(look, { ...t, parts: [p] }) > 0);
   if (t.parts.length) { w.fixes.push(`${t.name}の損な部品を外した`); return; }
@@ -145,7 +146,7 @@ function effects(w: Work, raw: Raw, source: Thing | null, sum: Sum, deep = false
   const { c } = w;
   return list(raw).flatMap(split).slice(0, MAX.effects + 2).flatMap((e): Effect[] => {
     const n = (k: string, key: string) => num(w, e?.[k], key);
-    const got = (k: Raw) => w.things.get(k) ?? null;
+    const got = (k: Raw) => w.things.get(k) ?? [...w.things.values()].find((t) => t.name === k) ?? null; // key でも名前でも呼べる
     if (e?.cash) { const v = n('cash', w.paying && e.cash < 0 ? 'dream_cost' : deep ? 'o_bet' : 'o_cash'); sum.cash += v; return v ? [{ cash: v }] : []; }
     if (e?.stress) { const v = n('stress', 'o_stress'); sum.calm -= v * WEIGHT.stress; return [{ stress: v }]; }
     if (e?.living) { const v = n('living', 'o_living'), years = num(w, e.years ?? 3, 'o_living_years'); sum.rest -= v * years; return v ? [{ living_cost: v, years }] : []; }
@@ -208,7 +209,8 @@ function event(w: Work, raw: Raw, id: string): EventDef {
   let options = list(raw?.options).slice(0, MAX.options).map((o) => option(w, o, source));
   // 負けている選択肢は外す。ただし、選択肢が 2 つより少なくなるなら残す（バランスより、話を残す）
   for (const o of [...options]) if (options.length > 2 && options.some((x) => x !== o && beats(x, o))) { options = options.filter((x) => x !== o); w.fixes.push(`負けている「${o.o.label}」を外した`); }
-  if (options.length < 2) throw new Bad('選ぶ意味のある選択肢が 2 つない');
+  if (options.length === 1) { options.push({ o: { label: '見送る', text: '今回は見送った。少し心残りだ。', effects: [{ stress: 1 }] }, sum: zero() }); w.fixes.push(`「${raw.name}」に「見送る」を足した`); }
+  if (options.length < 2) throw new Bad('選択肢がない');
   const scene = typeof raw.scene === 'string' ? raw.scene.slice(0, LENGTH.scene) : '';
   return {
     id, name: str(raw.name, LENGTH.name, '題'), pile: 'made', text: str(raw.text, LENGTH.story, '選ぶ前の文'), options: options.map((x) => x.o), ...(scene && { scene }),
@@ -263,15 +265,14 @@ function readJob(w: Work, raw: Raw, id: string): AssetDef {
   };
 }
 
-function readDream(w: Work, raw: Raw, hasThing: boolean): Dream {
-  const kind = raw?.kind === 'asset' && hasThing ? 'asset' : 'money';
-  if (raw?.kind === 'asset' && !hasThing) w.fixes.push('夢の資産がないので、お金の夢にした');
-  return {
-    name: str(raw?.name, 24, '夢の名前'), text: str(raw?.text, LENGTH.text, '夢の説明'), kind,
-    amount: kind === 'money' ? num(w, raw?.amount, 'dream_amount') || 10000 : 0, hold: kind === 'asset' ? num(w, raw?.hold, 'hold') : 0,
-    ...(kind === 'asset' && { price: num(w, raw?.price, 'dream_price') || 3000 }), // 夢の値段（20 歳の物価）。30 代からの夢の event で払う
-  };
+/** 夢。値段は 20 歳の物価に直す。30 代からの夢の event で払う */
+function readDream(w: Work, raw: Raw): Dream {
+  if (!w.things.has('dream')) throw new Bad('夢の資産がない');
+  const pieces = [...w.pieces].filter((k) => w.things.has(k)).map((k) => w.ids.get(k)!);
+  return { name: str(raw?.name, 24, '夢の名前'), text: str(raw?.text, LENGTH.text, '夢の説明'), asset: w.ids.get('dream')!, price: num(w, raw?.price, 'dream_price') || 3000, pieces };
 }
+/** 夢のかけらの数 */
+const PIECES = 3;
 
 export interface ActRead {
   made: Made; fixes: string[];
@@ -318,22 +319,30 @@ export function readAct(c: Ctx, draft: Raw): ActRead | { error: string } {
     const raw = plain(draft);
     const n = (c.s.made?.count ?? 0) + 1, fixes: string[] = [];
     const things = list(raw?.things).slice(0, ACT_MAX.things).filter((t) => t && typeof t === 'object');
-    // 手に入れる夢なのに夢の資産が書かれていなければ、夢の名前で作る（お金の夢に変えない）
-    if (!c.s.dream && raw?.dream?.kind === 'asset' && !things.some((t) => t.key === 'dream')) {
-      things.unshift({ key: 'dream', kind: 'asset', name: raw.dream.name, text: raw.dream.text, parts: [] });
-      fixes.push('夢の資産を、夢の名前で作った');
+    // 最初の期は、夢の資産と夢のかけらを作る。夢の資産が書かれていなければ、夢の名前で作る
+    const pieceKeys = new Set<string>();
+    if (!c.s.dream && raw?.dream && typeof raw.dream === 'object') {
+      if (!things.some((t) => t.key === 'dream')) { things.unshift({ key: 'dream', kind: 'asset', name: raw.dream.name, text: raw.dream.text, parts: [] }); fixes.push('夢の資産を、夢の名前で作った'); }
+      for (const p of list(raw.dream.pieces).slice(0, PIECES)) {
+        let key = String(p?.key ?? `piece${pieceKeys.size}`);
+        while (key === 'dream' || things.some((t) => t.key === key)) key += '_';
+        pieceKeys.add(key);
+        things.push({ key, kind: 'asset', name: p?.name, text: p?.text, parts: [{ cash: p?.cash, stress: p?.stress }] });
+      }
     }
     const events = list(raw?.events).slice(0, ACT_MAX.events).filter((e) => e && typeof e === 'object');
     const first = !c.s.dream;
     const newDream = first && things.some((t) => t.key === 'dream');
     const w: Work = {
-      c, things: new Map(), fixes, unit: 1 / c.s.price, old: new Set(), skills: new Set(things.filter((t) => t.kind === 'skill').map((t) => String(t.key))),
+      c, things: new Map(), fixes, unit: 1 / c.s.price, old: new Set(), pieces: pieceKeys, skills: new Set(things.filter((t) => t.kind === 'skill').map((t) => String(t.key))),
       ids: new Map(things.map((t, i) => [String(t.key), `made_${n}_t${i}`])), events: new Map(events.map((e, i) => [String(e.key), `made_${n}_e${i}`])),
     };
     // 前の期に作った資産も、id で名指しできる。夢の資産は 'dream' で呼べる
     for (const d of c.s.made?.assets ?? []) { const t = oldThing(c, d.id); if (t && !w.ids.has(d.id)) { w.things.set(d.id, t); w.ids.set(d.id, d.id); w.old.add(d.id); } }
+    // 夢のかけらは piece1〜piece3 で呼べる（AI に渡す actContext と同じ名前）
+    c.s.dream?.pieces.forEach((id, i) => { const t = oldThing(c, id, `piece${i + 1}`); if (t) { w.things.set(t.key, t); w.ids.set(t.key, id); w.old.add(t.key); } });
     if (c.s.dream?.asset) { const t = oldThing(c, c.s.dream.asset, 'dream'); if (t) { w.things.set('dream', t); w.ids.set('dream', c.s.dream.asset); w.old.add('dream'); } }
-    if (newDream || c.s.dream?.asset) w.dream = 'dream';
+    if (newDream || c.s.dream) w.dream = 'dream';
 
     // もの。読めないものは外す。夢の資産は、売れないものにする
     for (const t of things) {
@@ -349,21 +358,21 @@ export function readAct(c: Ctx, draft: Raw): ActRead | { error: string } {
     const assets = defs();
     for (const a of assets) if (a.class === 'tradable') a.appear = { acts: [act] }; // その期の取引所に並ぶ
     const look = w.c = view(assets);
-    for (const t of fresh()) if (t.kind === 'asset') look.db.asset.get(w.ids.get(t.key)!)!.quit = t.key !== 'dream' && thingWorth(look, t) > 0;
+    for (const t of fresh()) if (t.kind === 'asset') look.db.asset.get(w.ids.get(t.key)!)!.quit = t.key !== 'dream' && !w.pieces.has(t.key) && thingWorth(look, t) > 0;
     for (const t of fresh()) if (t.kind === 'skill') skills.push(toSkill(look, t, w.ids.get(t.key)!));
 
     // 夢・時代・仕事
-    const dream = first ? readDream(w, raw?.dream, newDream) : undefined;
-    if (dream?.kind === 'asset') dream.asset = w.ids.get('dream');
+    const dream = first && newDream ? readDream(w, raw?.dream) : undefined;
+    if (first && !dream) throw new Bad('夢がない');
     const eras: EraDef[] = [readEra(w, raw?.era, (id) => c.db.era.has(id))];
     const jobs: AssetDef[] = first && raw?.job ? [readJob(w, raw.job, `made_${n}_job`)] : [];
     if (jobs.length && !salary(c)) w.salary = Number((jobs[0].props!.salary as { mul: number[] }).mul[0]) * c.s.price;
 
     // 夢の event は 30 代から（2 期目から）。夢の資産をまだ持っていなければ、手に入れる選択肢をかならず入れる。値段は夢を決めたときのまま（今の物価で）
-    const want = c.s.dream?.kind === 'asset' && !c.s.holdings.some((h) => h.id === c.s.dream!.asset);
+    const want = !!c.s.dream && !c.s.holdings.some((h) => h.id === c.s.dream!.asset);
     const de = act > 1 && raw?.dream_event && typeof raw.dream_event === 'object' ? { ...raw.dream_event, options: list(raw.dream_event.options) } : null;
     if (de && want) {
-      const cost = { cash: -Math.round(((c.s.dream!.price ?? 3000) * c.s.price) / 10) * 10 }, buys = (o: Raw) => list(o?.effects).some((e) => e?.gain === 'dream');
+      const cost = { cash: -Math.round((c.s.dream!.price * c.s.price) / 10) * 10 }, buys = (o: Raw) => list(o?.effects).some((e) => e?.gain === 'dream');
       if (!de.options.some(buys)) { de.options.unshift({ label: '夢をかなえる', text: 'ついに、この日が来た。', effects: [{ gain: 'dream' }] }); fixes.push('夢の event に、夢を手に入れる選択肢を足した'); }
       de.options = de.options.map((o: Raw) => (buys(o) ? { ...o, effects: [cost, ...list(o.effects).filter((e) => !e?.cash)] } : o));
     }
@@ -381,6 +390,19 @@ export function readAct(c: Ctx, draft: Raw): ActRead | { error: string } {
     }
     let dreamEvent: string | null = null;
     if (de) { try { made.push({ ...event(w, de, `made_${n}_dream`), pile: 'dream' }); dreamEvent = `made_${n}_dream`; } catch (x) { if (!(x instanceof Bad)) throw x; fixes.push(`夢の event を外した：${x.message}`); } }
+
+    // 夢をかなえる選択肢は、かけらが全部そろうまで出さない
+    const goal = dream ?? c.s.dream!, buy = (o: OptionDef) => o.effects.some((e) => e.gain_asset?.asset === goal.asset);
+    if (dreamEvent && goal.pieces.length) for (const o of made.at(-1)!.options!.filter(buy)) o.cond = { all: goal.pieces.map((id) => ({ has: { asset: id } })) };
+    // まだ持っていないかけらは、この期のどこかで手に入るようにする。どの event にもなければ、道の event に選択肢を足す
+    const missing = goal.pieces.filter((id) => !c.s.holdings.some((h) => h.id === id));
+    const offers = (e: EventDef) => (e.options ?? []).some((o) => o.effects.some((x) => missing.includes(x.gain_asset?.asset ?? '')));
+    const host = made.filter((e) => e.id !== dreamEvent && !e.source_asset && !e.cond).at(-1);
+    if (missing.length && !made.some(offers) && host) {
+      const id = missing[0], name = w.c.db.asset.get(id)!.name;
+      host.options!.push({ label: '夢のかけらを取る', text: `${name}を手に入れた。夢に一歩近づいた。`, effects: [{ gain_asset: { asset: id } }] });
+      fixes.push(`「${host.name}」に、夢のかけら「${name}」を手に入れる選択肢を足した`);
+    }
 
     const called = new Set(made.flatMap((e) => (e.options ?? []).flatMap((o) => o.effects.flatMap((x) => x.queue_event?.event ?? []))));
     const road = made.filter((e) => e.id !== dreamEvent && !called.has(e.id)).map((e) => e.id);

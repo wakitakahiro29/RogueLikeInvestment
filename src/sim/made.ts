@@ -27,7 +27,7 @@ export function randomAct(db: Db, r: Rng, first: boolean) {
   const assets = [...Array(int(r, 0, 4)).keys()].map((i) => ({ key: `a${i}`, name: `資産${i}`, text: '持つもの。', cash: int(r, -250, 400), stress: int(r, -3, 3), ...(r() < 0.4 && { years: int(r, 1, 30) }) }));
   if (big) assets.push({ key: 'dream', name: '夢の城', text: '城。', cash: int(r, -200, 0), stress: 0 });
   const skills = [...Array(int(r, 0, 3)).keys()].map((i) => ({ key: `k${i}`, name: `技${i}`, text: '性格。', parts: [...Array(int(r, 1, 3)).keys()].map(() => part(r)) }));
-  const keys = [...stocks, ...assets.filter((a) => a.key !== 'dream'), ...skills].map((x) => x.key);
+  const keys = [...stocks, ...assets.filter((a) => a.key !== 'dream'), ...skills].map((x) => x.key).concat(first ? ['p0', 'p1', 'p2'] : []);
   const opt = (label: string) => ({ label, text: '選んだ。', effects: [
     pick(r, [{ cash: int(r, -800, 400) }, { stress: int(r, -2, 3) }]),
     ...(r() < 0.5 && keys.length ? [{ gain: pick(r, keys) }] : []),
@@ -39,7 +39,7 @@ export function randomAct(db: Db, r: Rng, first: boolean) {
   }));
   return {
     ...(first && {
-      dream: big ? { name: '夢の城', text: '城を買う。', kind: 'asset', hold: int(r, 0, 5), price: int(r, -100, 60000) } : { name: '大金持ち', text: 'お金がほしい。', kind: 'money', amount: int(r, 1000, 60000) },
+      dream: { name: '夢の城', text: '城を買う。', price: int(r, -100, 60000), pieces: [...Array(int(r, 0, 4)).keys()].map((i) => ({ key: `p${i}`, name: `かけら${i}`, text: 'かけら。', cash: int(r, -100, 100), stress: int(r, -3, 3) })) },
       job: { name: '会社員', text: '働く。', salary: int(r, 150, 600) },
     }),
     era: { name: `時代${int(r, 1, 99)}`, text: '時代。', hint: 'ヒント。', bias: f() },

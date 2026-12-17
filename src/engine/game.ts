@@ -16,7 +16,7 @@ import * as market from './market.ts';
 import { settle } from './settlement.ts';
 import { makeEnding, watchTitles } from './titles.ts';
 
-export const STATE_VERSION = 9;
+export const STATE_VERSION = 10;
 
 /** プレイヤーが書いた夢と世界から始める。map は、期の中身（AI の下書き）を足すまで空 */
 export function newState(db: Db, seed: number, wish: Wish): State {

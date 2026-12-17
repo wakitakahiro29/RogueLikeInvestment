@@ -66,7 +66,8 @@ describe('AI が作る 1 期分', () => {
   it('夢・時代・仕事・map ができる。取引所はその期に作った資産だけ', () => {
     const g = begin();
     expect(g.waiting).toBe(false);
-    expect(g.s.dream).toMatchObject({ kind: 'asset', hold: 3, price: 3000 });
+    expect(g.s.dream).toMatchObject({ price: 3000 });
+    expect(g.s.dream!.pieces.map((id) => g.db.asset.get(id)!.name)).toEqual(['看板のまかない', '港の顔なじみ', '食品衛生の資格']);
     expect(g.s.eras[0]).toBe('観光ブーム');
     expect(salary(g.c)).toBeCloseTo(260);
     expect(g.s.map.rows.length).toBe(10);
@@ -99,7 +100,7 @@ describe('AI が作る 1 期分', () => {
   it('手に入れる夢なのに夢の資産がなければ、夢の名前で作る', () => {
     const g = Game.start(db, 1, { dream: '何か', world: '' });
     expect(g.addAct({ ...ACT_SAMPLE, assets: ACT_SAMPLE.assets.filter((t) => t.key !== 'dream') })).not.toHaveProperty('error');
-    expect(g.s.dream).toMatchObject({ kind: 'asset', price: 3000 });
+    expect(g.s.dream).toMatchObject({ price: 3000 });
     expect(g.db.asset.get(g.s.dream!.asset!)!.name).toBe('港町の猫カフェ');
   });
 
@@ -143,28 +144,37 @@ describe('AI が作る 1 期分', () => {
 });
 
 describe('夢', () => {
-  it('夢の資産を手に入れ、決めた年数持てばかなう', () => {
+  /** 30 代の夢の event の前まで進める。pieces：かけらを先に持たせるか */
+  const atDream = (pieces: boolean) => {
     const g = toAct2(begin());
-    g.s.cash = 5000;
-    g.s.age = 30 + DREAM_ROW;
-    g.s.path = Array(DREAM_ROW).fill(0);
+    if (pieces) for (const id of g.s.dream!.pieces) createHolding(g.c, id, {});
+    g.s.cash = 5000; g.s.age = 30 + DREAM_ROW; g.s.path = Array(DREAM_ROW).fill(0);
     g.chooseNode(0);
-    g.choose(g.s.current!.options[0]);
-    const h = g.s.holdings.find((x) => x.id === g.s.dream!.asset)!;
-    expect(h).toBeDefined();
-    expect(g.s.ending).toBeNull();
-    h.heldYears = 3;
-    expect(actContext(g.c).dream).toMatchObject({ held: true, holdLeft: 0 });
+    return g;
+  };
+  const labels = (g: Game) => g.s.current!.options.map((i) => g.db.event.get(g.s.current!.eventId!)!.options![i].label);
+  it('夢のかけらがそろうまで、夢をかなえる選択肢は出ない', () => {
+    expect(labels(atDream(false))).not.toContain('借りて開店する');
   });
-
-  it('お金の夢は、総資産が届けばかなう。点は 100 ＋ 残した年数', () => {
-    const g = Game.start(db, 3, { dream: 'お金', world: '' });
-    g.addAct({ ...ACT_SAMPLE, dream: { name: '大金持ち', text: 'お金がほしい。', kind: 'money', amount: 3000 }, assets: ACT_SAMPLE.assets.filter((t) => t.key !== 'dream') });
-    expect(g.s.dream).toMatchObject({ kind: 'money', amount: 3000 });
-    g.chooseNode(0);
-    g.s.cash = 5000;
-    g.settle();
-    expect(g.s.ending).toMatchObject({ reached: true, score: 140 });
+  it('かけらをそろえ、夢の event で夢を手に入れた年にかなう。点は 100 ＋ 残した年数', () => {
+    const g = atDream(true);
+    expect(labels(g)).toContain('借りて開店する');
+    g.choose(g.s.current!.options[labels(g).indexOf('借りて開店する')]);
+    if (g.s.phase === 'market') g.settle();
+    expect(g.s.holdings.some((x) => x.id === g.s.dream!.asset)).toBe(true);
+    expect(g.s.ending).toMatchObject({ reached: true, score: 100 + 60 - 38 });
+  });
+  it('30 代からは、かけらを piece1〜piece3 で名指しできる。選択肢が 1 つの出来事には「見送る」を足す', () => {
+    const one = { key: 'x', name: '一本道', text: '文。', scene: 'town person @envelope', options: [{ label: '行く', text: '行った。', effects: [{ gain: 'piece2' }] }] };
+    const g = toAct2(begin(), { ...ACT_SAMPLE, events: [one, ...ACT_SAMPLE.events] });
+    const e = g.db.events.find((x) => x.name === '一本道')!;
+    expect(e.options!.map((o) => o.label)).toEqual(['行く', '見送る']);
+    expect(e.options![0].effects.some((x) => x.gain_asset?.asset === g.s.dream!.pieces[1])).toBe(true);
+  });
+  it('まだ持っていないかけらは、どの期にもかならず手に入る選択肢がある', () => {
+    const g = toAct2(begin()), want = new Set(g.s.dream!.pieces);
+    const offered = g.s.map.rows.flat().filter((n) => n.event).some((n) => g.db.event.get(n.event!)!.options!.some((o) => o.effects.some((e) => want.has(e.gain_asset?.asset ?? ''))));
+    expect(offered).toBe(true);
   });
 
   it('スコア：かなえば 100 ＋ 残した年数、かなわなければ近づいた割合', () => {
@@ -262,7 +272,7 @@ describe('お金の rule', () => {
   });
   it('銀行ローンは、次の年から 10 年、毎年同じ額を返して終わる', () => {
     const g = Game.start(db, 3, { dream: 'お金', world: '' });
-    g.addAct({ ...ACT_SAMPLE, dream: { name: '大金', text: 'お金。', kind: 'money', amount: 50000 }, assets: ACT_SAMPLE.assets.filter((t) => t.key !== 'dream') });
+    g.addAct(ACT_SAMPLE);
     g.chooseNode(0);
     g.borrow('bank', 100);
     const p = payments(g, '銀行ローン', 12);
@@ -274,7 +284,7 @@ describe('お金の rule', () => {
   });
   it('カードローンは、毎年利子だけ払い、3 年後に一括で返す', () => {
     const g = Game.start(db, 3, { dream: 'お金', world: '' });
-    g.addAct({ ...ACT_SAMPLE, dream: { name: '大金', text: 'お金。', kind: 'money', amount: 50000 }, assets: ACT_SAMPLE.assets.filter((t) => t.key !== 'dream') });
+    g.addAct(ACT_SAMPLE);
     g.chooseNode(0);
     g.borrow('card', 60 * MONEY);
     g.borrow('card', 40 * MONEY); // 同じ年の分は 1 つにまとまる

@@ -3,7 +3,7 @@ import type { AssetDef, Chip, ChipGroup, Holding, News } from '../engine/types.t
 import { assetTotal, debtOf, debtTotal, defOf, goalTotal, isLocked, liquidTotal, pendingItems, pendingTotal } from '../engine/derive.ts';
 import { num, short, signed } from '../engine/format.ts';
 import { FOREVER } from '../engine/rules.ts';
-import { holdLeft, reached } from '../engine/dream.ts';
+import { goalTarget, piecesHeld, reached } from '../engine/dream.ts';
 import { sellRatio, wind } from '../engine/market.ts';
 import { propText } from '../engine/describe.ts';
 import { assetChips } from '../engine/outlook.ts';
@@ -39,10 +39,7 @@ function goalWord(): string {
   const { c } = app.game, d = c.s.dream;
   if (!d) return '夢：これから決まる';
   if (reached(c)) return `夢「${d.name}」がかなった！`;
-  const left = holdLeft(c);
-  if (left !== null) return `夢「${d.name}」：あと ${left} 年持てばかなう`;
-  if (d.kind === 'money') return `夢「${d.name}」：あと ${num(Math.max(0, d.amount - goalTotal(c)))} 万円`;
-  return `夢「${d.name}」：${c.s.age < 30 ? '30 代から、' : ''}夢の出来事で手に入れる`;
+  return `夢「${d.name}」：かけら ${piecesHeld(c)}/${d.pieces.length}・${num(goalTarget(c))} 万円`;
 }
 
 /** 同じ名前の行を 1 つにまとめる（ロットが分かれた資産の配当など） */

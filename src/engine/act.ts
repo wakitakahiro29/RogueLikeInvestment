@@ -2,14 +2,13 @@
 import type { Ctx } from './types.ts';
 import { actOf, assetTotal, debtTotal, defOf, goalTotal, isLocked, livingCost, salary } from './derive.ts';
 import { ACT_YEARS, END_AGE, START_AGE } from './rules.ts';
-import { holdLeft } from './dream.ts';
 
 const yen = (n: number) => Math.round(n);
 
 export interface ActContext {
   act: number; from: number; to: number; end: number;
   wish: { dream: string; world: string };
-  dream: null | { name: string; text: string; kind: string; amount?: number; price?: number; held: boolean; holdLeft: number | null };
+  dream: null | { name: string; text: string; price: number; held: boolean; pieces: { key: string; name: string; held: boolean }[] };
   money: { cash: number; total: number; assets: number; debt: number; salary: number; living: number };
   stress: number;
   holdings: { key: string | null; name: string; value: number; locked: boolean; kind: string }[];
@@ -22,11 +21,13 @@ export interface ActContext {
 /** 次の期を作るための、今のまとめ。期のはじめ（その期の中身を足す前）に呼ぶ */
 export function actContext(c: Ctx): ActContext {
   const { s, db } = c, act = actOf(s.age), from = START_AGE + (act - 1) * ACT_YEARS, d = s.dream;
-  const left = d ? holdLeft(c) : null;
   return {
     act, from, to: from + ACT_YEARS - 1, end: END_AGE,
     wish: s.wish ?? { dream: '', world: '' },
-    dream: d ? { name: d.name, text: d.text, kind: d.kind, ...(d.kind === 'money' ? { amount: d.amount } : { price: yen((d.price ?? 0) * s.price) }), held: left !== null, holdLeft: left } : null,
+    dream: d ? {
+      name: d.name, text: d.text, price: yen(d.price * s.price), held: s.holdings.some((h) => h.id === d.asset),
+      pieces: d.pieces.map((id, i) => ({ key: `piece${i + 1}`, name: db.asset.get(id)?.name ?? id, held: s.holdings.some((h) => h.id === id) })),
+    } : null,
     money: { cash: yen(s.cash), total: yen(goalTotal(c)), assets: yen(assetTotal(c)), debt: yen(debtTotal(c)), salary: yen(salary(c)), living: yen(livingCost(c)) },
     stress: s.stress,
     holdings: s.holdings.filter((h) => !defOf(c, h).engine_managed).map((h) => {
