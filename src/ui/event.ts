@@ -28,7 +28,9 @@ export class EventScreen extends Screen {
     let y = HEAD + bandH + 16;
     y += this.text(PAD + 4, y, cur.text, { size: many ? 18 : 20, wrap: inner - 8, line: many ? 6 : 9 }).height + 8;
     if (self) y += this.text(PAD + 4, y, `対象：${assetName(self)}`, { size: 16, bold: true, color: T.lock }).height + 2;
-    if (cur.why) y += this.text(PAD + 4, y, `理由：${cur.why}`, { size: 15, wrap: inner - 8, color: T.mute }).height + 4;
+    const because = ev?.because; // 前の選択から来た話は、目立たせる
+    if (because) y += this.text(PAD + 4, y, `↩ ${because}`, { size: 17, bold: true, wrap: inner - 8, color: T.factor }).height + 6;
+    else if (cur.why) y += this.text(PAD + 4, y, `理由：${cur.why}`, { size: 15, wrap: inner - 8, color: T.mute }).height + 4;
     y += 12;
 
     // 選択肢は、いつも画面のいちばん下に置く。入りきらないときは、札を大事なものだけ 1 行にして、押したら全部見せてから決める
