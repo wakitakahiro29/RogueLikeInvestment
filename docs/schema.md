@@ -50,6 +50,7 @@ AI の下書き（14 章）は、`made.ts` がこの形に直す。
 | `effects` | 選ぶ前に必ず起きる効果（あれば） |
 | `options` | 選択肢。`label`、`effects`、`text`（**選んだあとのテキスト**）、`cond`（出す条件。満たさない選択肢は出さない） |
 | `after` | 選択肢がない event の、**起きたあとのテキスト** |
+| `because` | 前のどの選択から来た話か（AI が書く）。あれば、起きた理由としてそのまま出す |
 
 **起きた理由**：エンジンが `cond`・`chance`・`source_asset` から「ストレスが 5 あるから（4 以上で起きる）」のような文を作り、event の画面に出す。event の側に理由を書かなくてよい。
 
@@ -256,22 +257,25 @@ AI が期ごとに 1 つ作る（14 章の `era`）。`eras.json` は、AI が�
 `Game.start(db, seed, wish)` で始める。`wish` はプレイヤーが書いた夢と世界。20〜60 歳、10 年 × 4 期。
 
 - 期のはじめは map が空（`game.waiting`）。画面が `/api/act` に今のまとめ（`src/engine/act.ts` の `actContext`：夢・お金・持ち物・スキル・前の 10 年の選択）を送り、Gemini の答えを `Game.addAct(下書き)` が読む（`made.ts` の `readAct`）。作れなければ、2 期目からは `useQuiet()` で取引所と休みだけの 10 年にできる
-- 下書き：`dream`・`job`（最初の期だけ）、`era`、`things`、`dream_event`、`events`。形は `src/ai/schema.ts`（JSON Schema。Gemini の `responseJsonSchema` に渡す）。指示文は `src/ai/prompt.ts`
+- 下書き：`dream`・`job`（最初の期だけ）、`era`、`stocks`、`assets`、`skills`、`events`（10 本）、`dream_event`。形は `src/ai/schema.ts`（JSON Schema。Gemini の `responseJsonSchema` に渡す）。指示文は `src/ai/prompt.ts`。`readAct` は、まずこれを `things` の形（下の表）に直してから読む（`made.ts` の `plain`）
 - 夢（`state.dream`）：`money` は総資産が `amount`（万円。物価で動かさない）に届けばかなう。`asset` は夢の資産（key `dream`）を手に入れ、`hold` 年持てばかなう。夢の資産を手に入れる選択肢は、値段も損得の直しも、AI が書いたまま。`dream_event` に夢の選択肢がなければ足す
-- map（`map.ts` の `makeActMap`）：期の 1 年目と 6 年目は取引所、9 年目は夢の event（pile `dream`）、ほかの年は作った event を 2 つまで。足りない年は休み。続き（`next`）は、来た年にどのマスでも出る
-- 取引所には、その期に作った `stock` だけが並ぶ。前の期に作った資産は、`actContext` の `holdings[].key`（id）で名指しできる
+- map（`map.ts` の `makeActMap`）：期の 1 年目と 6 年目は取引所、9 年目は夢の event（pile `dream`）、ほかの 7 年に event を 1 本ずつ。余った 3 本は 2・4・7 年目の 2 本目になり、そこが分かれ道（次の年に合流する）。足りない年は休み
+- 取引所には、その期に作った投資先だけが並ぶ。前の期に作った資産は、`actContext` の `holdings[].key`（id）で名指しできる
+- 次の期を頼むとき、`actContext` の `story` に、前の 10 年で選んだこと（出来事・選択肢・選んだあとの文・手に入れたもの）を入れる。AI はこれを何より大事にし、出来事の `because` に「28 歳で『○○』を選んだから」と書く。画面は、これを起きた理由として出す
 - Gemini を呼ぶのは `src/ai/gemini.ts`。本番は Cloudflare Worker（`worker/index.ts`、キーは secret `GEMINI_API_KEY`）、手元は `vite.config.ts` の中継（キーは `.env.local`）。ブラウザはキーを持たない
 
-下書きの部品：
+AI の答えの部品：
 
 | 場所 | 書けるもの |
 | --- | --- |
-| `kind` | `asset`（売れないもの）、`stock`（値動きして、取引所で売り買いするもの）、`skill` |
-| `parts` | `cash`・`grow`（cash の 1 年ごとの増減）・`stress`・`living`（%）・`salary`（%）・`gain` / `loss`（value の上がり幅・下がり幅 %）・`tough`（体を壊すストレスの値）・`luck`（`p`・`text` と `cash`・`stress`・`value`）。`when` で条件をつける |
-| `when` | `era`・`last_factor`・`age`・`stress`・`has`・`lacks`（資産の id か、いっしょに作る資産の key） |
-| `market` | `stock` の `x`（ファクターの倍率）・`fixed`・`swing`（ぶれ）・`yield`・`lock` |
-| 選択肢の `effects` | `cash`・`stress`・`living`（`years`）・`salary`・`gain`（key）・`lose`・`change`（毎年の cash を変える）・`chance`・`next`（続きの event と `in` 年後） |
-| event の `needs` | この資産・スキルを持っているときだけ出る。`lose` と `change` の相手にもなる |
+| `stocks[]` | `likes`（上がると値上がりするファクター）・`hates`・`risk`（`safe` / `normal` / `wild`）・`lock`（10 年ロックで少し多く増える）。数はエンジンが決める（`made.ts` の `RISK`） |
+| `assets[]` | `cash`（毎年）・`stress`（毎年）・`years`（何年でなくなるか） |
+| `skills[].parts` | `stress`・`living`（%）・`salary`（%）・`gain` / `loss`（value の上がり幅・下がり幅 %）・`tough`。`when` で条件：`factor` ＋ `dir`（去年 5% 以上 上がった・下がった）・`stress_min`・`has` |
+| `era` | `name`・`text`・`hint`・`bias`。預金の利子とローンの金利は、金利の偏りから決める |
+| 選択肢の `effects` | `cash`・`stress`・`gain`（key）・`chance`（`p`・当たり外れの cash と文） |
+| event | `because`（前のどの選択から来たか）・`needs`（この資産・スキルを持っているときだけ出る） |
+
+エンジンの中の形（`things`）は、ほかに 資産の `grow`・`luck`・`when`、選択肢の `living`・`salary`・`lose`・`change`・`next` も読める（AI には書かせていない）。
 
 直し方（捨てるより、直して通す）：
 

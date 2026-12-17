@@ -65,6 +65,9 @@ describe('AI が作る 1 期分', () => {
     expect(g.s.map.rows[0][0].type).toBe('market');
     expect(g.s.map.rows[5][0].type).toBe('market');
     expect(g.s.map.rows[DREAM_ROW].map((n) => n.type)).toEqual(['dream']);
+    // 出来事 10 本：分かれ道が 3 か所。分かれたら、次の年にすぐ合流する
+    expect(g.s.map.rows.flat().filter((n) => n.type === 'made')).toHaveLength(10);
+    expect(g.s.map.rows.map((r) => r.length)).toEqual([1, 2, 1, 2, 1, 1, 2, 1, 1, 1]);
     g.chooseNode(0);
     expect(g.s.phase).toBe('market');
     expect(g.s.candidates.every((id) => g.db.asset.get(id)!.tags.includes('made'))).toBe(true);
@@ -92,9 +95,18 @@ describe('AI が作る 1 期分', () => {
     expect(ev.options!.some((o) => o.effects.some((e: any) => e.gain_asset?.asset === g.s.dream!.asset))).toBe(true);
   });
 
+  it('AI の簡単な書き方（荒さ・好きなファクター）を、値動きの数に直す。理由（because）は出来事に残る', () => {
+    const g = begin(), d = (name: string) => g.db.assets.find((x) => x.name === name)!;
+    expect(d('海運株').mtm!.x).toEqual({ keiki: 2 });
+    expect(d('町の復興債').mtm!.x).toEqual({ inflation: 1, kinri: -1 });
+    expect(d('町の復興債').mtm!.vol).toBeLessThan(d('海運株').mtm!.vol);
+    expect(g.db.events.find((e) => e.name === '屋台が雑誌に')!.because).toBe('屋台を引き受けたから');
+    expect(g.db.skills.find((k) => k.name === '猫に好かれる')).toBeDefined();
+  });
+
   it('2 期目は、前の 10 年の選択と今の状況を AI に渡す', () => {
     const g = play(db, 5, omakase, (x) => {
-      if (x.s.age === 30 && x.waiting) { const c = actContext(x.c); expect(c.act).toBe(2); expect(c.dream).not.toBeNull(); expect(c.story.length).toBeGreaterThan(0); }
+      if (x.s.age === 30 && x.waiting) { const c = actContext(x.c); expect(c.act).toBe(2); expect(c.dream).not.toBeNull(); expect(c.story.length).toBeGreaterThan(0); expect(c.story.some((x) => x.result)).toBe(true); }
     });
     expect(g.s.ending).not.toBeNull();
   });
@@ -126,7 +138,7 @@ describe('夢', () => {
 
   it('お金の夢は、総資産が届けばかなう。点は 100 ＋ 残した年数', () => {
     const g = Game.start(db, 3, { dream: 'お金', world: '' });
-    g.addAct({ ...ACT_SAMPLE, dream: { name: '大金持ち', text: 'お金がほしい。', kind: 'money', amount: 3000 }, things: ACT_SAMPLE.things.filter((t) => t.key !== 'dream') });
+    g.addAct({ ...ACT_SAMPLE, dream: { name: '大金持ち', text: 'お金がほしい。', kind: 'money', amount: 3000 }, assets: ACT_SAMPLE.assets.filter((t) => t.key !== 'dream') });
     expect(g.s.dream).toMatchObject({ kind: 'money', amount: 3000 });
     g.chooseNode(0);
     g.s.cash = 5000;
@@ -229,7 +241,7 @@ describe('お金の rule', () => {
   });
   it('銀行ローンは、次の年から 10 年、毎年同じ額を返して終わる', () => {
     const g = Game.start(db, 3, { dream: 'お金', world: '' });
-    g.addAct({ ...ACT_SAMPLE, dream: { name: '大金', text: 'お金。', kind: 'money', amount: 50000 }, things: ACT_SAMPLE.things.filter((t) => t.key !== 'dream') });
+    g.addAct({ ...ACT_SAMPLE, dream: { name: '大金', text: 'お金。', kind: 'money', amount: 50000 }, assets: ACT_SAMPLE.assets.filter((t) => t.key !== 'dream') });
     g.chooseNode(0);
     g.borrow('bank', 100);
     const p = payments(g, '銀行ローン', 12);
@@ -241,7 +253,7 @@ describe('お金の rule', () => {
   });
   it('カードローンは、毎年利子だけ払い、3 年後に一括で返す', () => {
     const g = Game.start(db, 3, { dream: 'お金', world: '' });
-    g.addAct({ ...ACT_SAMPLE, dream: { name: '大金', text: 'お金。', kind: 'money', amount: 50000 }, things: ACT_SAMPLE.things.filter((t) => t.key !== 'dream') });
+    g.addAct({ ...ACT_SAMPLE, dream: { name: '大金', text: 'お金。', kind: 'money', amount: 50000 }, assets: ACT_SAMPLE.assets.filter((t) => t.key !== 'dream') });
     g.chooseNode(0);
     g.borrow('card', 60 * MONEY);
     g.borrow('card', 40 * MONEY); // 同じ年の分は 1 つにまとまる

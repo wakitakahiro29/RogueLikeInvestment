@@ -18,7 +18,7 @@ const LIMIT: Record<string, [number, number]> = {
 const STEP10 = new Set(['cash', 'grow', 'end', 'luck_cash', 'o_cash', 'o_bet', 'o_living', 'o_change', 'dream_cost', 'dream_amount', 'job_salary']);
 /** 金額。AI は今の物価の万円で書くので、20 歳の物価に直してから幅に寄せる */
 const MONEY_KEYS = new Set(['cash', 'grow', 'end', 'luck_cash', 'o_cash', 'o_bet', 'o_living', 'o_change', 'dream_cost', 'job_salary']);
-const LENGTH = { name: 18, text: 140, label: 18, scene: 80 };
+const LENGTH = { name: 18, text: 140, label: 18, scene: 80, because: 60 };
 const MAX = { things: 6, events: 8, parts: 4, effects: 5, options: 3 };
 /** 1 期分の数の上限 */
 const ACT_MAX = { things: 14, events: 24 };
@@ -212,6 +212,7 @@ function event(w: Work, raw: Raw, id: string): EventDef {
   const scene = typeof raw.scene === 'string' ? raw.scene.slice(0, LENGTH.scene) : '';
   return {
     id, name: str(raw.name, LENGTH.name, '題'), pile: 'made', text: str(raw.text, LENGTH.text, '選ぶ前の文'), options: options.map((x) => x.o), ...(scene && { scene }),
+    ...(typeof raw.because === 'string' && raw.because.trim() && { because: str(raw.because, LENGTH.because, '理由') }),
     ...(source?.kind === 'asset' && { source_asset: w.ids.get(source.key) }), ...(source?.kind === 'skill' && { cond: { has_skill: w.ids.get(source.key) } }),
   };
 }
@@ -245,8 +246,9 @@ function readEra(w: Work, raw: Raw, taken: (id: string) => boolean): EraDef {
   const turn = raw?.turn && typeof raw.turn === 'object' ? raw.turn : null;
   const phases: EraPhase[] = [{ from: 0, name: turn ? str(raw.phase_name ?? '前半', 14, '段階の名前') : 'ずっと', bias: bias(raw?.bias), good: false }];
   if (turn) phases.push({ from: num(w, turn.year, 'turn') || 5, name: str(turn.name, 14, '段階の名前'), bias: bias(turn.bias), ...(turn.crash === true && { crash: 0.25 }) });
-  const loan = typeof raw?.loan === 'number' ? Math.min(2, Math.max(0.5, raw.loan)) : 1;
-  return { id, text: str(raw?.text, LENGTH.text, '時代の説明'), hint: str(raw?.hint, LENGTH.text, '時代のヒント'), deposit: num(w, raw?.deposit, 'deposit') / 100, loan: Math.round(loan * 10) / 10, phases };
+  const loan = typeof raw?.loan === 'number' ? Math.min(2, Math.max(0.5, raw.loan)) : 1 + phases[0].bias.kinri / 20; // 書いていなければ、金利の偏りから
+  const deposit = typeof raw?.deposit === 'number' ? num(w, raw.deposit, 'deposit') : Math.max(0, 1 + phases[0].bias.kinri / 10);
+  return { id, text: str(raw?.text, LENGTH.text, '時代の説明'), hint: str(raw?.hint, LENGTH.text, '時代のヒント'), deposit: deposit / 100, loan: Math.round(loan * 10) / 10, phases };
 }
 
 /** 仕事。salary は 20 歳の物価で持ち、手に入れた年の物価で額にする */
@@ -278,9 +280,42 @@ export interface ActRead {
   era: string; dream?: Dream; job?: string;
 }
 
+// ---------- AI の答えの形 ----------
+/** 投資先の荒さ。AI は数を書かず、これを選ぶ。x：好きなファクターの倍率 */
+const RISK: Record<string, { x: number; swing: number; fixed: number; yield: number }> = {
+  safe: { x: 1, swing: 3, fixed: 0, yield: 2 }, normal: { x: 2, swing: 12, fixed: 1, yield: 2 }, wild: { x: 3, swing: 28, fixed: 2, yield: 0 },
+};
+/** 買うとロックされる投資先の、毎年の上乗せ（%） */
+const LOCK_BONUS = 2;
+const factorOf = (v: Raw) => (FACTORS.includes(v) ? v as Factor : null);
+/** スキルの条件の簡単な書き方（factor・dir・stress_min）を、ふつうの条件に直す */
+function plainWhen(raw: Raw): Raw {
+  if (!raw || typeof raw !== 'object') return raw;
+  const out: Raw = { ...raw }, f = factorOf(raw.factor);
+  if (f) out.last_factor = { [f]: raw.dir === 'down' ? { max: -5 } : { min: 5 } };
+  if (typeof raw.stress_min === 'number') out.stress = { min: raw.stress_min };
+  return out;
+}
+/** AI の答え（stocks・assets・skills を分けて書く形）を、things にまとめる。things で書かれていれば、そのまま */
+function plain(raw: Raw): Raw {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw.things)) return raw;
+  const things = [
+    ...list(raw.stocks).map((s) => {
+      const r = RISK[s?.risk] ?? RISK.normal, like = factorOf(s?.likes), hate = factorOf(s?.hates), x: Raw = {};
+      if (like) x[like] = r.x;
+      if (hate && hate !== like) x[hate] = -1;
+      return { key: s?.key, kind: 'stock', name: s?.name, text: s?.text, market: { x, swing: r.swing, fixed: r.fixed + (s?.lock ? LOCK_BONUS : 0), yield: r.yield, lock: s?.lock ? 10 : 0 } };
+    }),
+    ...list(raw.assets).map((a) => ({ key: a?.key, kind: 'asset', name: a?.name, text: a?.text, parts: [{ cash: a?.cash, stress: a?.stress }], years: a?.years })),
+    ...list(raw.skills).map((k) => ({ ...k, kind: 'skill', parts: list(k?.parts).map((p) => ({ ...p, when: plainWhen(p?.when) })) })),
+  ];
+  return { ...raw, things };
+}
+
 /** 1 期（10 年）分の下書きを読む。大事なところ（時代）が読めなければ理由を返し、ほかの読めない event やものは外して進める */
-export function readAct(c: Ctx, raw: Raw): ActRead | { error: string } {
+export function readAct(c: Ctx, draft: Raw): ActRead | { error: string } {
   try {
+    const raw = plain(draft);
     const n = (c.s.made?.count ?? 0) + 1, fixes: string[] = [];
     const things = list(raw?.things).slice(0, ACT_MAX.things).filter((t) => t && typeof t === 'object');
     const events = list(raw?.events).slice(0, ACT_MAX.events).filter((e) => e && typeof e === 'object');

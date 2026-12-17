@@ -74,6 +74,7 @@ export interface EventDef {
   chance?: number; timing?: string; weight?: number; once?: boolean;
   text: string; effects?: Effect[]; options?: OptionDef[]; after?: string;
   scene?: string; // その場で作った event の場面（data/scenes.json と同じ書き方）
+  because?: string; // 前の選択のどれから来た話か（AI が書く。画面に理由として出す）
 }
 export interface EndingDef { id: string; name: string; cond: Cond }
 export interface LifeTitleDef { id: string; name: string; group: string; rarity: number; timing: 'end' | 'ever'; text: string; cond: Cond }

@@ -1,14 +1,16 @@
-// 分かれ道の map。1 段 ＝ 1 年。中身（event）は AI が期ごとに作る
+// map。1 段 ＝ 1 年。ほぼ 1 本道で、ところどころ 2 つに分かれて、次の年にすぐ合流する。中身（event）は AI が期ごとに作る
 import type { GameMap, MapNode } from './types.ts';
 import { ACT_YEARS, MARKET_YEARS } from './rules.ts';
 
-/** 期の map。期の 1 年目と 6 年目は取引所、9 年目は夢の event（1 マス）。ほかの年は、作った event を 2 つまで並べる */
+/** 期の map。期の 1 年目と 6 年目は取引所、9 年目は夢の event。ほかの年は、作った event を 1 つずつ置く（足りなければ休み）。
+ * 余った event は、1 年おきの年に 2 つ目として置く（その年が分かれ道になり、次の年に合流する） */
 export const DREAM_ROW = 8;
 export function makeActMap(act: number, road: string[], dreamEvent: string | null): GameMap {
   const rows: MapNode[][] = [];
   const free = [...Array(ACT_YEARS).keys()].filter((i) => !MARKET_YEARS.includes(i) && !(dreamEvent && i === DREAM_ROW));
-  // まず 1 年に 1 つずつ、余れば前の年から 2 つ目を置く
-  const count = new Map(free.map((i, k) => [i, (k < road.length ? 1 : 0) + (k < road.length - free.length ? 1 : 0)]));
+  const extra = Math.max(0, road.length - free.length);
+  const twice = [...free.filter((_, k) => k % 2 === 0), ...free.filter((_, k) => k % 2 === 1)].slice(0, extra); // 分かれ道は、まず 1 年おきに
+  const count = new Map(free.map((i, k) => [i, (k < road.length ? 1 : 0) + (twice.includes(i) ? 1 : 0)]));
   let next = 0;
   for (let i = 0; i < ACT_YEARS; i++) {
     if (MARKET_YEARS.includes(i)) rows.push([{ type: 'market', next: [] }]);

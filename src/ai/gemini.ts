@@ -24,7 +24,10 @@ export function cleanContext(raw: any): ActContext {
     holdings: (Array.isArray(raw.holdings) ? raw.holdings : []).slice(0, 40),
     skills: (Array.isArray(raw.skills) ? raw.skills : []).slice(0, 30).map((x: unknown) => cut(x, 30)),
     eras: (Array.isArray(raw.eras) ? raw.eras : []).slice(0, 4),
-    story: (Array.isArray(raw.story) ? raw.story : []).slice(0, 40),
+    story: (Array.isArray(raw.story) ? raw.story : []).slice(0, 40).map((x: any) => ({
+      age: Number(x?.age) || 0, event: cut(x?.event, 30), choice: x?.choice == null ? null : cut(x.choice, 30),
+      ...(x?.result && { result: cut(x.result, 160) }), ...(Array.isArray(x?.got) && { got: x.got.slice(0, 5).map((g: unknown) => cut(g, 30)) }),
+    })),
     coming: (Array.isArray(raw.coming) ? raw.coming : []).slice(0, 20),
   };
 }

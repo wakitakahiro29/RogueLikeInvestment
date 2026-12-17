@@ -19,7 +19,7 @@ export function markSeen(c: Ctx, e: EventDef) {
 
 /** event を始める。選ぶ前に必ず起きる効果は、ここで起こす */
 export function startEvent(c: Ctx, e: EventDef, self: Holding | null): CurrentEvent {
-  const reason = why(c, e, self); // 効果で状態が変わる前に書く
+  const reason = e.because ?? why(c, e, self); // 効果で状態が変わる前に書く
   markSeen(c, e);
   const r: Run = { self, label: e.name, pile: e.pile, texts: [], chips: [] };
   run(c, e.effects ?? [], r);

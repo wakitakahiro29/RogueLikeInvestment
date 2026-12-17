@@ -15,7 +15,7 @@ export interface ActContext {
   holdings: { key: string | null; name: string; value: number; locked: boolean; kind: string }[];
   skills: string[];
   eras: { name: string; text: string }[];
-  story: { age: number; event: string; choice: string | null }[];
+  story: { age: number; event: string; choice: string | null; result?: string; got?: string[] }[]; // 選んだこと。次の期は、これをいちばん大事に拾う
   coming: { age: number; event: string }[];
 }
 
@@ -35,7 +35,14 @@ export function actContext(c: Ctx): ActContext {
     }),
     skills: s.skills.map((id) => db.skill.get(id)?.name ?? id),
     eras: s.eras.slice(0, act - 1).map((id) => ({ name: id, text: db.era.get(id)?.text ?? '' })),
-    story: s.log.filter((l) => l.age >= from - ACT_YEARS).map((l) => ({ age: l.age, event: db.event.get(l.event)?.name ?? l.event, choice: l.option })),
+    story: s.log.filter((l) => l.age >= from - ACT_YEARS).map((l) => {
+      const e = db.event.get(l.event), o = e?.options?.find((x) => x.label === l.option);
+      const got = (o?.effects ?? []).flatMap((x) => {
+        const id = x.gain_asset?.asset ?? x.gain_skill ?? x.market_offer?.asset;
+        return id ? [db.asset.get(id)?.name ?? db.skill.get(id)?.name ?? id] : [];
+      });
+      return { age: l.age, event: e?.name ?? l.event, choice: l.option, ...(o && { result: o.text }), ...(got.length && { got }) };
+    }),
     coming: s.queuedEvents.filter((q) => db.event.get(q.event)?.pile === 'made').map((q) => ({ age: q.age, event: db.event.get(q.event)!.name })),
   };
 }
